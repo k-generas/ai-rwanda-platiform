@@ -8,6 +8,8 @@ import {
   Globe,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   ShieldCheck,
   User as UserIcon,
@@ -34,11 +36,13 @@ interface HeaderProps {
   user: User | null;
   staffRole: StaffRole;
   mobileOpen: boolean;
+  desktopSidebarHidden?: boolean;
   courses?: Course[];
   programmes?: ProgrammeRecord[];
   notifications?: NotificationRecord[];
   announcements?: Announcement[];
   onToggleMobile: () => void;
+  onToggleDesktopSidebar?: () => void;
   onChangeLang: (lang: Language) => void;
   onNavigate: (route: PageRoute) => void;
   onSelectCourse?: (courseId: string) => void;
@@ -61,11 +65,13 @@ export function Header({
   user,
   staffRole,
   mobileOpen,
+  desktopSidebarHidden = false,
   courses = [],
   programmes = [],
   notifications = [],
   announcements = [],
   onToggleMobile,
+  onToggleDesktopSidebar,
   onChangeLang,
   onNavigate,
   onSelectCourse,
@@ -246,24 +252,59 @@ export function Header({
     <>
       <header className="sticky top-0 z-40 bg-white border-b border-black/[0.08]">
         <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
-          {/* Left: Brand Logo + Wordmark */}
-          <button
-            type="button"
-            onClick={() => onNavigate('home')}
-            className="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 text-[15px] min-[400px]:text-[17px] sm:text-[21px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F] hover:opacity-80 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D7A5F]"
-          >
-            <svg
-              viewBox="0 0 28 28"
-              className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 text-[#0D0D0F]"
-              aria-hidden="true"
+          {/* Left: Brand Logo + Wordmark + Desktop Side Menu Toggle */}
+          <div className="min-w-0 flex items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 text-[15px] min-[400px]:text-[17px] sm:text-[21px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F] hover:opacity-80 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D7A5F]"
             >
-              <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" strokeWidth="2.1" />
-              <circle cx="14" cy="14" r="5" fill="none" stroke="#0D7A5F" strokeWidth="2.1" />
-              <line x1="14" y1="2" x2="14" y2="9" stroke="#D97706" strokeWidth="2" />
-              <line x1="14" y1="19" x2="14" y2="26" stroke="currentColor" strokeWidth="2" />
-            </svg>
-            <span className="truncate">AI Education Rwanda</span>
-          </button>
+              <svg
+                viewBox="0 0 28 28"
+                className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 text-[#0D0D0F]"
+                aria-hidden="true"
+              >
+                <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" strokeWidth="2.1" />
+                <circle cx="14" cy="14" r="5" fill="none" stroke="#0D7A5F" strokeWidth="2.1" />
+                <line x1="14" y1="2" x2="14" y2="9" stroke="#D97706" strokeWidth="2" />
+                <line x1="14" y1="19" x2="14" y2="26" stroke="currentColor" strokeWidth="2" />
+              </svg>
+              <span className="truncate">AI Education Rwanda</span>
+            </button>
+
+            {onToggleDesktopSidebar && (
+              <button
+                type="button"
+                onClick={onToggleDesktopSidebar}
+                aria-label={
+                  desktopSidebarHidden
+                    ? lang === 'en'
+                      ? 'Show side navigation'
+                      : 'Erekana urutonde rw’ibumoso'
+                    : lang === 'en'
+                      ? 'Hide side navigation'
+                      : 'Hisha urutonde rw’ibumoso'
+                }
+                title={
+                  desktopSidebarHidden
+                    ? lang === 'en'
+                      ? 'Show side menu'
+                      : 'Erekana urutonde'
+                    : lang === 'en'
+                      ? 'Hide side menu'
+                      : 'Hisha urutonde'
+                }
+                aria-expanded={!desktopSidebarHidden}
+                className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-black/[0.1] bg-white hover:bg-[#F4F5F7] text-[#4B4B55] hover:text-[#0D0D0F] transition-colors shrink-0 shadow-2xs"
+              >
+                {desktopSidebarHidden ? (
+                  <PanelLeftOpen className="w-[18px] h-[18px]" />
+                ) : (
+                  <PanelLeftClose className="w-[18px] h-[18px]" />
+                )}
+              </button>
+            )}
+          </div>
 
           {/* Right: Search + Notification Bell + Circular Profile / Sign In + Mobile/Tablet Menu */}
           <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">

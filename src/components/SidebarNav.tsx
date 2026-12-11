@@ -21,6 +21,7 @@ interface SidebarNavProps {
   currentRoute: PageRoute;
   lang: Language;
   mobileOpen: boolean;
+  desktopHidden?: boolean;
   userName?: string | null;
   userRoleLabel?: string | null;
   onCloseMobile: () => void;
@@ -33,6 +34,7 @@ export function SidebarNav({
   currentRoute,
   lang,
   mobileOpen,
+  desktopHidden = false,
   userName,
   userRoleLabel,
   onCloseMobile,
@@ -176,9 +178,11 @@ export function SidebarNav({
   return (
     <>
       {/* Desktop Persistent Sidebar */}
-      <div className="hidden lg:flex lg:w-[256px] shrink-0 flex-col border-r border-black/[0.08] bg-white sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto px-3.5 py-5">
-        {renderLinks(false)}
-      </div>
+      {!desktopHidden && (
+        <div className="hidden lg:flex lg:w-[256px] shrink-0 flex-col border-r border-black/[0.08] bg-white sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto px-3.5 py-5">
+          {renderLinks(false)}
+        </div>
+      )}
 
       {/* Mobile & Tablet Right Slide-Over Drawer (Matches OpenAI Academy drawer position & large font size) */}
       {mobileOpen && (

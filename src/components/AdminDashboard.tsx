@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Menu, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Search, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import {
   collection,
@@ -144,6 +144,24 @@ export function AdminDashboard({
   const [editorTarget, setEditorTarget] = useState<{ courseId: string; lessonId: string } | null>(null);
   const [navSearch, setNavSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopSidebarHidden, setDesktopSidebarHidden] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('aer_admin_sidebar_hidden') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleDesktopSidebar = useCallback(() => {
+    setDesktopSidebarHidden((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('aer_admin_sidebar_hidden', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const createMenuRef = useRef<HTMLDivElement | null>(null);
   const [courseTabTrigger, setCourseTabTrigger] = useState<{
@@ -700,6 +718,17 @@ export function AdminDashboard({
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
+          {desktopSidebarHidden && (
+            <button
+              type="button"
+              onClick={toggleDesktopSidebar}
+              aria-label="Show admin side menu"
+              title="Show admin side menu"
+              className="hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F4F5F7] text-[#4B4B55] hover:text-[#0D0D0F] shadow-2xs transition-colors shrink-0"
+            >
+              <PanelLeftOpen className="w-[18px] h-[18px]" />
+            </button>
+          )}
           <div>
             <p className="text-sm font-mono text-[#0D7A5F]">
               {access.isSuperadmin
@@ -768,9 +797,25 @@ export function AdminDashboard({
 
       {/* Workspace Split Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <aside className="hidden lg:block lg:col-span-3 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 sticky top-20">
-          {renderSidebarContent()}
-        </aside>
+        {!desktopSidebarHidden && (
+          <aside className="hidden lg:block lg:col-span-3 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 sticky top-20">
+            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-black/[0.06]">
+              <span className="px-1 text-xs font-semibold uppercase tracking-wider text-[#5D5D66]">
+                Control Menu
+              </span>
+              <button
+                type="button"
+                onClick={toggleDesktopSidebar}
+                aria-label="Hide admin side menu"
+                title="Hide admin side menu"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-black/[0.1] bg-white hover:bg-[#F4F5F7] text-[#4B4B55] hover:text-[#0D0D0F] transition-colors shrink-0"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            </div>
+            {renderSidebarContent()}
+          </aside>
+        )}
 
         {mobileMenuOpen && (
           <div className="lg:hidden bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 mb-4">
@@ -778,7 +823,7 @@ export function AdminDashboard({
           </div>
         )}
 
-        <section className="lg:col-span-9 min-w-0">
+        <section className={desktopSidebarHidden ? 'lg:col-span-12 min-w-0' : 'lg:col-span-9 min-w-0'}>
           {loading ? (
             <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-10 text-[15px] text-[#5D5D66]">
               Loading live Firestore workspace records...

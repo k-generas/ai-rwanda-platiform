@@ -101,6 +101,24 @@ function PlatformShell() {
   const [verifyCertId, setVerifyCertId] = useState<string>('RW-AI-2026-0042');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [desktopSidebarHidden, setDesktopSidebarHidden] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('aer_desktop_sidebar_hidden') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleDesktopSidebar = useCallback(() => {
+    setDesktopSidebarHidden((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('aer_desktop_sidebar_hidden', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [courseTrackFilter, setCourseTrackFilter] = useState<string>('all');
   const [learnerTab, setLearnerTab] = useState<LearnerTabKey>('courses');
   const [adminSectionRequest, setAdminSectionRequest] = useState<{
@@ -936,11 +954,13 @@ function PlatformShell() {
         user={user}
         staffRole={access.role}
         mobileOpen={mobileNavOpen}
+        desktopSidebarHidden={desktopSidebarHidden}
         courses={visibleCourses}
         programmes={programmes}
         notifications={notifications}
         announcements={announcements}
         onToggleMobile={() => setMobileNavOpen((prev) => !prev)}
+        onToggleDesktopSidebar={toggleDesktopSidebar}
         onChangeLang={setLang}
         onNavigate={handleNavigate}
         onSelectCourse={(id) => handleSelectCourse(id)}
@@ -962,6 +982,7 @@ function PlatformShell() {
           currentRoute={route}
           lang={lang}
           mobileOpen={mobileNavOpen}
+          desktopHidden={desktopSidebarHidden}
           userName={profile?.displayName || user?.displayName || null}
           userRoleLabel={
             user
