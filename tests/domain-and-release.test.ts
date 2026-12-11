@@ -19,16 +19,45 @@ import {
   PRODUCTION_INVENTORY_SECTIONS
 } from '../src/data/curriculum';
 import { isProtectedUploadUrl, UPLOAD_RULES, validateFileClient } from '../src/lib/uploads';
+import {
+  buildCertificateDocumentData,
+  buildCertificatePdfFilename,
+  formatCertificateIssuedDate,
+  isCertificateDownloadable
+} from '../src/lib/certificatePdf';
+import {
+  buildReferralInviteLink,
+  buildWhatsAppShareUrl,
+  calculateReferralDiscount,
+  formatReferralDiscountLabel,
+  generatePersonalReferralCode,
+  isValidReferralCodeFormat,
+  resolveReferralMilestone,
+  sanitizeReferralCode,
+  summarizeReferralEarnings
+} from '../src/lib/referrals';
+import {
+  buildTrailingWeekDays,
+  collectFallbackPracticeDates,
+  computeStreakMetrics,
+  getKigaliDateKey,
+  recordDailyPracticeUpdate,
+  shiftKigaliDateKey
+} from '../src/lib/streak';
 import type {
   Certificate,
   CouponRecord,
   Course,
   CourseModule,
   Enrollment,
+  LearningStreak,
   PaymentRecord,
   ProjectSubmission,
   QuizAttempt,
   QuizQuestionItem,
+  ReferralPayoutRequest,
+  ReferralProfile,
+  ReferralRecord,
   StructuredLessonRecord,
   SupportTicket
 } from '../src/types';
@@ -412,3 +441,280 @@ test('Blueprint v1.0 curriculum constants and universal buildCourseScaffoldPaylo
   assert.ok(parseLessonBlocks(scaffold.lessons[0].blocksEnJson).length >= 12);
   assert.ok(parseLessonBlocks(scaffold.lessons[0].blocksRwJson).length >= 12);
 });
+
+test('certificatePdf helpers validate status, build safe filenames, and format verified metadata', () => {
+  const validCert: Certificate = {
+    id: 'RW-AI-2026-0042',
+    userId: 'user_1',
+    learnerName: 'Claudine Mukamana',
+    courseId: 'challenge-28',
+    courseTitle: '28-Day Practical AI Challenge',
+    finalScore: 91.6,
+    status: 'valid',
+    issuedAt: '2026-10-15T10:00:00Z',
+    issuedBy: 'Academic Board'
+  };
+  const revokedCert: Certificate = { ...validCert, id: 'RW-AI-2026-0099', status: 'revoked' };
+
+  assert.equal(isCertificateDownloadable(validCert), true);
+  assert.equal(isCertificateDownloadable(revokedCert), false);
+  assert.equal(isCertificateDownloadable(null), false);
+
+  assert.equal(
+    buildCertificatePdfFilename(validCert),
+    'AI-Education-Rwanda-Certificate-RW-AI-2026-0042.pdf'
+  );
+  assert.equal(
+    buildCertificatePdfFilename({ ...validCert, id: '../bad id?' }),
+    'AI-Education-Rwanda-Certificate-bad-id.pdf'
+  );
+
+  const dateLabel = formatCertificateIssuedDate(validCert.issuedAt, 'en');
+  assert.match(dateLabel, /2026/);
+  assert.equal(formatCertificateIssuedDate(undefined, 'en'), 'Official Verified Record');
+
+  const docData = buildCertificateDocumentData(
+    validCert,
+    {
+      id: 'public',
+      platformName: 'AI Education Rwanda',
+      defaultLanguage: 'en',
+      allowSelfRegistration: true,
+      maintenanceMode: false,
+      momoIntegrationActive: false,
+      airtelIntegrationActive: false,
+      emailProviderActive: false,
+      smsProviderActive: false,
+      certificateOrgName: 'AI Education Rwanda Institute',
+      certificateSignatoryName: 'Genera Kagiraneza',
+      certificateSignatoryTitle: 'Founder & Director',
+      updatedBy: 'founder'
+    },
+    'https://aieducation.rw',
+    'en'
+  );
+  assert.equal(docData.finalScore, 92);
+  assert.equal(docData.orgName, 'AI Education Rwanda Institute');
+  assert.equal(docData.signatoryName, 'Genera Kagiraneza');
+  assert.equal(docData.verifyUrl, 'https://aieducation.rw/?verify=RW-AI-2026-0042');
+});
+
+test('referral helpers sanitize codes, block self-referrals, compute discounts, earnings, and milestones', () => {
+  assert.equal(sanitizeReferralCode('  kigali 10!@# '), 'KIGALI10');
+  assert.equal(isValidReferralCodeFormat('KIGALI-10'), true);
+  assert.equal(isValidReferralCodeFormat('AB'), false);
+
+  const personal = generatePersonalReferralCode('Aline Uwase', 'uid_9912_rw_abc');
+  assert.equal(isValidReferralCodeFormat(personal), true);
+  assert.match(personal, /^ALINEU-/);
+
+  const inviteUrl = buildReferralInviteLink('https://aieducation.rw/', personal);
+  assert.equal(inviteUrl, `https://aieducation.rw/?ref=${encodeURIComponent(personal)}`);
+
+  const waUrl = buildWhatsAppShareUrl({
+    code: personal,
+    inviteUrl,
+    lang: 'rw',
+    discountLabel: '10%',
+    context: 'day1'
+  });
+  assert.ok(waUrl.startsWith('https://wa.me/?text='));
+  assert.ok(decodeURIComponent(waUrl).includes(personal));
+
+  const prof: ReferralProfile = {
+    code: 'ALINE-10',
+    ownerUid: 'uid_referrer',
+    referrerName: 'Aline',
+    tier: 'learner',
+    discountType: 'percent',
+    discountValue: 10,
+    rewardRwfPerReferral: 250,
+    isActive: true,
+    totalSignups: 4,
+    verifiedReferrals: 3,
+    earnedRwf: 750,
+    redeemedRwf: 250
+  };
+  assert.equal(formatReferralDiscountLabel(prof), '10%');
+
+  const okDiscount = calculateReferralDiscount({
+    priceRwf: 1000,
+    profile: prof,
+    currentUserUid: 'uid_friend',
+    enableReferrals: true
+  });
+  assert.equal(okDiscount.valid, true);
+  assert.equal(okDiscount.discountRwf, 100);
+  assert.equal(okDiscount.netAmountRwf, 900);
+
+  const selfDiscount = calculateReferralDiscount({
+    priceRwf: 1000,
+    profile: prof,
+    currentUserUid: 'uid_referrer',
+    enableReferrals: true
+  });
+  assert.equal(selfDiscount.valid, false);
+  assert.equal(selfDiscount.reason, 'self_referral');
+  assert.equal(selfDiscount.netAmountRwf, 1000);
+
+  const disabledDiscount = calculateReferralDiscount({
+    priceRwf: 1000,
+    profile: prof,
+    currentUserUid: 'uid_friend',
+    enableReferrals: false
+  });
+  assert.equal(disabledDiscount.valid, false);
+  assert.equal(disabledDiscount.reason, 'disabled');
+
+  const records: ReferralRecord[] = [
+    {
+      id: 'f1',
+      referralCode: 'ALINE-10',
+      referrerUid: 'uid_referrer',
+      referrerName: 'Aline',
+      referredUid: 'f1',
+      referredName: 'Jean',
+      discountRwf: 100,
+      rewardRwf: 250,
+      status: 'verified'
+    },
+    {
+      id: 'f2',
+      referralCode: 'ALINE-10',
+      referrerUid: 'uid_referrer',
+      referrerName: 'Aline',
+      referredUid: 'f2',
+      referredName: 'Grace',
+      discountRwf: 100,
+      rewardRwf: 250,
+      status: 'verified'
+    },
+    {
+      id: 'f3',
+      referralCode: 'ALINE-10',
+      referrerUid: 'uid_referrer',
+      referrerName: 'Aline',
+      referredUid: 'f3',
+      referredName: 'Eric',
+      discountRwf: 100,
+      rewardRwf: 250,
+      status: 'payment_pending'
+    },
+    {
+      id: 'f4',
+      referralCode: 'ALINE-10',
+      referrerUid: 'uid_referrer',
+      referrerName: 'Aline',
+      referredUid: 'f4',
+      referredName: 'Diane',
+      discountRwf: 0,
+      rewardRwf: 250,
+      status: 'signed_up'
+    }
+  ];
+  const payouts: ReferralPayoutRequest[] = [
+    {
+      id: 'po1',
+      userId: 'uid_referrer',
+      userName: 'Aline',
+      referralCode: 'ALINE-10',
+      payoutType: 'momo_payout',
+      provider: 'mtn_momo',
+      phoneMasked: '078***456',
+      amountRwf: 250,
+      status: 'approved'
+    }
+  ];
+
+  const earnings = summarizeReferralEarnings(records, payouts);
+  assert.equal(earnings.totalSignups, 4);
+  assert.equal(earnings.verifiedCount, 2);
+  assert.equal(earnings.pendingCount, 1);
+  assert.equal(earnings.earnedRwf, 500);
+  assert.equal(earnings.pendingRwf, 250);
+  assert.equal(earnings.approvedPayoutRwf, 250);
+  assert.equal(earnings.availableRwf, 250);
+
+  assert.equal(resolveReferralMilestone(1, 'learner').key, 'starter');
+  assert.equal(resolveReferralMilestone(3, 'learner').key, 'builder');
+  assert.equal(resolveReferralMilestone(5, 'learner').key, 'ambassador');
+  assert.equal(resolveReferralMilestone(0, 'ambassador').isAmbassador, true);
+});
+
+test('daily learning streak computes active, at-risk, reset, idempotent same-day updates, and 7-day Kigali history', () => {
+  // 2026-06-15T22:30:00Z is 2026-06-16 00:30 AM in Africa/Kigali (UTC+2)
+  assert.equal(getKigaliDateKey(Date.parse('2026-06-15T22:30:00Z')), '2026-06-16');
+  assert.equal(shiftKigaliDateKey('2026-03-01', -1), '2026-02-28');
+
+  const today = '2026-06-16';
+
+  // Fresh learner starting today
+  const firstUpdate = recordDailyPracticeUpdate(null, 'uid_1', [], today);
+  assert.equal(firstUpdate.changed, true);
+  assert.equal(firstUpdate.payload.currentStreak, 1);
+  assert.equal(firstUpdate.payload.longestStreak, 1);
+  assert.equal(firstUpdate.payload.totalPracticeDays, 1);
+  assert.equal(firstUpdate.payload.lastPracticeDate, today);
+  assert.deepEqual(firstUpdate.payload.recentActiveDates, [today]);
+
+  // Same-day repeat call is idempotent
+  const repeatUpdate = recordDailyPracticeUpdate(firstUpdate.payload, 'uid_1', [], today);
+  assert.equal(repeatUpdate.changed, false);
+
+  // Consecutive streak active state
+  const fourDayStreak: LearningStreak = {
+    userId: 'uid_1',
+    currentStreak: 4,
+    longestStreak: 6,
+    lastPracticeDate: '2026-06-15',
+    totalPracticeDays: 10,
+    recentActiveDates: ['2026-06-12', '2026-06-13', '2026-06-14', '2026-06-15']
+  };
+  const atRiskState = computeStreakMetrics(fourDayStreak, [], today);
+  assert.equal(atRiskState.status, 'at_risk');
+  assert.equal(atRiskState.isAtRisk, true);
+  assert.equal(atRiskState.practicedToday, false);
+  assert.equal(atRiskState.currentStreak, 4);
+  assert.equal(atRiskState.longestStreak, 6);
+
+  // Practicing today increments consecutive run
+  const fifthUpdate = recordDailyPracticeUpdate(fourDayStreak, 'uid_1', [], today);
+  assert.equal(fifthUpdate.changed, true);
+  assert.equal(fifthUpdate.payload.currentStreak, 5);
+  assert.equal(fifthUpdate.payload.longestStreak, 6);
+  assert.equal(fifthUpdate.payload.totalPracticeDays, 11);
+
+  // Missed yesterday + today resets currentStreak to 0 while keeping best & total
+  const brokenState = computeStreakMetrics(fourDayStreak, [], '2026-06-17');
+  assert.equal(brokenState.status, 'idle');
+  assert.equal(brokenState.currentStreak, 0);
+  assert.equal(brokenState.longestStreak, 6);
+  assert.equal(brokenState.totalPracticeDays, 10);
+
+  // Fallback extraction from historical learner activity timestamps
+  const fallbackDates = collectFallbackPracticeDates({
+    quizAttempts: [
+      {
+        id: 'qa1',
+        userId: 'uid_1',
+        courseId: 'challenge-28',
+        weekNumber: 1,
+        score: 80,
+        totalQuestions: 5,
+        correctCount: 4,
+        createdAt: '2026-06-15T12:00:00Z'
+      }
+    ]
+  });
+  assert.deepEqual(fallbackDates, ['2026-06-15']);
+
+  // 7-day strip ending on today
+  const weekStrip = buildTrailingWeekDays(fifthUpdate.payload.recentActiveDates, 'en', today);
+  assert.equal(weekStrip.length, 7);
+  assert.equal(weekStrip[6].dateKey, today);
+  assert.equal(weekStrip[6].isToday, true);
+  assert.equal(weekStrip[6].completed, true);
+  assert.equal(weekStrip[0].completed, false);
+});
+
+

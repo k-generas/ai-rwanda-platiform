@@ -11,7 +11,7 @@ export function Footer({ lang, onChangeLang, onNavigate }: FooterProps) {
   const [legalDoc, setLegalDoc] = useState<'terms' | 'privacy' | null>(null);
 
   return (
-    <footer className="border-t border-black/[0.08] bg-white mt-16">
+    <footer className="border-t border-black/[0.08] bg-white mt-16 pb-20 lg:pb-0">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-black/[0.06]">
           <div className="md:col-span-5">

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, ShieldCheck, XCircle } from 'lucide-react';
+import { Award, CheckCircle2, Download, ShieldCheck, XCircle } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-import type { Certificate, Language, PageRoute } from '../types';
+import type { Certificate, Language, PageRoute, PlatformSettings } from '../types';
 import { OPERATING_PRINCIPLES, SAMPLE_VERIFIED_CERTIFICATE } from '../data/curriculum';
+import { downloadCertificatePdf, isCertificateDownloadable } from '../lib/certificatePdf';
 import { CertificateQrCode, LuminousCover } from './BrandVisuals';
 
 interface AboutVerifyViewProps {
@@ -14,6 +15,7 @@ interface AboutVerifyViewProps {
   enablePublicVerify?: boolean;
   user?: User | null;
   certificates?: Certificate[];
+  platformSettings?: PlatformSettings | null;
   onSignIn?: () => void;
   onNavigate?: (route: PageRoute) => void;
 }
@@ -25,6 +27,7 @@ export function AboutVerifyView({
   enablePublicVerify = true,
   user = null,
   certificates = [],
+  platformSettings = null,
   onSignIn,
   onNavigate
 }: AboutVerifyViewProps) {
@@ -32,6 +35,7 @@ export function AboutVerifyView({
   const [certResult, setCertResult] = useState<Certificate | null>(null);
   const [certNotFound, setCertNotFound] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [downloadingCertId, setDownloadingCertId] = useState<string | null>(null);
 
   // Contact form state
   const [contactName, setContactName] = useState('');
@@ -186,21 +190,55 @@ export function AboutVerifyView({
 
           {user && certificates.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {certificates.map((cert) => (
-                <div
-                  key={cert.id}
-                  className="bg-[#FAFAFB] border border-black/[0.08] rounded-xl p-5 flex items-center justify-between gap-4"
-                >
-                  <div>
-                    <p className="text-[15px] font-mono text-[#0D7A5F] mb-1">{cert.id}</p>
-                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{cert.courseTitle}</h3>
-                    <p className="text-[15px] text-[#5D5D66] mt-1">
-                      {cert.learnerName} · {cert.finalScore}% · {cert.status.toUpperCase()}
-                    </p>
+              {certificates.map((cert) => {
+                const canDownload = isCertificateDownloadable(cert);
+                return (
+                  <div
+                    key={cert.id}
+                    className="bg-[#FAFAFB] border border-black/[0.08] rounded-xl p-5 flex items-center justify-between gap-4"
+                  >
+                    <div className="min-w-0 space-y-2">
+                      <div>
+                        <p className="text-[15px] font-mono text-[#0D7A5F] mb-1">{cert.id}</p>
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{cert.courseTitle}</h3>
+                        <p className="text-[15px] text-[#5D5D66] mt-1">
+                          {cert.learnerName} · {cert.finalScore}% · {cert.status.toUpperCase()}
+                        </p>
+                      </div>
+                      {canDownload && (
+                        <button
+                          type="button"
+                          disabled={downloadingCertId === cert.id}
+                          onClick={async () => {
+                            setDownloadingCertId(cert.id);
+                            try {
+                              await downloadCertificatePdf(cert, {
+                                settings: platformSettings,
+                                lang
+                              });
+                            } finally {
+                              setDownloadingCertId(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span>
+                            {downloadingCertId === cert.id
+                              ? lang === 'en'
+                                ? 'Preparing PDF...'
+                                : 'Birategurwa...'
+                              : lang === 'en'
+                                ? 'Download PDF'
+                                : 'Kuraho PDF'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                    <CertificateQrCode value={`${window.location.origin}/?verify=${cert.id}`} />
                   </div>
-                  <CertificateQrCode value={`${window.location.origin}/?verify=${cert.id}`} />
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="bg-[#FAFAFB] border border-black/[0.07] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

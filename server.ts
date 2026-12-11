@@ -1,6 +1,7 @@
-import express, { type NextFunction, type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
+import http from 'http';
 import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
@@ -9,7 +10,42 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT || 3000);
+function resolveServerPort(): number {
+  const portIdx = process.argv.indexOf('--port');
+  if (portIdx !== -1 && process.argv[portIdx + 1]) {
+    const cliPort = Number(process.argv[portIdx + 1]);
+    if (Number.isInteger(cliPort) && cliPort > 0 && cliPort <= 65535) {
+      return cliPort;
+    }
+  }
+  const portEq = process.argv.find((arg) => arg.startsWith('--port='));
+  if (portEq) {
+    const cliPort = Number(portEq.slice('--port='.length));
+    if (Number.isInteger(cliPort) && cliPort > 0 && cliPort <= 65535) {
+      return cliPort;
+    }
+  }
+  const envPort = Number(process.env.PORT);
+  if (Number.isInteger(envPort) && envPort > 0 && envPort <= 65535) {
+    return envPort;
+  }
+  return 3000;
+}
+
+function resolveServerHost(): string {
+  const hostIdx = process.argv.indexOf('--host');
+  if (hostIdx !== -1 && process.argv[hostIdx + 1]) {
+    return process.argv[hostIdx + 1];
+  }
+  const hostEq = process.argv.find((arg) => arg.startsWith('--host='));
+  if (hostEq) {
+    return hostEq.slice('--host='.length) || '0.0.0.0';
+  }
+  return '0.0.0.0';
+}
+
+const PORT = resolveServerPort();
+const HOST = resolveServerHost();
 const SUPERADMIN_EMAILS = new Set([
   'generaskagiraneza@gmail.com',
   'generaskagiraneza9@gmail.com'
@@ -317,6 +353,7 @@ interface PaymentRequestRecord {
   originalAmountRwf?: number;
   discountRwf?: number;
   couponCode?: string;
+  referralCode?: string;
   courseId: string;
   userId: string;
   transactionRef: string;
@@ -1047,6 +1084,7 @@ async function startServer() {
         originalAmountRwf?: number;
         discountRwf?: number;
         couponCode?: string;
+        referralCode?: string;
         idempotencyKey?: string;
       };
 
@@ -1072,16 +1110,22 @@ async function startServer() {
       const discount = Number(body.discountRwf ?? 0);
       const couponCode =
         typeof body.couponCode === 'string' ? body.couponCode.trim().toUpperCase() : '';
+      const referralCode =
+        typeof body.referralCode === 'string' ? body.referralCode.trim().toUpperCase() : '';
 
-      const isValidCouponZero =
-        amount === 0 &&
-        Boolean(couponCode) &&
+      const hasPromoOrReferral = Boolean(couponCode || referralCode);
+      const isValidDiscounted =
+        hasPromoOrReferral &&
         Number.isFinite(discount) &&
         discount > 0 &&
         Number.isFinite(originalAmount) &&
-        originalAmount >= 1000;
+        originalAmount >= 1000 &&
+        amount === Math.max(0, originalAmount - discount) &&
+        (amount === 0 || amount >= 100);
 
-      if (!Number.isFinite(amount) || amount < 0 || (!isValidCouponZero && amount < 1000)) {
+      const isValidCouponZero = amount === 0 && isValidDiscounted;
+
+      if (!Number.isFinite(amount) || amount < 0 || (!isValidDiscounted && amount < 1000)) {
         res.status(400).json({ error: 'Invalid course enrollment amount.' });
         return;
       }
@@ -1163,6 +1207,7 @@ async function startServer() {
           : {}),
         ...(discount > 0 ? { discountRwf: discount } : {}),
         ...(couponCode ? { couponCode } : {}),
+        ...(referralCode ? { referralCode } : {}),
         courseId: body.courseId,
         userId: body.userId,
         transactionRef,
@@ -1785,15 +1830,52 @@ async function startServer() {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa'
+    let viteHandler: RequestHandler | null = null;
+    const viteReadyPromise = import('vite')
+      .then(async ({ createServer: createViteServer }) => {
+        const vite = await createViteServer({
+          server: {
+            middlewareMode: { server: httpServer },
+            ...(process.env.DISABLE_HMR === 'true' ? { hmr: false, ws: false } : {})
+          },
+          appType: 'spa'
+        });
+        viteHandler = vite.middlewares as unknown as RequestHandler;
+        return vite;
+      })
+      .catch((err) => {
+        console.error('Failed to initialize Vite dev server:', err);
+        process.exit(1);
+      });
+
+    app.use(async (req, res, next) => {
+      try {
+        if (!viteHandler) {
+          await viteReadyPromise;
+        }
+        if (viteHandler) {
+          viteHandler(req, res, next);
+          return;
+        }
+        next();
+      } catch (err) {
+        next(err);
+      }
     });
-    app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
+    const resolveBaseOrigin = (req: Request): string => {
+      const configured = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+      if (configured) return configured;
+      const host = req.get('x-forwarded-host') || req.get('host');
+      if (!host) return '';
+      const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
+      return `${proto.split(',')[0].trim()}://${host.split(',')[0].trim()}`;
+    };
+
     app.use(
       '/assets',
       express.static(path.join(distPath, 'assets'), {
@@ -1803,27 +1885,43 @@ async function startServer() {
     );
     app.use(
       express.static(distPath, {
-        maxAge: '10m',
-        setHeaders: (res, filePath) => {
-          if (filePath.endsWith('index.html')) {
-            res.setHeader('Cache-Control', 'no-cache');
-          }
-        }
+        index: false,
+        maxAge: '10m'
       })
     );
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res) => {
       const indexFile = path.join(distPath, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.setHeader('Cache-Control', 'no-cache');
-        res.sendFile(indexFile);
+        const origin = resolveBaseOrigin(req);
+        if (!origin) {
+          res.sendFile(indexFile);
+          return;
+        }
+        const rawHtml = fs.readFileSync(indexFile, 'utf8');
+        const safeOrigin = origin.replace(/"/g, '&quot;');
+        const pagePath = req.path && req.path !== '/' ? req.path.split('?')[0] : '/';
+        const canonicalUrl = `${safeOrigin}${pagePath === '/' ? '' : pagePath}`;
+        const shareTags = `\n    <link rel="canonical" href="${canonicalUrl}" />\n    <meta property="og:url" content="${canonicalUrl}" />`;
+        const resolvedHtml = rawHtml
+          .replace(
+            /(content=")\/assets\/aistudio\/image_c238768e\.png(")/g,
+            `$1${safeOrigin}/assets/aistudio/image_c238768e.png$2`
+          )
+          .replace(
+            /("image":\s*")\/assets\/aistudio\/image_c238768e\.png(")/g,
+            `$1${safeOrigin}/assets/aistudio/image_c238768e.png$2`
+          )
+          .replace('<meta property="og:type" content="website" />', `<meta property="og:type" content="website" />${shareTags}`);
+        res.type('html').send(resolvedHtml);
       } else {
         res.status(404).send('Application build not found.');
       }
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`AI Education Rwanda server running at http://0.0.0.0:${PORT}`);
+  httpServer.listen(PORT, HOST, () => {
+    console.log(`AI Education Rwanda server running at http://${HOST}:${PORT}`);
   });
 }
 

@@ -175,6 +175,7 @@
         "phoneMasked": { "type": "string", "minLength": 4, "maxLength": 32 },
         "amountRwf": { "type": "number" },
         "couponCode": { "type": "string", "maxLength": 40 },
+        "referralCode": { "type": "string", "maxLength": 40 },
         "discountRwf": { "type": "number" },
         "transactionRef": { "type": "string", "minLength": 4, "maxLength": 100 },
         "status": { "type": "string", "enum": ["pending", "verified", "failed", "refunded"] },
@@ -216,6 +217,7 @@
         "paymentRef": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "amountRwf": { "type": "number" },
         "couponCode": { "type": "string", "maxLength": 40 },
+        "referralCode": { "type": "string", "maxLength": 40 },
         "discountRwf": { "type": "number" },
         "cohortId": { "type": "string", "maxLength": 128 },
         "cohortName": { "type": "string", "maxLength": 120 },
@@ -350,7 +352,7 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "title": { "type": "string", "minLength": 2, "maxLength": 160 },
         "message": { "type": "string", "minLength": 2, "maxLength": 600 },
-        "category": { "type": "string", "enum": ["enrollment", "payment", "assessment", "certificate", "system"] },
+        "category": { "type": "string", "enum": ["enrollment", "payment", "assessment", "certificate", "referral", "system"] },
         "isRead": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -395,6 +397,9 @@
         "enableWaitlists": { "type": "boolean" },
         "enableSupportTickets": { "type": "boolean" },
         "enableCoupons": { "type": "boolean" },
+        "enableReferrals": { "type": "boolean" },
+        "referralDiscountPercent": { "type": "number" },
+        "referralRewardRwf": { "type": "number" },
         "certificateOrgName": { "type": "string", "maxLength": 140 },
         "certificateSignatoryName": { "type": "string", "maxLength": 120 },
         "certificateSignatoryTitle": { "type": "string", "maxLength": 140 },
@@ -604,6 +609,87 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "actorUid", "actorEmail", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "ReferralProfile": {
+      "title": "ReferralProfile",
+      "description": "Publicly resolvable non-PII referral & ambassador code profile.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tier": { "type": "string", "enum": ["learner", "ambassador"] },
+        "discountType": { "type": "string", "enum": ["percent", "fixed_rwf"] },
+        "discountValue": { "type": "number" },
+        "rewardRwfPerReferral": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "totalSignups": { "type": "number" },
+        "verifiedReferrals": { "type": "number" },
+        "earnedRwf": { "type": "number" },
+        "redeemedRwf": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "ownerUid", "referrerName", "tier", "discountType", "discountValue", "rewardRwfPerReferral", "isActive", "totalSignups", "verifiedReferrals", "earnedRwf", "redeemedRwf", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Referral attribution and reward conversion record keyed by referredUid.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referralCode": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "referrerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "referredUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referredName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "paymentId": { "type": "string", "maxLength": 128 },
+        "discountRwf": { "type": "number" },
+        "rewardRwf": { "type": "number" },
+        "status": { "type": "string", "enum": ["signed_up", "payment_pending", "verified", "rejected"] },
+        "verifiedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "referralCode", "referrerUid", "referrerName", "referredUid", "referredName", "discountRwf", "rewardRwf", "status", "createdAt", "updatedAt"]
+    },
+    "ReferralPayoutRequest": {
+      "title": "ReferralPayoutRequest",
+      "description": "Learner or ambassador request to redeem verified referral earnings via Mobile Money or course credit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "referralCode": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "payoutType": { "type": "string", "enum": ["momo_payout", "course_credit"] },
+        "provider": { "type": "string", "enum": ["mtn_momo", "airtel_money", "course_credit"] },
+        "phoneMasked": { "type": "string", "maxLength": 32 },
+        "targetCourseId": { "type": "string", "maxLength": 128 },
+        "amountRwf": { "type": "number" },
+        "status": { "type": "string", "enum": ["requested", "approved", "rejected"] },
+        "processedBy": { "type": "string", "maxLength": 128 },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userName", "referralCode", "payoutType", "provider", "amountRwf", "status", "createdAt", "updatedAt"]
+    },
+    "LearningStreak": {
+      "title": "LearningStreak",
+      "description": "Learner daily practice streak state tracked in Africa/Kigali calendar dates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "currentStreak": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "lastPracticeDate": { "type": "string", "maxLength": 10 },
+        "totalPracticeDays": { "type": "number" },
+        "recentActiveDates": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "currentStreak", "longestStreak", "lastPracticeDate", "totalPracticeDays", "recentActiveDates", "updatedAt"]
     }
   },
   "firestore": {
@@ -726,6 +812,22 @@
     "/auditLogs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Append-only administrative and founder audit logs."
+    },
+    "/referralProfiles/{referralCode}": {
+      "schema": { "$ref": "#/entities/ReferralProfile" },
+      "description": "Shareable non-PII learner and ambassador referral codes."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "One-per-user referral attribution and conversion record keyed by referredUid."
+    },
+    "/referralPayouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/ReferralPayoutRequest" },
+      "description": "Referral Mobile Money payout and course credit redemption requests."
+    },
+    "/learningStreaks/{userId}": {
+      "schema": { "$ref": "#/entities/LearningStreak" },
+      "description": "Daily learning practice streak and active calendar dates keyed by userId."
     }
   }
 }

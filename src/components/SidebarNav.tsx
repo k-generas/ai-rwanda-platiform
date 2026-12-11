@@ -21,6 +21,8 @@ interface SidebarNavProps {
   currentRoute: PageRoute;
   lang: Language;
   mobileOpen: boolean;
+  userName?: string | null;
+  userRoleLabel?: string | null;
   onCloseMobile: () => void;
   onNavigate: (route: PageRoute) => void;
   onOpenChallenge: () => void;
@@ -31,6 +33,8 @@ export function SidebarNav({
   currentRoute,
   lang,
   mobileOpen,
+  userName,
+  userRoleLabel,
   onCloseMobile,
   onNavigate,
   onOpenChallenge,
@@ -203,6 +207,25 @@ export function SidebarNav({
                 <X className="w-5 h-5" />
               </button>
             </div>
+            {userName && (
+              <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-[#FAFAFB] border border-black/[0.06]">
+                <p className="text-[15px] font-bold text-[#0D0D0F] truncate">{userName}</p>
+                {userRoleLabel && (
+                  <p className="text-sm text-[#5D5D66] truncate">{userRoleLabel}</p>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                onCloseMobile();
+                onOpenChallenge();
+              }}
+              className="mb-4 w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0D7A5F] hover:bg-[#095945] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shrink-0"
+            >
+              <Compass className="w-4 h-4 shrink-0" />
+              <span>{lang === 'en' ? '28-Day AI Challenge' : 'Amasomo y’Iminsi 28'}</span>
+            </button>
             {renderLinks(true)}
           </div>
         </div>

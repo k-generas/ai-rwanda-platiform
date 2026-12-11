@@ -18,6 +18,9 @@ import type {
   ProgrammeRecord,
   ProjectSubmission,
   QuizAttempt,
+  ReferralPayoutRequest,
+  ReferralProfile,
+  ReferralRecord,
   RefundRecord,
   ResourceItem,
   RubricConfig,
@@ -46,6 +49,7 @@ export type ControlSectionId =
   | 'certificates'
   | 'payments'
   | 'coupons'
+  | 'referrals'
   | 'refunds'
   | 'communication'
   | 'support'
@@ -96,6 +100,9 @@ export interface ControlCenterData {
   enrollments: Enrollment[];
   payments: PaymentRecord[];
   refunds: RefundRecord[];
+  referralProfiles: ReferralProfile[];
+  referrals: ReferralRecord[];
+  referralPayouts: ReferralPayoutRequest[];
   quizAttempts: QuizAttempt[];
   submissions: ProjectSubmission[];
   certificates: Certificate[];

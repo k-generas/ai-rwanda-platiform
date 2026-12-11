@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { X } from 'lucide-react';
 import {
@@ -8,7 +8,13 @@ import {
   isBootstrappedSuperadminEmail,
   OperationType
 } from '../../firebase';
-import type { Enrollment, PaymentRecord, UserProfile } from '../../types';
+import type {
+  Enrollment,
+  PaymentRecord,
+  ReferralProfile,
+  ReferralRecord,
+  UserProfile
+} from '../../types';
 import { COURSES } from '../../data/curriculum';
 import { downloadCsv } from '../../lib/csvExport';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
@@ -215,46 +221,118 @@ export function LearnersAndBusinessPanel({
     const existingEnr = enrollments.find((e) => e.id === enrollmentId);
 
     try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'payments', pay.id), {
-        status: nextStatus,
-        verifiedBy: user.email || user.uid,
-        verificationNote: note
-      });
+      let verifiedReferralSummary = '';
+      await runTransaction(db, async (tx) => {
+        // 1. ALL READS BEFORE WRITES
+        const payRef = doc(db, 'payments', pay.id);
+        const enrRef = doc(db, 'enrollments', enrollmentId);
+        const referralRef = doc(db, 'referrals', pay.userId);
 
-      if (nextStatus === 'verified' && existingEnr) {
-        batch.update(doc(db, 'enrollments', enrollmentId), {
-          status: 'active',
-          grantedBy: user.email || user.uid,
-          grantReason: note,
-          updatedAt: serverTimestamp()
+        const enrSnap = await tx.get(enrRef);
+        const referralSnap = await tx.get(referralRef);
+
+        const referralData = referralSnap.exists()
+          ? (referralSnap.data() as ReferralRecord)
+          : null;
+
+        const referralMatchesPayment =
+          referralData !== null &&
+          ((referralData.status === 'payment_pending' &&
+            (!referralData.paymentId || referralData.paymentId === pay.id)) ||
+            (referralData.status === 'signed_up' &&
+              Boolean(pay.referralCode) &&
+              pay.referralCode === referralData.referralCode));
+
+        const refProfileRef =
+          nextStatus === 'verified' && referralMatchesPayment && referralData
+            ? doc(db, 'referralProfiles', referralData.referralCode)
+            : null;
+        const refProfileSnap = refProfileRef ? await tx.get(refProfileRef) : null;
+
+        // 2. WRITES
+        tx.update(payRef, {
+          status: nextStatus,
+          verifiedBy: user.email || user.uid,
+          verificationNote: note
         });
-      } else if (nextStatus === 'failed' && existingEnr && existingEnr.status === 'pending') {
-        batch.update(doc(db, 'enrollments', enrollmentId), {
-          status: 'revoked',
-          grantReason: note,
-          updatedAt: serverTimestamp()
+
+        if (nextStatus === 'verified' && (enrSnap.exists() || existingEnr)) {
+          tx.update(enrRef, {
+            status: 'active',
+            grantedBy: user.email || user.uid,
+            grantReason: note,
+            updatedAt: serverTimestamp()
+          });
+        } else if (
+          nextStatus === 'failed' &&
+          ((enrSnap.exists() && (enrSnap.data() as Enrollment).status === 'pending') ||
+            existingEnr?.status === 'pending')
+        ) {
+          tx.update(enrRef, {
+            status: 'revoked',
+            grantReason: note,
+            updatedAt: serverTimestamp()
+          });
+        }
+
+        const notifId = `ntf_${Date.now()}`;
+        tx.set(doc(db, 'notifications', notifId), {
+          id: notifId,
+          userId: pay.userId,
+          title:
+            nextStatus === 'verified'
+              ? 'Payment Verified — Full Course Unlocked'
+              : 'Payment Verification Issue',
+          message:
+            nextStatus === 'verified'
+              ? `Your payment ${pay.transactionRef} (${pay.amountRwf.toLocaleString()} RWF) is verified. All 28 lessons are now unlocked.`
+              : `Payment ${pay.transactionRef} could not be verified: ${note}. Open Support if you need assistance.`,
+          category: 'payment',
+          isRead: false,
+          createdAt: serverTimestamp()
         });
-      }
 
-      const notifId = `ntf_${Date.now()}`;
-      batch.set(doc(db, 'notifications', notifId), {
-        id: notifId,
-        userId: pay.userId,
-        title:
-          nextStatus === 'verified'
-            ? 'Payment Verified — Full Course Unlocked'
-            : 'Payment Verification Issue',
-        message:
-          nextStatus === 'verified'
-            ? `Your payment ${pay.transactionRef} (${pay.amountRwf.toLocaleString()} RWF) is verified. All 28 lessons are now unlocked.`
-            : `Payment ${pay.transactionRef} could not be verified: ${note}. Open Support if you need assistance.`,
-        category: 'payment',
-        isRead: false,
-        createdAt: serverTimestamp()
+        if (referralMatchesPayment && referralData) {
+          if (nextStatus === 'verified') {
+            tx.update(referralRef, {
+              status: 'verified',
+              paymentId: pay.id,
+              courseId: pay.courseId,
+              verifiedBy: user.email || user.uid,
+              updatedAt: serverTimestamp()
+            });
+
+            if (refProfileSnap && refProfileSnap.exists() && refProfileRef) {
+              const rp = refProfileSnap.data() as ReferralProfile;
+              const nextVerified = (rp.verifiedReferrals || 0) + 1;
+              tx.update(refProfileRef, {
+                verifiedReferrals: nextVerified,
+                earnedRwf: (rp.earnedRwf || 0) + (referralData.rewardRwf || 0),
+                totalSignups: Math.max(rp.totalSignups || 0, nextVerified),
+                updatedAt: serverTimestamp()
+              });
+            }
+
+            const refNotifId = `ntf_ref_${Date.now()}`;
+            tx.set(doc(db, 'notifications', refNotifId), {
+              id: refNotifId,
+              userId: referralData.referrerUid,
+              title: `Referral Reward Unlocked: +${(referralData.rewardRwf || 0).toLocaleString()} RWF`,
+              message: `${referralData.referredName} completed enrollment using your code ${referralData.referralCode}. ${(referralData.rewardRwf || 0).toLocaleString()} RWF is now available in Refer & Earn.`,
+              category: 'referral',
+              isRead: false,
+              createdAt: serverTimestamp()
+            });
+            verifiedReferralSummary = ` · Referral ${referralData.referralCode} verified (+${referralData.rewardRwf} RWF)`;
+          } else {
+            tx.update(referralRef, {
+              status: 'rejected',
+              verifiedBy: user.email || user.uid,
+              updatedAt: serverTimestamp()
+            });
+          }
+        }
       });
-
-      await batch.commit();
 
       await onWriteAudit({
         action: nextStatus === 'verified' ? 'VERIFY_PAYMENT' : 'MARK_PAYMENT_FAILED',
@@ -263,7 +341,7 @@ export function LearnersAndBusinessPanel({
         previousState: pay.status,
         newState: nextStatus,
         reason: note,
-        summary: `${nextStatus === 'verified' ? 'Verified' : 'Marked failed'} payment ${pay.transactionRef} (${pay.amountRwf} RWF)`
+        summary: `${nextStatus === 'verified' ? 'Verified' : 'Marked failed'} payment ${pay.transactionRef} (${pay.amountRwf} RWF)${verifiedReferralSummary}`
       });
 
       await onRefreshData();

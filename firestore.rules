@@ -37,6 +37,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 256 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidReferralCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 24 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
     // 7-Role RBAC helpers (backed strictly by verified email + staffRoles doc, never client claims)
     function isSuperadmin() {
       return isVerified() && (
@@ -231,7 +235,7 @@ service cloud.firestore {
 
     function isValidPayment(data) {
       return data.keys().hasAll(['id', 'userId', 'courseId', 'provider', 'phoneMasked', 'amountRwf', 'transactionRef', 'status', 'createdAt'])
-        && data.keys().hasOnly(['id', 'userId', 'courseId', 'provider', 'phoneMasked', 'amountRwf', 'couponCode', 'discountRwf', 'transactionRef', 'status', 'verifiedBy', 'verificationNote', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'courseId', 'provider', 'phoneMasked', 'amountRwf', 'couponCode', 'referralCode', 'discountRwf', 'transactionRef', 'status', 'verifiedBy', 'verificationNote', 'createdAt'])
         && isValidId(data.id)
         && isValidId(data.userId)
         && isValidId(data.courseId)
@@ -239,6 +243,7 @@ service cloud.firestore {
         && data.phoneMasked is string && data.phoneMasked.size() >= 4 && data.phoneMasked.size() <= 32
         && data.amountRwf is number && data.amountRwf >= 0 && data.amountRwf <= 10000000
         && (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 40))
+        && (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 40))
         && (!('discountRwf' in data) || (data.discountRwf is number && data.discountRwf >= 0 && data.discountRwf <= 10000000))
         && data.transactionRef is string && data.transactionRef.size() >= 4 && data.transactionRef.size() <= 100
         && data.status in ['pending', 'verified', 'failed', 'refunded']
@@ -263,7 +268,7 @@ service cloud.firestore {
 
     function isValidEnrollment(data) {
       return data.keys().hasAll(['id', 'userId', 'courseId', 'userEmail', 'userName', 'status', 'paymentRef', 'amountRwf', 'completedDays', 'currentDay', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'userId', 'courseId', 'userEmail', 'userName', 'status', 'accessType', 'paymentRef', 'amountRwf', 'couponCode', 'discountRwf', 'cohortId', 'cohortName', 'completedDays', 'currentDay', 'grantedBy', 'grantReason', 'expiresAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'courseId', 'userEmail', 'userName', 'status', 'accessType', 'paymentRef', 'amountRwf', 'couponCode', 'referralCode', 'discountRwf', 'cohortId', 'cohortName', 'completedDays', 'currentDay', 'grantedBy', 'grantReason', 'expiresAt', 'createdAt', 'updatedAt'])
         && isValidCompositeId(data.id)
         && isValidId(data.userId)
         && isValidId(data.courseId)
@@ -274,6 +279,7 @@ service cloud.firestore {
         && isValidId(data.paymentRef)
         && data.amountRwf is number && data.amountRwf >= 0 && data.amountRwf <= 10000000
         && (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 40))
+        && (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 40))
         && (!('discountRwf' in data) || (data.discountRwf is number && data.discountRwf >= 0 && data.discountRwf <= 10000000))
         && (!('cohortId' in data) || (data.cohortId is string && data.cohortId.size() <= 128))
         && (!('cohortName' in data) || (data.cohortName is string && data.cohortName.size() <= 120))
@@ -388,7 +394,7 @@ service cloud.firestore {
         && isValidId(data.userId)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.message is string && data.message.size() >= 2 && data.message.size() <= 600
-        && data.category in ['enrollment', 'payment', 'assessment', 'certificate', 'system']
+        && data.category in ['enrollment', 'payment', 'assessment', 'certificate', 'referral', 'system']
         && data.isRead is bool
         && data.createdAt is timestamp;
     }
@@ -413,7 +419,7 @@ service cloud.firestore {
 
     function isValidPlatformSettings(data) {
       return data.keys().hasAll(['id', 'platformName', 'defaultLanguage', 'allowSelfRegistration', 'maintenanceMode', 'momoIntegrationActive', 'airtelIntegrationActive', 'emailProviderActive', 'smsProviderActive', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'platformName', 'defaultLanguage', 'allowSelfRegistration', 'maintenanceMode', 'momoIntegrationActive', 'airtelIntegrationActive', 'emailProviderActive', 'smsProviderActive', 'enablePublicVerify', 'enableWaitlists', 'enableSupportTickets', 'enableCoupons', 'certificateOrgName', 'certificateSignatoryName', 'certificateSignatoryTitle', 'certificateMinQuizAvg', 'certificateMinProjectScore', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'platformName', 'defaultLanguage', 'allowSelfRegistration', 'maintenanceMode', 'momoIntegrationActive', 'airtelIntegrationActive', 'emailProviderActive', 'smsProviderActive', 'enablePublicVerify', 'enableWaitlists', 'enableSupportTickets', 'enableCoupons', 'enableReferrals', 'referralDiscountPercent', 'referralRewardRwf', 'certificateOrgName', 'certificateSignatoryName', 'certificateSignatoryTitle', 'certificateMinQuizAvg', 'certificateMinProjectScore', 'updatedBy', 'updatedAt'])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
         && data.platformName is string && data.platformName.size() >= 2 && data.platformName.size() <= 120
         && data.defaultLanguage in ['en', 'rw']
@@ -427,6 +433,9 @@ service cloud.firestore {
         && (!('enableWaitlists' in data) || data.enableWaitlists is bool)
         && (!('enableSupportTickets' in data) || data.enableSupportTickets is bool)
         && (!('enableCoupons' in data) || data.enableCoupons is bool)
+        && (!('enableReferrals' in data) || data.enableReferrals is bool)
+        && (!('referralDiscountPercent' in data) || (data.referralDiscountPercent is number && data.referralDiscountPercent >= 0 && data.referralDiscountPercent <= 50))
+        && (!('referralRewardRwf' in data) || (data.referralRewardRwf is number && data.referralRewardRwf >= 0 && data.referralRewardRwf <= 50000))
         && (!('certificateOrgName' in data) || (data.certificateOrgName is string && data.certificateOrgName.size() <= 140))
         && (!('certificateSignatoryName' in data) || (data.certificateSignatoryName is string && data.certificateSignatoryName.size() <= 120))
         && (!('certificateSignatoryTitle' in data) || (data.certificateSignatoryTitle is string && data.certificateSignatoryTitle.size() <= 140))
@@ -604,6 +613,93 @@ service cloud.firestore {
         && (!('reason' in data) || (data.reason is string && data.reason.size() <= 500))
         && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 500
         && data.createdAt is timestamp;
+    }
+
+    function isValidReferralProfile(data) {
+      return data.keys().hasAll(['code', 'ownerUid', 'referrerName', 'tier', 'discountType', 'discountValue', 'rewardRwfPerReferral', 'isActive', 'totalSignups', 'verifiedReferrals', 'earnedRwf', 'redeemedRwf', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'ownerUid', 'referrerName', 'tier', 'discountType', 'discountValue', 'rewardRwfPerReferral', 'isActive', 'totalSignups', 'verifiedReferrals', 'earnedRwf', 'redeemedRwf', 'createdAt', 'updatedAt'])
+        && isValidReferralCode(data.code)
+        && isValidId(data.ownerUid)
+        && data.referrerName is string && data.referrerName.size() >= 1 && data.referrerName.size() <= 120
+        && data.tier in ['learner', 'ambassador']
+        && data.discountType in ['percent', 'fixed_rwf']
+        && data.discountValue is number && data.discountValue >= 0 && data.discountValue <= 1000000
+        && data.rewardRwfPerReferral is number && data.rewardRwfPerReferral >= 0 && data.rewardRwfPerReferral <= 1000000
+        && data.isActive is bool
+        && data.totalSignups is number && data.totalSignups >= 0 && data.totalSignups <= 1000000
+        && data.verifiedReferrals is number && data.verifiedReferrals >= 0 && data.verifiedReferrals <= 1000000
+        && data.earnedRwf is number && data.earnedRwf >= 0 && data.earnedRwf <= 100000000
+        && data.redeemedRwf is number && data.redeemedRwf >= 0 && data.redeemedRwf <= data.earnedRwf
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralRecord(data) {
+      return data.keys().hasAll(['id', 'referralCode', 'referrerUid', 'referrerName', 'referredUid', 'referredName', 'discountRwf', 'rewardRwf', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'referralCode', 'referrerUid', 'referrerName', 'referredUid', 'referredName', 'courseId', 'paymentId', 'discountRwf', 'rewardRwf', 'status', 'verifiedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidReferralCode(data.referralCode)
+        && isValidId(data.referrerUid)
+        && data.referrerName is string && data.referrerName.size() >= 1 && data.referrerName.size() <= 120
+        && isValidId(data.referredUid)
+        && data.referredName is string && data.referredName.size() >= 1 && data.referredName.size() <= 120
+        && (!('courseId' in data) || isValidId(data.courseId))
+        && (!('paymentId' in data) || isValidId(data.paymentId))
+        && data.discountRwf is number && data.discountRwf >= 0 && data.discountRwf <= 10000000
+        && data.rewardRwf is number && data.rewardRwf >= 0 && data.rewardRwf <= 1000000
+        && data.status in ['signed_up', 'payment_pending', 'verified', 'rejected']
+        && (!('verifiedBy' in data) || (data.verifiedBy is string && data.verifiedBy.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralPayout(data) {
+      return data.keys().hasAll(['id', 'userId', 'userName', 'referralCode', 'payoutType', 'provider', 'amountRwf', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userName', 'referralCode', 'payoutType', 'provider', 'phoneMasked', 'targetCourseId', 'amountRwf', 'status', 'processedBy', 'adminNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && isValidReferralCode(data.referralCode)
+        && data.payoutType in ['momo_payout', 'course_credit']
+        && data.provider in ['mtn_momo', 'airtel_money', 'course_credit']
+        && (!('phoneMasked' in data) || (data.phoneMasked is string && data.phoneMasked.size() <= 32))
+        && (!('targetCourseId' in data) || isValidId(data.targetCourseId))
+        && data.amountRwf is number && data.amountRwf >= 250 && data.amountRwf <= 10000000
+        && data.status in ['requested', 'approved', 'rejected']
+        && (!('processedBy' in data) || (data.processedBy is string && data.processedBy.size() <= 128))
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLearningStreak(data) {
+      return data.keys().hasAll(['userId', 'currentStreak', 'longestStreak', 'lastPracticeDate', 'totalPracticeDays', 'recentActiveDates', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'currentStreak', 'longestStreak', 'lastPracticeDate', 'totalPracticeDays', 'recentActiveDates', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 3650
+        && data.longestStreak is number && data.longestStreak >= data.currentStreak && data.longestStreak <= 3650
+        && data.lastPracticeDate is string
+        && (data.lastPracticeDate == '' || data.lastPracticeDate.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && data.totalPracticeDays is number && data.totalPracticeDays >= 0 && data.totalPracticeDays <= 3650
+        && data.recentActiveDates is list && data.recentActiveDates.size() <= 35
+        && (data.recentActiveDates.size() == 0 || data.recentActiveDates[0] is string)
+        && data.updatedAt is timestamp;
+    }
+
+    function expectedDefaultReferralDiscount() {
+      return (exists(/databases/$(database)/documents/platformSettings/public)
+        && 'referralDiscountPercent' in get(/databases/$(database)/documents/platformSettings/public).data
+        && get(/databases/$(database)/documents/platformSettings/public).data.referralDiscountPercent is number)
+        ? get(/databases/$(database)/documents/platformSettings/public).data.referralDiscountPercent
+        : 10;
+    }
+
+    function expectedDefaultReferralReward() {
+      return (exists(/databases/$(database)/documents/platformSettings/public)
+        && 'referralRewardRwf' in get(/databases/$(database)/documents/platformSettings/public).data
+        && get(/databases/$(database)/documents/platformSettings/public).data.referralRewardRwf is number)
+        ? get(/databases/$(database)/documents/platformSettings/public).data.referralRewardRwf
+        : 250;
     }
 
     // Connection test document
@@ -1141,6 +1237,163 @@ service cloud.firestore {
         && incoming().actorUid == request.auth.uid
         && incoming().createdAt == request.time;
       allow update, delete: if false;
+    }
+
+    // Shareable non-PII referral & ambassador code profiles
+    match /referralProfiles/{referralCode} {
+      allow get: if isValidReferralCode(referralCode)
+        && (isAdmin() || existing().isActive == true || (isSignedIn() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidReferralCode(referralCode)
+        && isVerified()
+        && isAccountActive()
+        && isValidReferralProfile(incoming())
+        && incoming().code == referralCode
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().ownerUid == request.auth.uid
+            && incoming().tier == 'learner'
+            && incoming().discountType == 'percent'
+            && incoming().discountValue == expectedDefaultReferralDiscount()
+            && incoming().rewardRwfPerReferral == expectedDefaultReferralReward()
+            && incoming().isActive == true
+            && incoming().totalSignups == 0
+            && incoming().verifiedReferrals == 0
+            && incoming().earnedRwf == 0
+            && incoming().redeemedRwf == 0)
+        );
+      allow update: if isValidReferralCode(referralCode)
+        && isVerified()
+        && isValidReferralProfile(incoming())
+        && incoming().code == existing().code
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid
+            && isAccountActive()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['referrerName', 'updatedAt']))
+        );
+      allow delete: if isValidReferralCode(referralCode) && isSuperadmin();
+    }
+
+    // One-per-user referral attribution and conversion record (blocks self-referral and duplicate attributions)
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId)
+        && (isAdmin() || (isSignedIn() && (existing().referredUid == request.auth.uid || existing().referrerUid == request.auth.uid)));
+      allow list: if isAdmin()
+        || (isSignedIn() && (resource.data.referrerUid == request.auth.uid || resource.data.referredUid == request.auth.uid));
+      allow create: if isValidId(referralId)
+        && isVerified()
+        && isAccountActive()
+        && isValidReferralRecord(incoming())
+        && incoming().id == referralId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (referralId == request.auth.uid
+            && incoming().referredUid == request.auth.uid
+            && incoming().referrerUid != request.auth.uid
+            && !('verifiedBy' in incoming())
+            && exists(/databases/$(database)/documents/referralProfiles/$(incoming().referralCode))
+            && get(/databases/$(database)/documents/referralProfiles/$(incoming().referralCode)).data.isActive == true
+            && get(/databases/$(database)/documents/referralProfiles/$(incoming().referralCode)).data.ownerUid == incoming().referrerUid
+            && incoming().rewardRwf == get(/databases/$(database)/documents/referralProfiles/$(incoming().referralCode)).data.rewardRwfPerReferral
+            && (
+              (incoming().status == 'signed_up'
+                && incoming().discountRwf == 0
+                && !('paymentId' in incoming())) ||
+              (incoming().status == 'payment_pending'
+                && ('paymentId' in incoming())
+                && ('courseId' in incoming())
+                && getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.userId == request.auth.uid
+                && getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.courseId == incoming().courseId
+                && getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.referralCode == incoming().referralCode)
+            ))
+        );
+      allow update: if isValidId(referralId)
+        && isVerified()
+        && isValidReferralRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().referralCode == existing().referralCode
+        && incoming().referrerUid == existing().referrerUid
+        && incoming().referredUid == existing().referredUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isAccountActive()
+            && existing().referredUid == request.auth.uid
+            && existing().status == 'signed_up'
+            && incoming().status == 'payment_pending'
+            && incoming().rewardRwf == existing().rewardRwf
+            && ('paymentId' in incoming())
+            && ('courseId' in incoming())
+            && getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.userId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.courseId == incoming().courseId
+            && getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.referralCode == existing().referralCode
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'courseId', 'paymentId', 'discountRwf', 'updatedAt']))
+        );
+      allow delete: if isValidId(referralId) && isSuperadmin();
+    }
+
+    // Referral Mobile Money payout & course credit redemption requests
+    match /referralPayouts/{payoutId} {
+      allow get: if isValidId(payoutId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(payoutId)
+        && isVerified()
+        && isAccountActive()
+        && isValidReferralPayout(incoming())
+        && incoming().id == payoutId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().userId == request.auth.uid
+            && incoming().status == 'requested'
+            && !('processedBy' in incoming())
+            && !('adminNote' in incoming())
+            && exists(/databases/$(database)/documents/referralProfiles/$(incoming().referralCode))
+            && get(/databases/$(database)/documents/referralProfiles/$(incoming().referralCode)).data.ownerUid == request.auth.uid)
+        );
+      allow update: if isValidId(payoutId)
+        && isAdmin()
+        && isValidReferralPayout(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(payoutId) && isSuperadmin();
+    }
+
+    // Daily learning streak & practice tracker (strict owner-only RLS + admin audit read/adjust)
+    match /learningStreaks/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isAccountActive()
+        && isOwner(userId)
+        && isValidLearningStreak(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isAccountActive()
+        && isValidLearningStreak(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['currentStreak', 'longestStreak', 'lastPracticeDate', 'totalPracticeDays', 'recentActiveDates', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isSuperadmin();
     }
   }
 }

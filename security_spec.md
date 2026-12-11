@@ -21,3 +21,11 @@
 10. **Score Tampering After Approval**: Learner updating `/projectSubmissions/{id}` to overwrite `score: 100` or `status: "approved"`.
 11. **Paid Lesson Scraping**: Unenrolled user running `list /lessons` expecting paid lessons or `get /lessons/day-2` without enrollment.
 12. **Timestamp Backdating**: Client sending `createdAt` older than `request.time` on `payments` or `projectSubmissions`.
+13. **Self-Referral Abuse**: User creating `/referrals/{uid}` with `referrerUid == request.auth.uid`.
+14. **Referral Reward Forgery**: Learner creating `/referrals/{uid}` with `status: "verified"` or inflated `rewardRwf`, or claiming `referralProfiles/{code}` as `ambassador`.
+15. **Referral Payout Forgery**: Learner creating `/referralPayouts/{id}` with `status: "approved"` or for another `userId`.
+
+## 3. Referral Integrity Invariants
+- **Single Attribution per Account**: `/referrals/{referralId}` must use `referralId == request.auth.uid`, blocking duplicate referral attribution.
+- **No Self-Referrals**: `referrerUid != request.auth.uid` is enforced unconditionally in rules.
+- **Admin-Only Conversion & Payout Verification**: Only Admins may transition a referral to `verified` or approve/reject payout requests.

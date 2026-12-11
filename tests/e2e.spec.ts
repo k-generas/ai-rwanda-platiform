@@ -53,6 +53,28 @@ test.describe('AI Education Rwanda — E2E Functional & Security Flows', () => {
       () => document.documentElement.scrollWidth > window.innerWidth + 2
     );
     expect(hasHorizontalOverflow).toBe(false);
+
+    // Bottom navigation bar, floating Quick Actions, and More sheet
+    const bottomNav = page.getByRole('navigation', { name: 'Mobile bottom navigation' });
+    await expect(bottomNav).toBeVisible();
+    await bottomNav.getByRole('button', { name: 'Events', exact: true }).click();
+    await expect(page.getByRole('heading').first()).toBeVisible();
+
+    // Open Quick Actions floating popover and navigate to Day 1 free sample
+    await page.getByRole('button', { name: 'Quick Actions' }).click();
+    const quickMenu = page.getByRole('menu', { name: 'Quick Actions' });
+    await expect(quickMenu).toBeVisible();
+    await quickMenu.getByRole('menuitem', { name: /Read Day 1 Free Sample/i }).click();
+    await expect(
+      page.getByRole('heading', { name: /Day 1: Introduction to Artificial Intelligence/i })
+    ).toBeVisible();
+
+    // Open "More" bottom sheet and jump to Verify Cert
+    await bottomNav.getByRole('button', { name: 'More', exact: true }).click();
+    const moreSheet = page.getByRole('dialog', { name: 'More navigation tools' });
+    await expect(moreSheet).toBeVisible();
+    await moreSheet.getByRole('button', { name: 'Verify Cert', exact: true }).click();
+    await expect(page.getByLabel('Certificate ID')).toBeVisible();
   });
 
   test('AuthModal renders Google Sign-In, Email Sign-In, Create Account, and Password Recovery', async ({ page }) => {
@@ -145,5 +167,50 @@ test.describe('AI Education Rwanda — E2E Functional & Security Flows', () => {
       return r.status;
     });
     expect(uploadStatus).toBe(401);
+  });
+
+  test('Social share preview metadata references 1344x756 branded preview graphic and serves HTTP 200', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      /\/assets\/aistudio\/image_c238768e\.png$/
+    );
+    await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1344');
+    await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '756');
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      'content',
+      /\/assets\/aistudio\/image_c238768e\.png$/
+    );
+
+    const imgResponse = await page.request.get('/assets/aistudio/image_c238768e.png');
+    expect(imgResponse.status()).toBe(200);
+    expect(imgResponse.headers()['content-type']).toContain('image/png');
+  });
+
+  test('Referral invite link captures ?ref=CODE, persists in localStorage, and prefills AuthModal', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/?ref=kigali_ai');
+    await expect(page.getByRole('heading', { name: 'Learn AI. Apply AI. Build with AI.' })).toBeVisible();
+
+    const storedCode = await page.evaluate(() => window.localStorage.getItem('aer_pending_ref_code'));
+    expect(storedCode).toBe('KIGALI_AI');
+
+    // Open Create Account in AuthModal and verify referral field is prefilled
+    await page.getByRole('button', { name: 'Sign In' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Create Account' }).click();
+    const refInput = dialog.getByPlaceholder('e.g. KAGIR-7F2A');
+    await expect(refInput).toHaveValue('KIGALI_AI');
+    await dialog.getByRole('button', { name: 'Close sign-in dialog' }).click();
+
+    // Navigate to Day 1 free sample and verify viral referral prompt / CTA renders cleanly
+    await page.goto('/?course=challenge-28&day=1');
+    await expect(page.getByText(/Free Sample Lesson/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Get My Referral Link' })).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
   });
 });

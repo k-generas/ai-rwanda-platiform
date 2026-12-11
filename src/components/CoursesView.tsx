@@ -11,11 +11,13 @@ import {
   Copy,
   FileText,
   Flag,
+  Gift,
   Laptop,
   List,
   Lock,
   Play,
   Search,
+  Share2,
   Smartphone,
   Tag
 } from 'lucide-react';
@@ -42,6 +44,8 @@ import type {
   LessonContent,
   PageRoute,
   PlatformSettings,
+  ReferralProfile,
+  ReferralRecord,
   StructuredLessonRecord
 } from '../types';
 import {
@@ -53,11 +57,18 @@ import {
 } from '../data/curriculum';
 import { LESSONS_28 } from '../data/lessons28';
 import { parseLessonBlocks } from '../lib/lessonBlocks';
+import { syncLearnerDailyPractice } from '../lib/streakSync';
 import {
   calculateCouponDiscount,
   formatReleaseDateLabel,
   resolveLessonReleaseLock
 } from '../lib/domain';
+import {
+  buildReferralInviteLink,
+  buildWhatsAppShareUrl,
+  calculateReferralDiscount,
+  sanitizeReferralCode
+} from '../lib/referrals';
 import { CourseArtwork, LuminousCover, type LuminousCoverVariant } from './BrandVisuals';
 import { Day2LessonView } from './Day2LessonView';
 import { LessonBlocksRenderer } from './LessonBlocksRenderer';
@@ -78,6 +89,10 @@ interface CoursesViewProps {
   enrollments: Enrollment[];
   isAdmin: boolean;
   customLessonsMap: Record<number, Partial<LessonContent>>;
+  myReferralProfile?: ReferralProfile | null;
+  myReferralAttribution?: ReferralRecord | null;
+  pendingRefCode?: string;
+  onOpenReferAndEarn?: () => void;
   onSelectCourse: (courseId: string | null) => void;
   onSelectDay: (day: number | null) => void;
   onSignIn: () => void;
@@ -111,6 +126,10 @@ export function CoursesView({
   enrollments,
   isAdmin,
   customLessonsMap,
+  myReferralProfile,
+  myReferralAttribution,
+  pendingRefCode = '',
+  onOpenReferAndEarn,
   onSelectCourse,
   onSelectDay,
   onSignIn,
@@ -161,16 +180,18 @@ export function CoursesView({
   const [savingNote, setSavingNote] = useState(false);
   const [noteSavedMsg, setNoteSavedMsg] = useState<string | null>(null);
 
-  // Payment Checkout Modal + Coupon + Cohort state
+  // Payment Checkout Modal + Coupon / Referral + Cohort state
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedCohortId, setSelectedCohortId] = useState<string>('');
   const [provider, setProvider] = useState<'mtn_momo' | 'airtel_money'>('mtn_momo');
   const [phone, setPhone] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{
+    kind: 'coupon' | 'referral';
     code: string;
     discountRwf: number;
     netAmountRwf: number;
+    referralProfile?: ReferralProfile;
   } | null>(null);
   const [couponFeedback, setCouponFeedback] = useState<string | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
@@ -182,6 +203,7 @@ export function CoursesView({
     status: 'pending' | 'verified';
     gatewayMessage?: string;
   } | null>(null);
+  const [day1Copied, setDay1Copied] = useState(false);
 
   // Waitlist Modal state
   const [waitlistCourse, setWaitlistCourse] = useState<Course | null>(null);
@@ -343,6 +365,7 @@ export function CoursesView({
         currentDay: Math.min(totalCourseDays, dayNumber + 1),
         updatedAt: serverTimestamp()
       });
+      await syncLearnerDailyPractice(user.uid).catch(() => null);
       onEnrollmentSuccess();
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, enrollmentPath);
@@ -438,6 +461,7 @@ export function CoursesView({
       });
       setNoteBookmarked(nextBookmarked);
       setNoteSavedMsg(lang === 'en' ? 'Saved to your study notes.' : 'Byabitswe mu nyandiko zawe.');
+      await syncLearnerDailyPractice(user.uid).catch(() => null);
       onNotesUpdated?.();
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `learnerNotes/${noteId}`);
@@ -446,41 +470,144 @@ export function CoursesView({
     }
   };
 
-  const handleApplyCoupon = async () => {
-    if (!activeCourse) return;
-    const cleanCode = couponInput.trim().toUpperCase();
+  const applyPromoOrReferralCode = async (rawCode: string, course: Course) => {
+    const cleanCode = sanitizeReferralCode(rawCode);
     if (!cleanCode) return;
+    const couponsEnabled = platformSettings?.enableCoupons !== false;
+    const referralsEnabled = platformSettings?.enableReferrals !== false;
+
     setCouponBusy(true);
     setCouponFeedback(null);
     setAppliedCoupon(null);
+
     try {
-      const snap = await getDoc(doc(db, 'coupons', cleanCode));
-      const coupon = snap.exists() ? (snap.data() as CouponRecord) : null;
-      const result = calculateCouponDiscount(activeCourse.priceRwf, coupon, activeCourse.id);
-      if (!result.valid) {
-        setCouponFeedback(result.reason || 'Coupon cannot be applied.');
-      } else {
+      if (couponsEnabled) {
+        const couponSnap = await getDoc(doc(db, 'coupons', cleanCode)).catch(() => null);
+        if (couponSnap && couponSnap.exists()) {
+          const coupon = couponSnap.data() as CouponRecord;
+          const result = calculateCouponDiscount(course.priceRwf, coupon, course.id);
+          if (!result.valid) {
+            setCouponFeedback(result.reason || 'Coupon cannot be applied.');
+          } else {
+            setAppliedCoupon({
+              kind: 'coupon',
+              code: cleanCode,
+              discountRwf: result.discountRwf,
+              netAmountRwf: result.netAmountRwf
+            });
+            setCouponFeedback(
+              lang === 'en'
+                ? `Applied coupon ${cleanCode}: -${result.discountRwf.toLocaleString()} RWF`
+                : `Byakoreshejwe ${cleanCode}: -${result.discountRwf.toLocaleString()} RWF`
+            );
+          }
+          return;
+        }
+      }
+
+      if (referralsEnabled) {
+        if (
+          myReferralAttribution &&
+          myReferralAttribution.status === 'signed_up' &&
+          myReferralAttribution.referralCode !== cleanCode
+        ) {
+          setCouponFeedback(
+            lang === 'en'
+              ? `Your account is attributed to invite code ${myReferralAttribution.referralCode}. Use ${myReferralAttribution.referralCode} for your referral discount.`
+              : `Konti yawe yatumiwe na kode ${myReferralAttribution.referralCode}. Koresha ${myReferralAttribution.referralCode}.`
+          );
+          return;
+        }
+
+        if (myReferralAttribution && myReferralAttribution.status !== 'signed_up') {
+          setCouponFeedback(
+            lang === 'en'
+              ? 'Your first-course referral discount was already claimed.'
+              : 'Igabanyirizwa ry’ubutumire ryawe ryamaze gukoreshwa.'
+          );
+          return;
+        }
+
+        const refSnap = await getDoc(doc(db, 'referralProfiles', cleanCode)).catch(() => null);
+        const refProf = refSnap && refSnap.exists() ? (refSnap.data() as ReferralProfile) : null;
+        const refResult = calculateReferralDiscount({
+          priceRwf: course.priceRwf,
+          profile: refProf,
+          currentUserUid: user?.uid,
+          enableReferrals: referralsEnabled
+        });
+        if (!refResult.valid || !refProf) {
+          if (refResult.reason === 'self_referral') {
+            setCouponFeedback(
+              lang === 'en'
+                ? 'You cannot apply your own referral code.'
+                : 'Ntushobora gukoresha kode yawe bwite.'
+            );
+          } else if (refResult.reason === 'inactive') {
+            setCouponFeedback(
+              lang === 'en' ? 'This referral code is currently paused.' : 'Iyi kode ntikora ubu.'
+            );
+          } else {
+            setCouponFeedback(
+              lang === 'en'
+                ? 'Promo or referral code not found or inactive.'
+                : 'Kode ntabwo ibonetse cyangwa ntikora.'
+            );
+          }
+          return;
+        }
+
         setAppliedCoupon({
+          kind: 'referral',
           code: cleanCode,
-          discountRwf: result.discountRwf,
-          netAmountRwf: result.netAmountRwf
+          discountRwf: refResult.discountRwf,
+          netAmountRwf: refResult.netAmountRwf,
+          referralProfile: refProf
         });
         setCouponFeedback(
           lang === 'en'
-            ? `Applied ${cleanCode}: -${result.discountRwf.toLocaleString()} RWF`
-            : `Byakoreshejwe ${cleanCode}: -${result.discountRwf.toLocaleString()} RWF`
+            ? `Referral discount (${refProf.referrerName}): -${refResult.discountRwf.toLocaleString()} RWF`
+            : `Igabanyirizwa ry’uwagutumiye (${refProf.referrerName}): -${refResult.discountRwf.toLocaleString()} RWF`
         );
+        return;
       }
+
+      setCouponFeedback(
+        lang === 'en'
+          ? 'Code not found or inactive.'
+          : 'Kode ntabwo ibonetse cyangwa ntikora.'
+      );
     } catch {
       setCouponFeedback(
         lang === 'en'
-          ? 'Coupon code not found or inactive.'
+          ? 'Code not found or inactive.'
           : 'Kode ntabwo ibonetse cyangwa ntikora.'
       );
     } finally {
       setCouponBusy(false);
     }
   };
+
+  const handleApplyCoupon = async () => {
+    if (!activeCourse) return;
+    await applyPromoOrReferralCode(couponInput, activeCourse);
+  };
+
+  useEffect(() => {
+    if (!checkoutOpen || !activeCourse || appliedCoupon || couponInput.trim()) return;
+    if (platformSettings?.enableReferrals === false) return;
+    const autoCode =
+      myReferralAttribution?.status === 'signed_up'
+        ? myReferralAttribution.referralCode
+        : pendingRefCode && pendingRefCode !== myReferralProfile?.code
+          ? pendingRefCode
+          : '';
+    if (autoCode) {
+      setCouponInput(autoCode);
+      void applyPromoOrReferralCode(autoCode, activeCourse);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutOpen, activeCourse?.id]);
 
   const handleVerifyPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -489,6 +616,8 @@ export function CoursesView({
     setPayLoading(true);
 
     const netAmount = appliedCoupon ? appliedCoupon.netAmountRwf : activeCourse.priceRwf;
+    const isCouponDiscount = appliedCoupon?.kind === 'coupon';
+    const isReferralDiscount = appliedCoupon?.kind === 'referral';
     const openCohorts = cohorts.filter(
       (ch) => ch.courseId === activeCourse.id && (ch.status === 'enrolling' || ch.status === 'active')
     );
@@ -512,7 +641,8 @@ export function CoursesView({
           amountRwf: netAmount,
           originalAmountRwf: activeCourse.priceRwf,
           discountRwf: appliedCoupon?.discountRwf || 0,
-          couponCode: appliedCoupon?.code || '',
+          couponCode: isCouponDiscount ? appliedCoupon.code : '',
+          referralCode: isReferralDiscount ? appliedCoupon.code : '',
           idempotencyKey
         })
       });
@@ -540,8 +670,11 @@ export function CoursesView({
         await runTransaction(db, async (tx) => {
           const paymentRef = doc(db, 'payments', paymentResult.paymentId);
           const enrollmentRef = doc(db, 'enrollments', enrollmentId);
+          const referralDocRef = doc(db, 'referrals', user.uid);
 
-          if (appliedCoupon) {
+          let couponRefToUpdate: ReturnType<typeof doc> | null = null;
+          let couponNextCount = 0;
+          if (isCouponDiscount && appliedCoupon) {
             const couponRef = doc(db, 'coupons', appliedCoupon.code);
             const couponSnap = await tx.get(couponRef);
             if (!couponSnap.exists()) {
@@ -554,12 +687,12 @@ export function CoursesView({
             if (couponData.maxUses > 0 && couponData.usedCount >= couponData.maxUses) {
               throw new Error('This coupon has reached its maximum usage limit.');
             }
-            tx.update(couponRef, {
-              usedCount: couponData.usedCount + 1,
-              updatedAt: serverTimestamp()
-            });
+            couponRefToUpdate = couponRef;
+            couponNextCount = couponData.usedCount + 1;
           }
 
+          let cohortRefToUpdate: ReturnType<typeof doc> | null = null;
+          let cohortNextCount = 0;
           if (pickedCohort) {
             const cohRef = doc(db, 'cohorts', pickedCohort.id);
             const cohSnap = await tx.get(cohRef);
@@ -573,11 +706,28 @@ export function CoursesView({
                     : `Icyiciro wahisemo (${cohData.name}) cyuzuye.`
                 );
               }
-              tx.update(cohRef, {
-                enrolledCount: currentCount + 1,
-                updatedAt: serverTimestamp()
-              });
+              cohortRefToUpdate = cohRef;
+              cohortNextCount = currentCount + 1;
             }
+          }
+
+          let existingReferralSnap: Awaited<ReturnType<typeof tx.get>> | null = null;
+          if (isReferralDiscount && appliedCoupon?.referralProfile) {
+            existingReferralSnap = await tx.get(referralDocRef);
+          }
+
+          if (couponRefToUpdate) {
+            tx.update(couponRefToUpdate, {
+              usedCount: couponNextCount,
+              updatedAt: serverTimestamp()
+            });
+          }
+
+          if (cohortRefToUpdate) {
+            tx.update(cohortRefToUpdate, {
+              enrolledCount: cohortNextCount,
+              updatedAt: serverTimestamp()
+            });
           }
 
           tx.set(paymentRef, {
@@ -587,8 +737,11 @@ export function CoursesView({
             provider: paymentResult.provider,
             phoneMasked: paymentResult.phoneMasked,
             amountRwf: paymentResult.amountRwf,
-            ...(appliedCoupon
+            ...(isCouponDiscount && appliedCoupon
               ? { couponCode: appliedCoupon.code, discountRwf: appliedCoupon.discountRwf }
+              : {}),
+            ...(isReferralDiscount && appliedCoupon
+              ? { referralCode: appliedCoupon.code, discountRwf: appliedCoupon.discountRwf }
               : {}),
             transactionRef: paymentResult.transactionRef,
             status: paymentResult.status,
@@ -605,8 +758,11 @@ export function CoursesView({
             accessType: 'paid',
             paymentRef: paymentResult.paymentId,
             amountRwf: paymentResult.amountRwf,
-            ...(appliedCoupon
+            ...(isCouponDiscount && appliedCoupon
               ? { couponCode: appliedCoupon.code, discountRwf: appliedCoupon.discountRwf }
+              : {}),
+            ...(isReferralDiscount && appliedCoupon
+              ? { referralCode: appliedCoupon.code, discountRwf: appliedCoupon.discountRwf }
               : {}),
             ...(pickedCohort ? { cohortId: pickedCohort.id, cohortName: pickedCohort.name } : {}),
             completedDays: [],
@@ -614,6 +770,38 @@ export function CoursesView({
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp()
           });
+
+          if (isReferralDiscount && appliedCoupon?.referralProfile && existingReferralSnap) {
+            const refProf = appliedCoupon.referralProfile;
+            if (!existingReferralSnap.exists()) {
+              tx.set(referralDocRef, {
+                id: user.uid,
+                referralCode: refProf.code,
+                referrerUid: refProf.ownerUid,
+                referrerName: refProf.referrerName.slice(0, 120),
+                referredUid: user.uid,
+                referredName: (user.displayName || user.email?.split('@')[0] || 'Learner').slice(0, 120),
+                courseId: activeCourse.id,
+                paymentId: paymentResult.paymentId,
+                discountRwf: appliedCoupon.discountRwf,
+                rewardRwf: Number(refProf.rewardRwfPerReferral ?? 250),
+                status: 'payment_pending',
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+            } else {
+              const prevRef = existingReferralSnap.data() as ReferralRecord;
+              if (prevRef.status === 'signed_up' && prevRef.referralCode === refProf.code) {
+                tx.update(referralDocRef, {
+                  status: 'payment_pending',
+                  courseId: activeCourse.id,
+                  paymentId: paymentResult.paymentId,
+                  discountRwf: appliedCoupon.discountRwf,
+                  updatedAt: serverTimestamp()
+                });
+              }
+            }
+          }
         });
       } catch (err) {
         if (err instanceof Error && !err.message.toLowerCase().includes('permission')) {
@@ -1399,6 +1587,81 @@ export function CoursesView({
                     {lang === 'en' ? 'Open Assessments' : 'Fungura Amasuzuma'}
                   </button>
                 )}
+              </section>
+            )}
+
+            {/* Day 1 Viral Referral Hook */}
+            {platformSettings?.enableReferrals !== false && displayDay === 1 && (
+              <section className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <Gift className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[15px] font-semibold text-[#0D0D0F]">
+                      {lang === 'en'
+                        ? `Enjoyed Day 1? Invite a friend (${platformSettings?.referralDiscountPercent ?? 10}% off + ${platformSettings?.referralRewardRwf ?? 250} RWF reward)`
+                        : `Wishimiye Umunsi wa 1? Tumira inshuti (${platformSettings?.referralDiscountPercent ?? 10}% igabanyirizwa + ${platformSettings?.referralRewardRwf ?? 250} RWF)`}
+                    </p>
+                    <p className="text-sm text-[#5D5D66] mt-0.5">
+                      {myReferralProfile
+                        ? lang === 'en'
+                          ? `Your referral code ${myReferralProfile.code} gives friends ${platformSettings?.referralDiscountPercent ?? 10}% off and earns you ${myReferralProfile.rewardRwfPerReferral} RWF per verified enrollment.`
+                          : `Kode yawe ${myReferralProfile.code} iha inshuti ${platformSettings?.referralDiscountPercent ?? 10}% kandi ikakwinjiriza ${myReferralProfile.rewardRwfPerReferral} RWF.`
+                        : lang === 'en'
+                          ? 'Activate your personal referral link in Refer & Earn to invite classmates and earn MoMo rewards or course credits.'
+                          : 'Fungura link yawe yo gutumira inshuti muri Tumira Inshuti ubone ibihembo kuri MoMo cyangwa amasomo.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {myReferralProfile ? (
+                    <>
+                      <a
+                        href={buildWhatsAppShareUrl({
+                          code: myReferralProfile.code,
+                          inviteUrl: buildReferralInviteLink(
+                            typeof window !== 'undefined' ? window.location.origin : 'https://aieducation.rw',
+                            myReferralProfile.code
+                          ),
+                          lang,
+                          discountLabel: `${myReferralProfile.discountValue}%`,
+                          context: 'day1'
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const link = buildReferralInviteLink(
+                            window.location.origin,
+                            myReferralProfile.code
+                          );
+                          navigator.clipboard.writeText(link).then(() => {
+                            setDay1Copied(true);
+                            setTimeout(() => setDay1Copied(false), 2000);
+                          });
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium bg-white border border-black/15 rounded-lg hover:border-black/30"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>{day1Copied ? (lang === 'en' ? 'Copied' : 'Byakoporowe') : lang === 'en' ? 'Copy Link' : 'Kopora Link'}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenReferAndEarn?.()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                    >
+                      <Gift className="w-4 h-4" />
+                      <span>{lang === 'en' ? 'Get My Referral Link' : 'Bona Link Yo Gutumira'}</span>
+                    </button>
+                  )}
+                </div>
               </section>
             )}
 
@@ -2459,7 +2722,8 @@ export function CoursesView({
                     </div>
                     {appliedCoupon && (
                       <p className="text-sm font-mono text-[#0D7A5F]">
-                        Coupon {appliedCoupon.code}: -{appliedCoupon.discountRwf.toLocaleString()} RWF (Original{' '}
+                        {appliedCoupon.kind === 'referral' ? 'Referral' : 'Coupon'} {appliedCoupon.code}: -
+                        {appliedCoupon.discountRwf.toLocaleString()} RWF (Original{' '}
                         {activeCourse.priceRwf.toLocaleString()} RWF)
                       </p>
                     )}
@@ -2496,17 +2760,19 @@ export function CoursesView({
                     </div>
                   )}
 
-                  {couponsEnabled && (
+                  {(couponsEnabled || platformSettings?.enableReferrals !== false) && (
                     <div>
                       <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1.5">
-                        {lang === 'en' ? 'Promo / Scholarship Coupon (optional)' : 'Kode igabanya (si itegeko)'}
+                        {lang === 'en'
+                          ? 'Promo Coupon or Referral Code (optional)'
+                          : 'Kode Igabanya cyangwa y’Uwatumiye (si itegeko)'}
                       </label>
                       <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           value={couponInput}
-                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                          placeholder="e.g. KIGALI20"
+                          onChange={(e) => setCouponInput(sanitizeReferralCode(e.target.value))}
+                          placeholder="e.g. KIGALI20 or ALINE-7F2A"
                           className="flex-1 min-h-[44px] px-3.5 py-2.5 text-base font-mono border border-black/15 rounded-lg"
                         />
                         <button

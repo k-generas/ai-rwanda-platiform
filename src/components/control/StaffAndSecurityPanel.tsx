@@ -69,6 +69,13 @@ export function StaffAndSecurityPanel({
     settings?.enableSupportTickets ?? true
   );
   const [enableCoupons, setEnableCoupons] = useState(settings?.enableCoupons ?? true);
+  const [enableReferrals, setEnableReferrals] = useState(settings?.enableReferrals ?? true);
+  const [referralDiscountPercent, setReferralDiscountPercent] = useState(
+    settings?.referralDiscountPercent ?? 10
+  );
+  const [referralRewardRwf, setReferralRewardRwf] = useState(
+    settings?.referralRewardRwf ?? 250
+  );
   const [certOrgName, setCertOrgName] = useState(
     settings?.certificateOrgName ?? 'AI Education Rwanda'
   );
@@ -428,6 +435,9 @@ export function StaffAndSecurityPanel({
         enableWaitlists,
         enableSupportTickets,
         enableCoupons,
+        enableReferrals,
+        referralDiscountPercent: Math.max(0, Math.min(50, Number(referralDiscountPercent) || 0)),
+        referralRewardRwf: Math.max(0, Math.min(50000, Number(referralRewardRwf) || 0)),
         certificateOrgName: certOrgName.trim() || 'AI Education Rwanda',
         certificateSignatoryName: certSigName.trim() || 'Academic & Program Board',
         certificateSignatoryTitle: certSigTitle.trim() || 'Director of AI Education',
@@ -1026,6 +1036,53 @@ export function StaffAndSecurityPanel({
                   />
                   <span>Allow promotional coupon codes at checkout</span>
                 </label>
+
+                <label className="flex items-center gap-2.5 text-sm text-[#0D0D0F]">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin}
+                    checked={enableReferrals}
+                    onChange={(e) => setEnableReferrals(e.target.checked)}
+                  />
+                  <span>Enable learner &amp; ambassador referral rewards programme</span>
+                </label>
+              </div>
+
+              <div className="pt-4 border-t border-black/[0.08] space-y-3">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                  Referral Programme Defaults
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                      Friend Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={50}
+                      disabled={!access.isSuperadmin}
+                      value={referralDiscountPercent}
+                      onChange={(e) => setReferralDiscountPercent(Number(e.target.value))}
+                      className="w-full px-3 py-1.5 text-sm font-mono border border-black/15 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                      Referrer Reward (RWF)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={50000}
+                      step={50}
+                      disabled={!access.isSuperadmin}
+                      value={referralRewardRwf}
+                      onChange={(e) => setReferralRewardRwf(Number(e.target.value))}
+                      className="w-full px-3 py-1.5 text-sm font-mono border border-black/15 rounded-lg"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="pt-4 border-t border-black/[0.08] space-y-3">
@@ -1738,6 +1795,9 @@ export function StaffAndSecurityPanel({
               enrollments,
               payments,
               refunds: data.refunds,
+              referralProfiles: data.referralProfiles,
+              referrals: data.referrals,
+              referralPayouts: data.referralPayouts,
               certificates: data.certificates,
               submissions: data.submissions,
               supportTickets: data.supportTickets,

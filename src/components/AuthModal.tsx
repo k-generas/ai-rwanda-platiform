@@ -11,11 +11,14 @@ import {
 import { X } from 'lucide-react';
 import { auth, googleProvider, isBootstrappedSuperadminEmail } from '../firebase';
 import type { Language } from '../types';
+import { sanitizeReferralCode } from '../lib/referrals';
 
 interface AuthModalProps {
   open: boolean;
   lang: Language;
   allowSelfRegistration: boolean;
+  initialReferralCode?: string;
+  onReferralCodeApplied?: (code: string) => void;
   onClose: () => void;
   onAuthSuccess: (user: User) => Promise<void> | void;
 }
@@ -24,6 +27,8 @@ export function AuthModal({
   open,
   lang,
   allowSelfRegistration,
+  initialReferralCode = '',
+  onReferralCodeApplied,
   onClose,
   onAuthSuccess
 }: AuthModalProps) {
@@ -31,9 +36,16 @@ export function AuthModal({
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [referralInput, setReferralInput] = useState(initialReferralCode);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (initialReferralCode) {
+      setReferralInput(initialReferralCode);
+    }
+  }, [initialReferralCode]);
 
   if (!open) return null;
 
@@ -167,6 +179,9 @@ export function AuthModal({
           );
           setBusy(false);
           return;
+        }
+        if (referralInput.trim()) {
+          onReferralCodeApplied?.(sanitizeReferralCode(referralInput));
         }
         const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
         if (fullName.trim()) {
@@ -401,6 +416,25 @@ export function AuthModal({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full min-h-[44px] px-4 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                  />
+                </div>
+              )}
+
+              {mode === 'signup' && (
+                <div>
+                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1.5">
+                    {lang === 'en' ? 'Referral Code (optional)' : 'Kode y’Uwatumiye (si itegeko)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={referralInput}
+                    onChange={(e) => {
+                      const next = sanitizeReferralCode(e.target.value);
+                      setReferralInput(next);
+                      onReferralCodeApplied?.(next);
+                    }}
+                    placeholder="e.g. KAGIR-7F2A"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-base font-mono border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
                   />
                 </div>
               )}

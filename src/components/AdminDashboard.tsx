@@ -37,6 +37,9 @@ import type {
   ProgrammeRecord,
   ProjectSubmission,
   QuizAttempt,
+  ReferralPayoutRequest,
+  ReferralProfile,
+  ReferralRecord,
   RefundRecord,
   ResourceItem,
   RubricConfig,
@@ -63,11 +66,13 @@ import { StaffAndSecurityPanel } from './control/StaffAndSecurityPanel';
 import { CourseBuilderPanel } from './control/CourseBuilderPanel';
 import { StructuredLessonEditor } from './control/StructuredLessonEditor';
 import { OperationsAndQuizzesPanel } from './control/OperationsAndQuizzesPanel';
+import { ReferralsAdminPanel } from './control/ReferralsAdminPanel';
 
 interface AdminDashboardProps {
   lang: Language;
   user: User;
   access: ResolvedAccess;
+  requestedSection?: { section: ControlSectionId; nonce: number } | null;
   onRefreshPublic: () => void;
 }
 
@@ -88,6 +93,7 @@ const NAV_ITEMS: ControlNavItem[] = [
   { id: 'certificates', group: 'ASSESSMENT', label: 'Certificates & Eligibility', requiresPermission: 'manage_certificates' },
   { id: 'payments', group: 'BUSINESS', label: 'Payments & Verification', requiresPermission: 'manage_payments' },
   { id: 'coupons', group: 'BUSINESS', label: 'Coupons & Discounts', requiresPermission: 'manage_payments' },
+  { id: 'referrals', group: 'BUSINESS', label: 'Referrals & Ambassadors', requiresPermission: 'manage_payments' },
   { id: 'refunds', group: 'BUSINESS', label: 'Refunds', requiresPermission: 'process_refunds' },
   { id: 'communication', group: 'COMMUNICATION', label: 'Notices & Email Templates', requiresPermission: 'manage_communication' },
   { id: 'support', group: 'COMMUNICATION', label: 'Support Threads & Inquiries', requiresPermission: 'manage_support' },
@@ -107,7 +113,13 @@ const GROUPS: Array<ControlNavItem['group']> = [
   'CONTROL'
 ];
 
-export function AdminDashboard({ lang, user, access, onRefreshPublic }: AdminDashboardProps) {
+export function AdminDashboard({
+  lang,
+  user,
+  access,
+  requestedSection,
+  onRefreshPublic
+}: AdminDashboardProps) {
   const permittedNav = useMemo(
     () =>
       NAV_ITEMS.filter((item) => {
@@ -121,6 +133,14 @@ export function AdminDashboard({ lang, user, access, onRefreshPublic }: AdminDas
   const [activeSection, setActiveSection] = useState<ControlSectionId>(
     permittedNav[0]?.id ?? 'reviews'
   );
+
+  useEffect(() => {
+    if (!requestedSection) return;
+    if (permittedNav.some((item) => item.id === requestedSection.section)) {
+      setActiveSection(requestedSection.section);
+      setMobileMenuOpen(false);
+    }
+  }, [requestedSection, permittedNav]);
   const [editorTarget, setEditorTarget] = useState<{ courseId: string; lessonId: string } | null>(null);
   const [navSearch, setNavSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -166,6 +186,9 @@ export function AdminDashboard({ lang, user, access, onRefreshPublic }: AdminDas
     enrollments: [],
     payments: [],
     refunds: [],
+    referralProfiles: [],
+    referrals: [],
+    referralPayouts: [],
     quizAttempts: [],
     submissions: [],
     certificates: [],
@@ -365,6 +388,9 @@ export function AdminDashboard({ lang, user, access, onRefreshPublic }: AdminDas
         ticketSnap,
         ticketMsgSnap,
         inqSnap,
+        refProfilesSnap,
+        referralsSnap,
+        refPayoutsSnap,
         integrationsRes
       ] = await Promise.all([
         canViewLearners ? getDocs(query(collection(db, 'users'), limit(PAGE_SIZE))) : Promise.resolve(null),
@@ -397,6 +423,9 @@ export function AdminDashboard({ lang, user, access, onRefreshPublic }: AdminDas
         canSupport ? getDocs(query(collection(db, 'supportTickets'), limit(PAGE_SIZE))) : Promise.resolve(null),
         canSupport ? getDocs(query(collection(db, 'ticketMessages'), limit(300))) : Promise.resolve(null),
         canSupport ? getDocs(query(collection(db, 'inquiries'), limit(150))) : Promise.resolve(null),
+        access.isAdmin ? getDocs(query(collection(db, 'referralProfiles'), limit(100))) : Promise.resolve(null),
+        access.isAdmin ? getDocs(query(collection(db, 'referrals'), limit(100))) : Promise.resolve(null),
+        access.isAdmin ? getDocs(query(collection(db, 'referralPayouts'), limit(100))) : Promise.resolve(null),
         fetch('/api/integrations/status')
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
@@ -495,6 +524,15 @@ export function AdminDashboard({ lang, user, access, onRefreshPublic }: AdminDas
         enrollments: enrSnap ? enrSnap.docs.map((d) => d.data() as Enrollment) : [],
         payments: paySnap ? paySnap.docs.map((d) => d.data() as PaymentRecord) : [],
         refunds: refSnap ? refSnap.docs.map((d) => d.data() as RefundRecord) : [],
+        referralProfiles: refProfilesSnap
+          ? refProfilesSnap.docs.map((d) => d.data() as ReferralProfile)
+          : [],
+        referrals: referralsSnap
+          ? referralsSnap.docs.map((d) => d.data() as ReferralRecord)
+          : [],
+        referralPayouts: refPayoutsSnap
+          ? refPayoutsSnap.docs.map((d) => d.data() as ReferralPayoutRequest)
+          : [],
         quizAttempts: quizSnap ? quizSnap.docs.map((d) => d.data() as QuizAttempt) : [],
         submissions: subSnap ? subSnap.docs.map((d) => d.data() as ProjectSubmission) : [],
         certificates: certSnap ? certSnap.docs.map((d) => d.data() as Certificate) : [],
@@ -762,6 +800,13 @@ export function AdminDashboard({ lang, user, access, onRefreshPublic }: AdminDas
               onWriteAudit={writeAudit}
               onRefreshData={loadControlData}
               onRefreshPublic={onRefreshPublic}
+            />
+          ) : activeSection === 'referrals' ? (
+            <ReferralsAdminPanel
+              user={user}
+              data={enrichedData}
+              onWriteAudit={writeAudit}
+              onRefreshData={loadControlData}
             />
           ) : activeSection === 'learners' ||
             activeSection === 'access' ||

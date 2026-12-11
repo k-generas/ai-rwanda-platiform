@@ -63,3 +63,17 @@ test('firestore.rules and firebase-blueprint.json synchronize Blueprint v1.0 cou
   assert.ok(projectKeySchema?.enum?.includes('independent_final'));
 });
 
+test('firestore.rules and firebase-blueprint.json enforce owner-isolated learningStreaks validation', () => {
+  assert.ok(rules.includes('function isValidLearningStreak(data)'));
+  assert.ok(rules.includes('match /learningStreaks/{userId}'));
+  assert.ok(rules.includes('data.longestStreak >= data.currentStreak'));
+  assert.ok(
+    rules.includes(
+      "incoming().diff(existing()).affectedKeys().hasOnly(['currentStreak', 'longestStreak', 'lastPracticeDate', 'totalPracticeDays', 'recentActiveDates', 'updatedAt'])"
+    )
+  );
+  assert.equal(blueprint.entities.LearningStreak?.properties?.currentStreak?.type, 'number');
+  assert.equal(blueprint.entities.LearningStreak?.properties?.recentActiveDates?.type, 'array');
+});
+
+

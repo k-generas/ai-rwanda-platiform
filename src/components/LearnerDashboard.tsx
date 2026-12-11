@@ -1,19 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Award,
   Bookmark,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
+  Download,
   Edit3,
   FileText,
+  Gift,
   MessageSquare,
   Printer,
+  Share2,
   ShieldCheck,
   Upload,
   X
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type {
   Announcement,
@@ -26,12 +32,16 @@ import type {
   EventRegistration,
   Language,
   LearnerNote,
+  LearningStreak,
   NotificationRecord,
   PageRoute,
   PlatformSettings,
   ProjectSubmission,
   QuizAttempt,
   QuizQuestionItem,
+  ReferralPayoutRequest,
+  ReferralProfile,
+  ReferralRecord,
   RubricConfig,
   StructuredLessonRecord,
   SupportTicket,
@@ -59,7 +69,24 @@ import {
   UPLOAD_RULES,
   uploadPlatformFile
 } from '../lib/uploads';
+import {
+  downloadCertificatePdf,
+  formatCertificateIssuedDate,
+  isCertificateDownloadable
+} from '../lib/certificatePdf';
+import {
+  buildReferralInviteLink,
+  buildWhatsAppShareUrl,
+  formatReferralDiscountLabel,
+  generatePersonalReferralCode,
+  resolveReferralMilestone,
+  sanitizeReferralCode,
+  summarizeReferralEarnings
+} from '../lib/referrals';
+import { collectFallbackPracticeDates } from '../lib/streak';
+import { syncLearnerDailyPractice } from '../lib/streakSync';
 import { CertificateQrCode } from './BrandVisuals';
+import { LearnerStreakTracker } from './LearnerStreakTracker';
 
 interface LearnerDashboardProps {
   lang: Language;
@@ -72,6 +99,7 @@ interface LearnerDashboardProps {
   quizzes?: DynamicQuiz[];
   rubrics?: RubricConfig[];
   learnerNotes?: LearnerNote[];
+  learningStreak?: LearningStreak | null;
   ticketMessages?: TicketMessage[];
   platformSettings?: PlatformSettings | null;
   enrollments: Enrollment[];
@@ -82,6 +110,14 @@ interface LearnerDashboardProps {
   notifications: NotificationRecord[];
   announcements: Announcement[];
   supportTickets: SupportTicket[];
+  myReferralProfile?: ReferralProfile | null;
+  myReferralAttribution?: ReferralRecord | null;
+  referredFriends?: ReferralRecord[];
+  referralPayouts?: ReferralPayoutRequest[];
+  activeTab?: 'courses' | 'quizzes' | 'projects' | 'certificates' | 'referrals' | 'notifications' | 'support' | 'settings';
+  onTabChange?: (
+    tab: 'courses' | 'quizzes' | 'projects' | 'certificates' | 'referrals' | 'notifications' | 'support' | 'settings'
+  ) => void;
   onChangeLang: (lang: Language) => void;
   onOpenLesson: (courseId: string, day: number) => void;
   onNavigate: (route: PageRoute) => void;
@@ -112,6 +148,7 @@ export function LearnerDashboard({
   quizzes = [],
   rubrics = [],
   learnerNotes = [],
+  learningStreak = null,
   ticketMessages = [],
   platformSettings,
   enrollments,
@@ -122,14 +159,42 @@ export function LearnerDashboard({
   notifications,
   announcements,
   supportTickets,
+  myReferralProfile = null,
+  myReferralAttribution = null,
+  referredFriends = [],
+  referralPayouts = [],
+  activeTab,
+  onTabChange,
   onChangeLang,
   onOpenLesson,
   onNavigate,
   onRefreshData
 }: LearnerDashboardProps) {
-  const [tab, setTab] = useState<
-    'courses' | 'quizzes' | 'projects' | 'certificates' | 'notifications' | 'support' | 'settings'
-  >('courses');
+  const [internalTab, setInternalTab] = useState<
+    'courses' | 'quizzes' | 'projects' | 'certificates' | 'referrals' | 'notifications' | 'support' | 'settings'
+  >(activeTab || 'courses');
+
+  useEffect(() => {
+    if (activeTab) {
+      setInternalTab(activeTab);
+    }
+  }, [activeTab]);
+
+  const tab = activeTab ?? internalTab;
+  const setTab = (
+    nextTab:
+      | 'courses'
+      | 'quizzes'
+      | 'projects'
+      | 'certificates'
+      | 'referrals'
+      | 'notifications'
+      | 'support'
+      | 'settings'
+  ) => {
+    setInternalTab(nextTab);
+    onTabChange?.(nextTab);
+  };
 
   const catalog = courses.length > 0 ? courses : COURSES;
 
@@ -173,8 +238,40 @@ export function LearnerDashboard({
   const [editSaving, setEditSaving] = useState(false);
   const [editUploading, setEditUploading] = useState(false);
 
-  // Printable certificate modal state
+  // Printable & PDF certificate state
   const [printCert, setPrintCert] = useState<Certificate | null>(null);
+  const [pdfDownloadingId, setPdfDownloadingId] = useState<string | null>(null);
+  const [pdfNotice, setPdfNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleDownloadCertificatePdf = async (cert: Certificate) => {
+    setPdfDownloadingId(cert.id);
+    setPdfNotice(null);
+    try {
+      const filename = await downloadCertificatePdf(cert, {
+        settings: platformSettings,
+        lang
+      });
+      setPdfNotice({
+        type: 'ok',
+        text:
+          lang === 'en'
+            ? `Downloaded ${filename}`
+            : `Impamyabumenyi yabitswe nka ${filename}`
+      });
+    } catch (err) {
+      setPdfNotice({
+        type: 'err',
+        text:
+          err instanceof Error
+            ? err.message
+            : lang === 'en'
+              ? 'Could not generate certificate PDF.'
+              : 'Ntibishobotse gukora PDF y’impamyabumenyi.'
+      });
+    } finally {
+      setPdfDownloadingId(null);
+    }
+  };
 
   // Support ticket form & reply state
   const [ticketCategory, setTicketCategory] = useState<SupportTicket['category']>('access');
@@ -194,6 +291,189 @@ export function LearnerDashboard({
   );
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSaved, setSettingsSaved] = useState(false);
+
+  // Referrals & Payout state
+  const [refActivating, setRefActivating] = useState(false);
+  const [refCopied, setRefCopied] = useState(false);
+  const [refMsg, setRefMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [payoutType, setPayoutType] = useState<'momo_payout' | 'course_credit'>('momo_payout');
+  const [payoutProvider, setPayoutProvider] = useState<'mtn_momo' | 'airtel_money'>('mtn_momo');
+  const [payoutPhone, setPayoutPhone] = useState('');
+  const [payoutCourseId, setPayoutCourseId] = useState<string>('prompt-eng-101');
+  const [payoutAmount, setPayoutAmount] = useState<string>('250');
+  const [payoutSaving, setPayoutSaving] = useState(false);
+
+  const referralSummary = useMemo(
+    () => summarizeReferralEarnings(referredFriends, referralPayouts),
+    [referredFriends, referralPayouts]
+  );
+  const referralMilestone = useMemo(
+    () => resolveReferralMilestone(referralSummary.verifiedCount, myReferralProfile?.tier || 'learner'),
+    [referralSummary.verifiedCount, myReferralProfile?.tier]
+  );
+
+  const handleActivateReferralProfile = async () => {
+    if (refActivating) return;
+    setRefActivating(true);
+    setRefMsg(null);
+    const learnerName = (profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Learner')
+      .trim()
+      .slice(0, 120);
+    const baseCode = generatePersonalReferralCode(learnerName, user.uid);
+    let chosenCode = baseCode;
+    try {
+      const existingSnap = await getDoc(doc(db, 'referralProfiles', baseCode));
+      if (existingSnap.exists()) {
+        const existingData = existingSnap.data() as ReferralProfile;
+        if (existingData.ownerUid === user.uid) {
+          onRefreshData();
+          return;
+        }
+        chosenCode = sanitizeReferralCode(`${baseCode}${Math.floor(10 + Math.random() * 89)}`);
+      }
+
+      const defaultDiscount = platformSettings?.referralDiscountPercent ?? 10;
+      const defaultReward = platformSettings?.referralRewardRwf ?? 250;
+
+      await setDoc(doc(db, 'referralProfiles', chosenCode), {
+        code: chosenCode,
+        ownerUid: user.uid,
+        referrerName: learnerName || 'Learner',
+        tier: 'learner',
+        discountType: 'percent',
+        discountValue: defaultDiscount,
+        rewardRwfPerReferral: defaultReward,
+        isActive: true,
+        totalSignups: 0,
+        verifiedReferrals: 0,
+        earnedRwf: 0,
+        redeemedRwf: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      setRefMsg({
+        type: 'ok',
+        text:
+          lang === 'en'
+            ? `Your referral code ${chosenCode} is now active!`
+            : `Kode yawe yo gutumira ${chosenCode} irakora ubu!`
+      });
+      onRefreshData();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `referralProfiles/${chosenCode}`);
+    } finally {
+      setRefActivating(false);
+    }
+  };
+
+  const handleCopyInviteLink = async (code: string) => {
+    const link = buildReferralInviteLink(window.location.origin, code);
+    try {
+      await navigator.clipboard.writeText(link);
+      setRefCopied(true);
+      setTimeout(() => setRefCopied(false), 2000);
+    } catch {
+      setRefMsg({ type: 'ok', text: link });
+    }
+  };
+
+  const handleNativeShareInvite = async (profileObj: ReferralProfile) => {
+    const link = buildReferralInviteLink(window.location.origin, profileObj.code);
+    const discountLabel = formatReferralDiscountLabel(profileObj);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'AI Education Rwanda',
+          text:
+            lang === 'en'
+              ? `Learn practical AI in English & Kinyarwanda! Get ${discountLabel} off with my code ${profileObj.code}.`
+              : `Wige AI mu Cyongereza no mu Kinyarwanda! Bona ${discountLabel} y'igabanyirizwa ukoresheje kode ${profileObj.code}.`,
+          url: link
+        });
+        return;
+      } catch {
+        // Fallback to clipboard copy if user dismissed share sheet
+      }
+    }
+    await handleCopyInviteLink(profileObj.code);
+  };
+
+  const handleSubmitPayoutRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!myReferralProfile || payoutSaving) return;
+    setRefMsg(null);
+    const requestedRwf = Math.round(Number(payoutAmount));
+    if (!Number.isFinite(requestedRwf) || requestedRwf < 250) {
+      setRefMsg({
+        type: 'err',
+        text:
+          lang === 'en'
+            ? 'Minimum redemption amount is 250 RWF.'
+            : 'Amafaranga make ashobora kubikuzwa ni 250 RWF.'
+      });
+      return;
+    }
+    if (requestedRwf > referralSummary.availableRwf) {
+      setRefMsg({
+        type: 'err',
+        text:
+          lang === 'en'
+            ? `Requested amount exceeds your available verified balance (${referralSummary.availableRwf.toLocaleString()} RWF).`
+            : `Amafaranga wasabye arenze ayo ufite (${referralSummary.availableRwf.toLocaleString()} RWF).`
+      });
+      return;
+    }
+
+    let phoneMaskedValue = '';
+    if (payoutType === 'momo_payout') {
+      const digits = payoutPhone.replace(/\D/g, '');
+      const local9 = digits.startsWith('250') ? digits.slice(3) : digits.startsWith('0') ? digits.slice(1) : digits;
+      if (!/^7[2389]\d{7}$/.test(local9)) {
+        setRefMsg({
+          type: 'err',
+          text:
+            lang === 'en'
+              ? 'Enter a valid Rwanda MTN MoMo or Airtel Money number (e.g. 0788 123 456).'
+              : 'Shyiramo nimero ya MTN MoMo cyangwa Airtel Money ikora mu Rwanda.'
+        });
+        return;
+      }
+      phoneMaskedValue = `0${local9.slice(0, 2)}***${local9.slice(-3)}`;
+    }
+
+    setPayoutSaving(true);
+    const payoutId = `rp_${user.uid.slice(0, 8)}_${Date.now()}`;
+    try {
+      await setDoc(doc(db, 'referralPayouts', payoutId), {
+        id: payoutId,
+        userId: user.uid,
+        userName: (profile?.displayName || user.displayName || 'Learner').slice(0, 120),
+        referralCode: myReferralProfile.code,
+        payoutType,
+        provider: payoutType === 'course_credit' ? 'course_credit' : payoutProvider,
+        ...(payoutType === 'momo_payout'
+          ? { phoneMasked: phoneMaskedValue }
+          : { targetCourseId: payoutCourseId }),
+        amountRwf: requestedRwf,
+        status: 'requested',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      setPayoutPhone('');
+      setRefMsg({
+        type: 'ok',
+        text:
+          lang === 'en'
+            ? `Redemption request (${requestedRwf.toLocaleString()} RWF) submitted for admin approval.`
+            : `Ubusabe bwo guhabwa ${requestedRwf.toLocaleString()} RWF bwoherejwe kwemezwa.`
+      });
+      onRefreshData();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `referralPayouts/${payoutId}`);
+    } finally {
+      setPayoutSaving(false);
+    }
+  };
 
   useEffect(() => {
     setDisplayName(profile?.displayName || user.displayName || '');
@@ -322,6 +602,49 @@ export function LearnerDashboard({
     [learnerNotes]
   );
 
+  const [localStreak, setLocalStreak] = useState<LearningStreak | null>(learningStreak);
+  const [streakBusy, setStreakBusy] = useState(false);
+
+  useEffect(() => {
+    setLocalStreak(learningStreak);
+  }, [learningStreak]);
+
+  const fallbackPracticeDates = useMemo(
+    () =>
+      collectFallbackPracticeDates({
+        enrollments,
+        quizAttempts,
+        submissions,
+        learnerNotes
+      }),
+    [enrollments, quizAttempts, submissions, learnerNotes]
+  );
+
+  const triggerDailyPracticeSync = async () => {
+    try {
+      const updated = await syncLearnerDailyPractice(user.uid, fallbackPracticeDates);
+      if (updated) {
+        setLocalStreak(updated);
+      }
+    } catch {
+      // Non-blocking streak background sync
+    }
+  };
+
+  const handleLogPracticeToday = async () => {
+    if (streakBusy) return;
+    setStreakBusy(true);
+    try {
+      const updated = await syncLearnerDailyPractice(user.uid, fallbackPracticeDates);
+      if (updated) {
+        setLocalStreak(updated);
+      }
+      onRefreshData();
+    } finally {
+      setStreakBusy(false);
+    }
+  };
+
   const startQuiz = (quiz: DynamicQuiz) => {
     const parsed = parseQuizQuestions(quiz.questionsJson);
     const storageKey = `aer_quiz_${user.uid}_${quiz.id}`;
@@ -431,6 +754,7 @@ export function LearnerDashboard({
       setActiveQuiz(null);
       setSecondsLeft(null);
       setAnswers({});
+      await triggerDailyPracticeSync();
       onRefreshData();
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, path);
@@ -477,6 +801,7 @@ export function LearnerDashboard({
           ? 'Project submitted for instructor rubric review.'
           : 'Umushinga wawe woherejwe kugira ngo usuzumwe.'
       );
+      await triggerDailyPracticeSync();
       onRefreshData();
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, path);
@@ -513,6 +838,7 @@ export function LearnerDashboard({
           ? 'Project updated and resubmitted for review.'
           : 'Umushinga wavuguruwe kandi wongeye koherezwa.'
       );
+      await triggerDailyPracticeSync();
       onRefreshData();
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, path);
@@ -659,14 +985,28 @@ export function LearnerDashboard({
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
-      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-8 border-b border-black/[0.08] mb-8">
-        <div>
-          <p className="text-sm font-medium text-[#0D7A5F] mb-1">
-            {lang === 'en' ? 'Learner Portal' : 'Ibikorwa by’Umunyeshuri'}
-          </p>
-          <h1 className="text-[32px] sm:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F]">
-            {profile?.displayName || user.displayName || user.email}
-          </h1>
+      <header className="space-y-5 pb-8 border-b border-black/[0.08] mb-8">
+        <div className="flex flex-wrap items-start sm:items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-[#0D7A5F] mb-1">
+              {lang === 'en' ? 'Learner Portal' : 'Ibikorwa by’Umunyeshuri'}
+            </p>
+            <h1 className="text-[32px] sm:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F] truncate">
+              {profile?.displayName || user.displayName || user.email}
+            </h1>
+          </div>
+
+          <LearnerStreakTracker
+            lang={lang}
+            streak={localStreak}
+            fallbackDates={fallbackPracticeDates}
+            primaryCourseId={primaryEnrollment?.courseId ?? null}
+            primaryNextDay={primaryEnrollment ? primaryEnrollment.currentDay || 1 : null}
+            busy={streakBusy}
+            onLogPracticeToday={handleLogPracticeToday}
+            onOpenLesson={onOpenLesson}
+            onBrowseCourses={() => onNavigate('courses')}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F4F5F7] rounded-xl">
@@ -675,6 +1015,19 @@ export function LearnerDashboard({
             { key: 'quizzes', label: lang === 'en' ? 'Assessments' : 'Amasuzuma' },
             { key: 'projects', label: lang === 'en' ? 'Projects' : 'Imishinga' },
             { key: 'certificates', label: lang === 'en' ? 'Certificates' : 'Impamyabumenyi' },
+            ...(platformSettings?.enableReferrals !== false
+              ? [
+                  {
+                    key: 'referrals',
+                    label:
+                      referralSummary.availableRwf > 0
+                        ? `${lang === 'en' ? 'Refer & Earn' : 'Tumira Inshuti'} (${referralSummary.availableRwf.toLocaleString()} RWF)`
+                        : lang === 'en'
+                          ? 'Refer & Earn'
+                          : 'Tumira Inshuti'
+                  }
+                ]
+              : []),
             {
               key: 'notifications',
               label:
@@ -685,7 +1038,7 @@ export function LearnerDashboard({
                     : 'Amakuru'
             },
             { key: 'support', label: lang === 'en' ? 'Support' : 'Ubufasha' },
-            { key: 'settings', label: lang === 'en' ? 'Account' : 'Konti' }
+            { key: 'settings', label: lang === 'en' ? 'Profile' : 'Konti' }
           ].map((item) => (
             <button
               key={item.key}
@@ -797,11 +1150,15 @@ export function LearnerDashboard({
                       {course.certificateEligible !== false && (
                         <p className="text-sm text-[#5D5D66]">
                           {elig.alreadyIssued ? (
-                            <span className="text-[#0D7A5F] font-medium">
+                            <button
+                              type="button"
+                              onClick={() => setTab('certificates')}
+                              className="text-[#0D7A5F] font-semibold hover:underline"
+                            >
                               {lang === 'en'
-                                ? 'Certificate issued — view in Certificates tab.'
-                                : 'Impamyabumenyi yasohotse — irebe mu gice cy’Impamyabumenyi.'}
-                            </span>
+                                ? 'Certificate issued — download PDF in Profile or Certificates tab ->'
+                                : 'Impamyabumenyi yasohotse — ikureho PDF mu gice cy’Impamyabumenyi ->'}
+                            </button>
                           ) : elig.eligible ? (
                             <span className="text-[#0D7A5F] font-medium">
                               {lang === 'en'
@@ -1706,36 +2063,95 @@ export function LearnerDashboard({
                 )}
               </div>
             ) : (
-              certificates.map((cert) => (
-                <div
-                  key={cert.id}
-                  className="bg-white border border-black/15 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
-                >
-                  <div className="space-y-2">
-                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D7A5F]">
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>{cert.status.toUpperCase()}</span>
-                    </div>
-                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{cert.courseTitle}</h3>
-                    <p className="text-sm text-[#5D5D66]">
-                      {platformSettings?.certificateOrgName || 'AI Education Rwanda'} ·{' '}
-                      {platformSettings?.certificateSignatoryName || 'Academic Director'}
-                    </p>
-                    <p className="text-sm text-[#5D5D66] font-mono">
-                      ID: {cert.id} · Score: {cert.finalScore}%
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setPrintCert(cert)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg hover:border-black/35"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>{lang === 'en' ? 'Print / Save PDF' : 'Sohora PDF'}</span>
-                    </button>
+              <div className="space-y-4">
+                {pdfNotice && (
+                  <div
+                    className={`rounded-xl px-4 py-3 text-sm border ${
+                      pdfNotice.type === 'ok'
+                        ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F]'
+                        : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
+                    }`}
+                  >
+                    {pdfNotice.text}
                   </div>
-                  <CertificateQrCode value={`${window.location.origin}/?verify=${cert.id}`} />
-                </div>
-              ))
+                )}
+                {certificates.map((cert) => {
+                  const canDownload = isCertificateDownloadable(cert);
+                  return (
+                    <div
+                      key={cert.id}
+                      className="bg-white border border-black/15 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D7A5F]">
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>{cert.status === 'valid' ? 'VERIFIED · VALID' : cert.status.toUpperCase()}</span>
+                        </div>
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{cert.courseTitle}</h3>
+                        <p className="text-sm text-[#5D5D66]">
+                          {platformSettings?.certificateOrgName || 'AI Education Rwanda'} ·{' '}
+                          {platformSettings?.certificateSignatoryName || 'Academic Director'}
+                        </p>
+                        <p className="text-sm text-[#5D5D66] font-mono">
+                          ID: {cert.id} · Score: {cert.finalScore}% · {formatCertificateIssuedDate(cert.issuedAt, lang)}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={!canDownload || pdfDownloadingId === cert.id}
+                            onClick={() => handleDownloadCertificatePdf(cert)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                          >
+                            <Download className="w-4 h-4" />
+                            <span>
+                              {pdfDownloadingId === cert.id
+                                ? lang === 'en'
+                                  ? 'Preparing PDF...'
+                                  : 'Birategurwa...'
+                                : canDownload
+                                  ? lang === 'en'
+                                    ? 'Download Verified PDF'
+                                    : 'Kuraho PDF Yemewe'
+                                  : lang === 'en'
+                                    ? 'Revoked — Unavailable'
+                                    : 'Yahagaritswe'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPrintCert(cert)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium border border-black/15 rounded-lg hover:border-black/35"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>{lang === 'en' ? 'Preview' : 'Reba mbere'}</span>
+                          </button>
+                          {myReferralProfile && platformSettings?.enableReferrals !== false && (
+                            <a
+                              href={buildWhatsAppShareUrl({
+                                code: myReferralProfile.code,
+                                inviteUrl: buildReferralInviteLink(
+                                  window.location.origin,
+                                  myReferralProfile.code
+                                ),
+                                lang,
+                                discountLabel: formatReferralDiscountLabel(myReferralProfile),
+                                context: 'certificate'
+                              })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D7A5F] border border-[#0D7A5F]/25 bg-[#F2FBF8] rounded-lg hover:border-[#0D7A5F]"
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                              <span>{lang === 'en' ? 'Share & Invite' : 'Sangiza'}</span>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                      <CertificateQrCode value={`${window.location.origin}/?verify=${cert.id}`} />
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
 
@@ -1764,6 +2180,442 @@ export function LearnerDashboard({
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {/* TAB 4B: REFER & EARN REWARDS HUB */}
+      {tab === 'referrals' && (
+        <div className="space-y-8">
+          {platformSettings?.enableReferrals === false ? (
+            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 text-center">
+              <p className="text-[15px] text-[#5D5D66]">
+                {lang === 'en'
+                  ? 'The referral programme is currently paused by platform administration.'
+                  : 'Gahunda yo gutumira inshuti yabaye ihagaritswe n’ubuyobozi.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="max-w-2xl space-y-2">
+                  <div className="inline-flex items-center gap-2 text-sm font-mono uppercase text-[#0D7A5F]">
+                    <Gift className="w-4 h-4" />
+                    <span>
+                      {myReferralProfile?.tier === 'ambassador'
+                        ? lang === 'en'
+                          ? 'AI Campus Ambassador'
+                          : 'Ambasaderi wa AI'
+                        : lang === 'en'
+                          ? 'Learner Referral Program'
+                          : 'Gahunda yo Gutumira Inshuti'}
+                    </span>
+                  </div>
+                  <h2 className="text-[24px] sm:text-[30px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F]">
+                    {lang === 'en'
+                      ? `Give friends ${myReferralProfile ? formatReferralDiscountLabel(myReferralProfile) : `${platformSettings?.referralDiscountPercent ?? 10}%`} off — earn ${(myReferralProfile?.rewardRwfPerReferral ?? platformSettings?.referralRewardRwf ?? 250).toLocaleString()} RWF per enrollment`
+                      : `Ha inshuti zawe ${myReferralProfile ? formatReferralDiscountLabel(myReferralProfile) : `${platformSettings?.referralDiscountPercent ?? 10}%`} y’igabanyirizwa — winjize ${(myReferralProfile?.rewardRwfPerReferral ?? platformSettings?.referralRewardRwf ?? 250).toLocaleString()} RWF`}
+                  </h2>
+                  <p className="text-[15px] text-[#5D5D66] leading-relaxed">
+                    {lang === 'en'
+                      ? 'Share your personal invite link with classmates, colleagues, or WhatsApp groups. Rewards unlock automatically as soon as your friend’s Mobile Money payment is verified and can be cashed out via MoMo or applied to unlock more courses.'
+                      : 'Sangiza link yawe kuri WhatsApp cyangwa ku banyeshuri bagenzi bawe. Igihembo cyawe cyemezwa ubwishyu bw’inshuti bumaze kwemezwa, ukaba wabikura kuri MoMo cyangwa ukagura irindi somo.'}
+                  </p>
+                </div>
+
+                {!myReferralProfile ? (
+                  <button
+                    type="button"
+                    disabled={refActivating}
+                    onClick={handleActivateReferralProfile}
+                    className="min-h-[48px] px-6 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-xl shrink-0"
+                  >
+                    {refActivating
+                      ? lang === 'en'
+                        ? 'Activating...'
+                        : 'Birafungurwa...'
+                      : lang === 'en'
+                        ? 'Activate My Referral Link'
+                        : 'Fungura Link Yo Gutumira'}
+                  </button>
+                ) : (
+                  <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 sm:min-w-[330px] space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-mono uppercase text-[#5D5D66]">
+                        {lang === 'en' ? 'Your Code' : 'Kode Yawe'}
+                      </span>
+                      <span className="text-base font-mono font-bold text-[#0D7A5F]">
+                        {myReferralProfile.code}
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono text-[#5D5D66] bg-white border border-black/10 rounded-lg px-3 py-2 truncate">
+                      {buildReferralInviteLink(window.location.origin, myReferralProfile.code)}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyInviteLink(myReferralProfile.code)}
+                        className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-white border border-black/15 rounded-lg hover:border-black/30"
+                      >
+                        {refCopied ? <Check className="w-4 h-4 text-[#0D7A5F]" /> : <Copy className="w-4 h-4" />}
+                        <span>{refCopied ? (lang === 'en' ? 'Copied' : 'Byakoporowe') : lang === 'en' ? 'Copy Link' : 'Kopora'}</span>
+                      </button>
+                      <a
+                        href={buildWhatsAppShareUrl({
+                          code: myReferralProfile.code,
+                          inviteUrl: buildReferralInviteLink(window.location.origin, myReferralProfile.code),
+                          lang,
+                          discountLabel: formatReferralDiscountLabel(myReferralProfile)
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleNativeShareInvite(myReferralProfile)}
+                        className="min-h-[40px] px-3 py-2 text-sm font-medium bg-white border border-black/15 rounded-lg hover:border-black/30"
+                      >
+                        {lang === 'en' ? 'Share' : 'Sangiza'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {refMsg && (
+                <div
+                  className={`rounded-xl px-4 py-3 text-sm border ${
+                    refMsg.type === 'ok'
+                      ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F]'
+                      : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
+                  }`}
+                >
+                  {refMsg.text}
+                </div>
+              )}
+
+              {/* 4 KPI Summary Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+                  <p className="text-sm text-[#5D5D66] mb-1">
+                    {lang === 'en' ? 'Friends Invited' : 'Inshuti Zatumiwe'}
+                  </p>
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+                    {referralSummary.totalSignups}
+                  </p>
+                </div>
+                <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+                  <p className="text-sm text-[#5D5D66] mb-1">
+                    {lang === 'en' ? 'Verified Conversions' : 'Abishyuye Byemewe'}
+                  </p>
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D7A5F]">
+                    {referralSummary.verifiedCount}
+                  </p>
+                </div>
+                <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+                  <p className="text-sm text-[#5D5D66] mb-1">
+                    {lang === 'en' ? 'Earned Rewards' : 'Ibihembo Byose'}
+                  </p>
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+                    {referralSummary.earnedRwf.toLocaleString()} RWF
+                  </p>
+                </div>
+                <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-xl p-5">
+                  <p className="text-sm text-[#0D7A5F] mb-1">
+                    {lang === 'en' ? 'Available to Redeem' : 'Asigaye yo Gukoresha'}
+                  </p>
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D7A5F]">
+                    {referralSummary.availableRwf.toLocaleString()} RWF
+                  </p>
+                </div>
+              </div>
+
+              {/* Milestone Progress Bar */}
+              <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-mono text-[#0D7A5F] uppercase">
+                      {lang === 'en' ? 'Ambassador Milestone' : 'Icyiciro cy’Ubutumire'}
+                    </p>
+                    <h3 className="text-lg font-display font-bold text-[#0D0D0F]">
+                      {lang === 'en' ? referralMilestone.labelEn : referralMilestone.labelRw}
+                    </h3>
+                  </div>
+                  <span className="text-sm font-mono text-[#5D5D66] tabular-nums">
+                    {referralMilestone.nextTarget
+                      ? `${referralSummary.verifiedCount} / ${referralMilestone.nextTarget} ${
+                          lang === 'en' ? 'verified enrollments' : 'abishyuye'
+                        }`
+                      : lang === 'en'
+                        ? 'Top Ambassador Tier Unlocked'
+                        : 'Wabonye Icyiciro cya Ambasaderi'}
+                  </span>
+                </div>
+                <div className="w-full h-2.5 bg-[#ECEEF2] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#0D7A5F] transition-all"
+                    style={{ width: `${referralMilestone.progressPct}%` }}
+                  />
+                </div>
+                <p className="text-sm text-[#5D5D66]">
+                  {lang === 'en'
+                    ? 'Reach 3 verified enrollments to unlock Community Builder status, and 5 verified enrollments for AI Campus Ambassador recognition.'
+                    : 'Gera ku nshuti 3 zishyuye ubone Community Builder, cyangwa 5 ube Ambasaderi wa AI mu Rwanda.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                {/* Redeem Balance Form */}
+                <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+                  <h3 className="text-[20px] font-display font-bold text-[#0D0D0F]">
+                    {lang === 'en' ? 'Redeem Rewards' : 'Koresha Ibihembo Byawe'}
+                  </h3>
+                  <p className="text-sm text-[#5D5D66]">
+                    {lang === 'en'
+                      ? 'Withdraw to MTN MoMo / Airtel Money (min. 250 RWF) or apply verified balance toward another course.'
+                      : 'Bikura kuri MTN MoMo / Airtel Money (nibura 250 RWF) cyangwa ukoreshe ayo mafaranga mu rindi somo.'}
+                  </p>
+
+                  {!myReferralProfile || referralSummary.availableRwf < 250 ? (
+                    <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 text-sm text-[#5D5D66]">
+                      {!myReferralProfile
+                        ? lang === 'en'
+                          ? 'Activate your referral link above first to start earning.'
+                          : 'Banza ufungure link yawe haruguru.'
+                        : lang === 'en'
+                          ? `Earn at least 250 RWF in verified rewards to request a payout or course credit. Current available balance: ${referralSummary.availableRwf.toLocaleString()} RWF.`
+                          : `Ugomba kugira nibura 250 RWF zemewe kugira ngo ubikuze. Ubu ufite ${referralSummary.availableRwf.toLocaleString()} RWF.`}
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmitPayoutRequest} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPayoutType('momo_payout')}
+                          className={`px-3 py-2 text-sm font-medium rounded-lg border ${
+                            payoutType === 'momo_payout'
+                              ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
+                              : 'bg-white text-[#0D0D0F] border-black/15'
+                          }`}
+                        >
+                          {lang === 'en' ? 'Mobile Money' : 'MoMo / Airtel'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPayoutType('course_credit')}
+                          className={`px-3 py-2 text-sm font-medium rounded-lg border ${
+                            payoutType === 'course_credit'
+                              ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
+                              : 'bg-white text-[#0D0D0F] border-black/15'
+                          }`}
+                        >
+                          {lang === 'en' ? 'Course Credit' : 'Kugura Isomo'}
+                        </button>
+                      </div>
+
+                      {payoutType === 'momo_payout' ? (
+                        <>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPayoutProvider('mtn_momo')}
+                              className={`px-3 py-2 text-sm font-medium rounded-lg border ${
+                                payoutProvider === 'mtn_momo'
+                                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                                  : 'bg-white text-[#0D0D0F] border-black/15'
+                              }`}
+                            >
+                              MTN MoMo
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPayoutProvider('airtel_money')}
+                              className={`px-3 py-2 text-sm font-medium rounded-lg border ${
+                                payoutProvider === 'airtel_money'
+                                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                                  : 'bg-white text-[#0D0D0F] border-black/15'
+                              }`}
+                            >
+                              Airtel Money
+                            </button>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium mb-1">
+                              {lang === 'en' ? 'MoMo / Airtel Phone Number' : 'Nimero ya Telefoni'}
+                            </label>
+                            <input
+                              type="tel"
+                              required
+                              value={payoutPhone}
+                              onChange={(e) => setPayoutPhone(e.target.value)}
+                              placeholder={payoutProvider === 'mtn_momo' ? '0788 123 456' : '0738 123 456'}
+                              className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                            />
+                          </div>
+                        </>
+                      ) : (
+                        <div>
+                          <label className="block text-sm font-medium mb-1">
+                            {lang === 'en' ? 'Target Course to Unlock' : 'Isomo Ushaka Gufungura'}
+                          </label>
+                          <select
+                            value={payoutCourseId}
+                            onChange={(e) => setPayoutCourseId(e.target.value)}
+                            className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
+                          >
+                            {catalog
+                              .filter((c) => !c.isFree && c.priceRwf > 0)
+                              .map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.code} · {c.title[lang]} ({c.priceRwf.toLocaleString()} RWF)
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-sm font-medium mb-1">
+                          {lang === 'en'
+                            ? `Amount RWF (max ${referralSummary.availableRwf.toLocaleString()})`
+                            : `Amafaranga RWF (max ${referralSummary.availableRwf.toLocaleString()})`}
+                        </label>
+                        <input
+                          type="number"
+                          min={250}
+                          max={referralSummary.availableRwf}
+                          required
+                          value={payoutAmount}
+                          onChange={(e) => setPayoutAmount(e.target.value)}
+                          className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={payoutSaving}
+                        className="w-full min-h-[44px] px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-60"
+                      >
+                        {payoutSaving
+                          ? lang === 'en'
+                            ? 'Submitting...'
+                            : 'Biroherezwa...'
+                          : lang === 'en'
+                            ? 'Submit Redemption Request'
+                            : 'Ohereza Ubusabe'}
+                      </button>
+                    </form>
+                  )}
+
+                  {referralPayouts.length > 0 && (
+                    <div className="pt-4 border-t border-black/[0.08] space-y-2.5">
+                      <p className="text-sm font-semibold text-[#0D0D0F]">
+                        {lang === 'en' ? 'Payout History' : 'Amateka yo Kubikuza'}
+                      </p>
+                      {referralPayouts.map((po) => (
+                        <div
+                          key={po.id}
+                          className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3 flex items-center justify-between gap-3 text-sm"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#0D0D0F] tabular-nums">
+                              {po.amountRwf.toLocaleString()} RWF ·{' '}
+                              {po.payoutType === 'course_credit'
+                                ? lang === 'en'
+                                  ? 'Course Credit'
+                                  : 'Isomo'
+                                : po.provider.replace('_', ' ').toUpperCase()}
+                            </p>
+                            <p className="text-xs font-mono text-[#5D5D66]">
+                              {po.phoneMasked || po.targetCourseId || ''}
+                              {po.adminNote ? ` · ${po.adminNote}` : ''}
+                            </p>
+                          </div>
+                          <span
+                            className={`text-xs font-mono uppercase font-semibold ${
+                              po.status === 'approved'
+                                ? 'text-[#0D7A5F]'
+                                : po.status === 'rejected'
+                                  ? 'text-[#DC2626]'
+                                  : 'text-[#B45309]'
+                            }`}
+                          >
+                            {po.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Invited Friends Ledger */}
+                <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-[20px] font-display font-bold text-[#0D0D0F]">
+                      {lang === 'en' ? 'Invited Friends & Status' : 'Inshuti Watumiye'}
+                    </h3>
+                    <span className="text-sm font-mono text-[#5D5D66] tabular-nums">
+                      {referredFriends.length} total
+                    </span>
+                  </div>
+
+                  {referredFriends.length === 0 ? (
+                    <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-6 text-sm text-[#5D5D66]">
+                      {lang === 'en'
+                        ? 'No invited learners yet. Share your link in WhatsApp study groups or with friends who want practical AI skills.'
+                        : 'Nta nshuti iriyandikisha ikoresheje link yawe. Sangiza link yawe kuri WhatsApp.'}
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-black/[0.06]">
+                      {referredFriends.map((rec) => (
+                        <div
+                          key={rec.id}
+                          className="py-3.5 flex flex-wrap items-center justify-between gap-3 text-sm"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#0D0D0F]">{rec.referredName}</p>
+                            <p className="text-xs font-mono text-[#5D5D66]">
+                              Code: {rec.referralCode}
+                              {rec.courseId ? ` · ${rec.courseId}` : ''}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <span
+                              className={`inline-block text-xs font-mono uppercase font-semibold ${
+                                rec.status === 'verified'
+                                  ? 'text-[#0D7A5F]'
+                                  : rec.status === 'payment_pending'
+                                    ? 'text-[#B45309]'
+                                    : rec.status === 'rejected'
+                                      ? 'text-[#DC2626]'
+                                      : 'text-[#5D5D66]'
+                              }`}
+                            >
+                              {rec.status.replace('_', ' ')}
+                            </span>
+                            <p className="text-xs font-mono text-[#0D0D0F] tabular-nums mt-0.5">
+                              +{rec.rewardRwf.toLocaleString()} RWF
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {myReferralAttribution && (
+                    <div className="pt-4 border-t border-black/[0.06] text-xs font-mono text-[#5D5D66]">
+                      {lang === 'en'
+                        ? `You joined via referral code ${myReferralAttribution.referralCode} (${myReferralAttribution.referrerName}) · Status: ${myReferralAttribution.status.replace('_', ' ')}`
+                        : `Winjiye ukoresheje kode ${myReferralAttribution.referralCode} (${myReferralAttribution.referrerName})`}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -2046,111 +2898,295 @@ export function LearnerDashboard({
         </div>
       )}
 
-      {/* TAB 7: ACCOUNT SETTINGS */}
+      {/* TAB 7: LEARNER PROFILE, VERIFIED CERTIFICATES & SETTINGS */}
       {tab === 'settings' && (
-        <div className="max-w-lg bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-4">
-            {lang === 'en' ? 'Profile, Language & Privacy Settings' : 'Amakuru ya Konti n’Ururimi'}
-          </h2>
-          <form onSubmit={handleSaveSettings} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
-                {lang === 'en' ? 'Display Name (appears on Certificate)' : 'Amazina yawe'}
-              </label>
-              <input
-                type="text"
-                required
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
-              />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-4">
+                {lang === 'en' ? 'Learner Profile & Settings' : 'Umwirondoro n’Ururimi'}
+              </h2>
+              <form onSubmit={handleSaveSettings} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    {lang === 'en' ? 'Display Name (appears on Certificate)' : 'Amazina yawe'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    {lang === 'en' ? 'Preferred Course Language' : 'Ururimi uhisemo'}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onChangeLang('en')}
+                      className={`px-3 py-2 text-sm font-medium rounded-lg border ${
+                        lang === 'en'
+                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                          : 'bg-white text-[#0D0D0F] border-black/15'
+                      }`}
+                    >
+                      English
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChangeLang('rw')}
+                      className={`px-3 py-2 text-sm font-medium rounded-lg border ${
+                        lang === 'rw'
+                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                          : 'bg-white text-[#0D0D0F] border-black/15'
+                      }`}
+                    >
+                      Kinyarwanda
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-black/[0.08] space-y-2.5">
+                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                    <input
+                      type="checkbox"
+                      checked={privacyAccepted}
+                      onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      {lang === 'en'
+                        ? 'I accept the AI Education Rwanda privacy and learner record verification policy.'
+                        : 'Nemeye amabwiriza y’ibanga n’ububiko bw’amakuru bya AI Education Rwanda.'}
+                      {profile?.privacyConsentAcceptedAt && (
+                        <span className="block text-sm font-mono text-[#0D7A5F] mt-0.5">
+                          Accepted: {profile.privacyConsentAcceptedAt.slice(0, 10)}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                    <input
+                      type="checkbox"
+                      checked={marketingOptIn}
+                      onChange={(e) => setMarketingOptIn(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      {lang === 'en'
+                        ? 'Receive announcements about upcoming Kigali workshops, cohorts, and new courses.'
+                        : 'Nakire amakuru y’amahugurwa mashya i Kigali n’amasomo mashya.'}
+                    </span>
+                  </label>
+                </div>
+
+                {settingsSaved && (
+                  <p className="text-sm text-[#0D7A5F]">
+                    {lang === 'en' ? 'Preferences saved.' : 'Byabitswe neza.'}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={savingSettings}
+                  className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                >
+                  {savingSettings
+                    ? lang === 'en'
+                      ? 'Saving...'
+                      : 'Birabikwa...'
+                    : lang === 'en'
+                      ? 'Save Settings'
+                      : 'Bika Impinduka'}
+                </button>
+              </form>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
-                {lang === 'en' ? 'Preferred Course Language' : 'Ururimi uhisemo'}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
+            {platformSettings?.enableReferrals !== false && (
+              <div className="bg-[#F2FBF8] border border-[#0D7A5F]/25 rounded-2xl p-6 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                      {lang === 'en' ? 'Refer & Earn Rewards' : 'Tumira Inshuti Winjize'}
+                    </p>
+                    <h3 className="text-[19px] font-display font-bold text-[#0D0D0F] mt-0.5">
+                      {myReferralProfile
+                        ? `${lang === 'en' ? 'Your Code' : 'Kode Yawe'}: ${myReferralProfile.code}`
+                        : lang === 'en'
+                          ? 'Invite Friends & Earn RWF'
+                          : 'Tumira Inshuti Ubone Ibihembo'}
+                    </h3>
+                  </div>
+                  <Gift className="w-5 h-5 text-[#0D7A5F] shrink-0" />
+                </div>
+                <p className="text-sm text-[#5D5D66]">
+                  {myReferralProfile
+                    ? lang === 'en'
+                      ? `${referralSummary.verifiedCount} verified conversion(s) · ${referralSummary.availableRwf.toLocaleString()} RWF available to redeem via MoMo or course credits.`
+                      : `Abishyuye ${referralSummary.verifiedCount} · Ufite ${referralSummary.availableRwf.toLocaleString()} RWF wasaba kuri MoMo.`
+                    : lang === 'en'
+                      ? `Share your personal link to give friends ${platformSettings?.referralDiscountPercent ?? 10}% off and earn ${(platformSettings?.referralRewardRwf ?? 250).toLocaleString()} RWF per verified enrollment.`
+                      : `Sangiza link yawe uhe inshuti ${platformSettings?.referralDiscountPercent ?? 10}% y’igabanyirizwa maze winjize ${(platformSettings?.referralRewardRwf ?? 250).toLocaleString()} RWF.`}
+                </p>
                 <button
                   type="button"
-                  onClick={() => onChangeLang('en')}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg border ${
-                    lang === 'en'
-                      ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                      : 'bg-white text-[#0D0D0F] border-black/15'
-                  }`}
+                  onClick={() => setTab('referrals')}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F] hover:underline"
                 >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('rw')}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg border ${
-                    lang === 'rw'
-                      ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                      : 'bg-white text-[#0D0D0F] border-black/15'
-                  }`}
-                >
-                  Kinyarwanda
+                  <span>
+                    {myReferralProfile
+                      ? lang === 'en'
+                        ? 'Open Refer & Earn Hub'
+                        : 'Fungura Aho Batumirira'
+                      : lang === 'en'
+                        ? 'Activate Referral Link'
+                        : 'Fungura Link Yo Gutumira'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-mono text-[#0D7A5F] uppercase mb-1">
+                  {lang === 'en' ? 'Verified Credentials' : 'Impamyabumenyi Zemewe'}
+                </p>
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                  {lang === 'en' ? 'Course Completion Certificates' : 'Impamyabumenyi Z’Amasomo'}
+                </h2>
+              </div>
+              <Award className="w-6 h-6 text-[#0D7A5F] shrink-0" />
             </div>
 
-            <div className="pt-2 border-t border-black/[0.08] space-y-2.5">
-              <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
-                <input
-                  type="checkbox"
-                  checked={privacyAccepted}
-                  onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  {lang === 'en'
-                    ? 'I accept the AI Education Rwanda privacy and learner record verification policy.'
-                    : 'Nemeye amabwiriza y’ibanga n’ububiko bw’amakuru bya AI Education Rwanda.'}
-                  {profile?.privacyConsentAcceptedAt && (
-                    <span className="block text-[15px] font-mono text-[#0D7A5F] mt-0.5">
-                      Accepted: {profile.privacyConsentAcceptedAt.slice(0, 10)}
-                    </span>
-                  )}
-                </span>
-              </label>
-
-              <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
-                <input
-                  type="checkbox"
-                  checked={marketingOptIn}
-                  onChange={(e) => setMarketingOptIn(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  {lang === 'en'
-                    ? 'Receive announcements about upcoming Kigali workshops, cohorts, and new courses.'
-                    : 'Nakire amakuru y’amahugurwa mashya i Kigali n’amasomo mashya.'}
-                </span>
-              </label>
-            </div>
-
-            {settingsSaved && (
-              <p className="text-sm text-[#0D7A5F]">
-                {lang === 'en' ? 'Preferences saved.' : 'Byabitswe neza.'}
-              </p>
+            {pdfNotice && (
+              <div
+                className={`rounded-xl px-4 py-3 text-sm border ${
+                  pdfNotice.type === 'ok'
+                    ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F]'
+                    : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
+                }`}
+              >
+                {pdfNotice.text}
+              </div>
             )}
 
-            <button
-              type="submit"
-              disabled={savingSettings}
-              className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
-            >
-              {savingSettings
-                ? lang === 'en'
-                  ? 'Saving...'
-                  : 'Birabikwa...'
-                : lang === 'en'
-                  ? 'Save Settings'
-                  : 'Bika Impinduka'}
-            </button>
-          </form>
+            {certificates.length === 0 ? (
+              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5 space-y-3">
+                <p className="text-[15px] font-medium text-[#0D0D0F]">
+                  {lang === 'en'
+                    ? 'No issued certificates on your profile yet.'
+                    : 'Nta mpamyabumenyi irashyirwa kuri konti yawe.'}
+                </p>
+                <p className="text-sm text-[#5D5D66] leading-relaxed">
+                  {lang === 'en'
+                    ? 'Once you complete your course lessons, assessments, and approved final project, your verified PDF certificate will unlock for instant download right here.'
+                    : 'Umaze kurangiza amasomo, amasuzuma, n’umushinga wa nyuma wemewe, uzashobora gukuraho PDF y’impamyabumenyi hano.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setTab('courses')}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F] hover:underline"
+                >
+                  <span>{lang === 'en' ? 'Check course progress' : 'Reba aho ugeze wiga'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {certificates.map((cert) => {
+                  const canDownload = isCertificateDownloadable(cert);
+                  return (
+                    <div
+                      key={cert.id}
+                      className="bg-[#FAFAFB] border border-black/[0.08] rounded-xl p-4 sm:p-5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D7A5F]">
+                            <ShieldCheck className="w-4 h-4 shrink-0" />
+                            <span>
+                              {cert.status === 'valid'
+                                ? lang === 'en'
+                                  ? 'Verified Valid Certificate'
+                                  : 'Impamyabumenyi Yemewe'
+                                : cert.status.toUpperCase()}
+                            </span>
+                          </div>
+                          <h3 className="text-[18px] font-display font-bold text-[#0D0D0F] mt-1">
+                            {cert.courseTitle}
+                          </h3>
+                          <p className="text-sm text-[#5D5D66] font-mono mt-0.5">
+                            {cert.id} · {cert.finalScore}% · {formatCertificateIssuedDate(cert.issuedAt, lang)}
+                          </p>
+                        </div>
+                        <CertificateQrCode value={`${window.location.origin}/?verify=${cert.id}`} />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={!canDownload || pdfDownloadingId === cert.id}
+                          onClick={() => handleDownloadCertificatePdf(cert)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span>
+                            {pdfDownloadingId === cert.id
+                              ? lang === 'en'
+                                ? 'Generating PDF...'
+                                : 'Birategurwa...'
+                              : canDownload
+                                ? lang === 'en'
+                                  ? 'Download Certificate PDF'
+                                  : 'Kuraho Impamyabumenyi (PDF)'
+                                : lang === 'en'
+                                  ? 'Revoked'
+                                  : 'Yahagaritswe'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPrintCert(cert)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium border border-black/15 bg-white rounded-lg hover:border-black/35"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>{lang === 'en' ? 'Preview' : 'Reba'}</span>
+                        </button>
+                        {myReferralProfile && platformSettings?.enableReferrals !== false && (
+                          <a
+                            href={buildWhatsAppShareUrl({
+                              code: myReferralProfile.code,
+                              inviteUrl: buildReferralInviteLink(
+                                window.location.origin,
+                                myReferralProfile.code
+                              ),
+                              lang,
+                              discountLabel: formatReferralDiscountLabel(myReferralProfile),
+                              context: 'certificate'
+                            })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D7A5F] border border-[#0D7A5F]/25 bg-[#F2FBF8] rounded-lg hover:border-[#0D7A5F]"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                            <span>{lang === 'en' ? 'Share & Invite' : 'Sangiza'}</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -2165,13 +3201,26 @@ export function LearnerDashboard({
             <div className="flex items-center justify-between print:hidden">
               <span className="text-sm font-mono text-[#5D5D66]">Certificate Preview</span>
               <div className="flex items-center gap-2">
+                {isCertificateDownloadable(printCert) && (
+                  <button
+                    type="button"
+                    disabled={pdfDownloadingId === printCert.id}
+                    onClick={() => handleDownloadCertificatePdf(printCert)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>
+                      {pdfDownloadingId === printCert.id ? 'Preparing...' : 'Download PDF'}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium border border-black/15 rounded-lg hover:border-black/35"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Print / Save PDF</span>
+                  <span>Print</span>
                 </button>
                 <button
                   type="button"

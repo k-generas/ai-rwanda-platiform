@@ -16,6 +16,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -40,6 +41,7 @@ import type {
   Language,
   LearnerNote,
   LearningPath,
+  LearningStreak,
   LessonContent,
   NotificationRecord,
   PageRoute,
@@ -47,6 +49,9 @@ import type {
   ProgrammeRecord,
   ProjectSubmission,
   QuizAttempt,
+  ReferralPayoutRequest,
+  ReferralProfile,
+  ReferralRecord,
   ResourceItem,
   RubricConfig,
   StaffRoleRecord,
@@ -57,6 +62,12 @@ import type {
 } from './types';
 import { COURSES } from './data/curriculum';
 import { resolveUserAccess, type ResolvedAccess } from './lib/permissions';
+import {
+  clearPendingRefCode,
+  readPendingRefCode,
+  sanitizeReferralCode,
+  savePendingRefCode
+} from './lib/referrals';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
@@ -69,7 +80,9 @@ import { ProjectsHubView } from './components/ProjectsHubView';
 import { AboutVerifyView } from './components/AboutVerifyView';
 import { LearnerDashboard } from './components/LearnerDashboard';
 import { AdminDashboard } from './components/AdminDashboard';
+import type { ControlSectionId } from './components/control/ControlCenterTypes';
 import { AuthModal } from './components/AuthModal';
+import { MobileBottomNav, type LearnerTabKey } from './components/MobileBottomNav';
 
 const DEFAULT_ACCESS: ResolvedAccess = {
   role: 'learner',
@@ -89,6 +102,11 @@ function PlatformShell() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [courseTrackFilter, setCourseTrackFilter] = useState<string>('all');
+  const [learnerTab, setLearnerTab] = useState<LearnerTabKey>('courses');
+  const [adminSectionRequest, setAdminSectionRequest] = useState<{
+    section: ControlSectionId;
+    nonce: number;
+  } | null>(null);
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -120,7 +138,15 @@ function PlatformShell() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [learnerNotes, setLearnerNotes] = useState<LearnerNote[]>([]);
+  const [learningStreak, setLearningStreak] = useState<LearningStreak | null>(null);
   const [ticketMessages, setTicketMessages] = useState<TicketMessage[]>([]);
+  const [pendingRefCode, setPendingRefCode] = useState<string>(() => readPendingRefCode());
+  const [pendingRefProfile, setPendingRefProfile] = useState<ReferralProfile | null>(null);
+  const [inviteBannerDismissed, setInviteBannerDismissed] = useState(false);
+  const [myReferralProfile, setMyReferralProfile] = useState<ReferralProfile | null>(null);
+  const [myReferralAttribution, setMyReferralAttribution] = useState<ReferralRecord | null>(null);
+  const [referredFriends, setReferredFriends] = useState<ReferralRecord[]>([]);
+  const [myReferralPayouts, setMyReferralPayouts] = useState<ReferralPayoutRequest[]>([]);
 
   const loadPublicCatalog = useCallback(async () => {
     try {
@@ -286,7 +312,12 @@ function PlatformShell() {
         tktSnap,
         rubricSnap,
         notesSnap,
-        tktMsgsSnap
+        streakSnap,
+        tktMsgsSnap,
+        myRefProfSnap,
+        myAttributionSnap,
+        referredFriendsSnap,
+        myPayoutsSnap
       ] = await Promise.all([
         getDocs(query(collection(db, 'enrollments'), where('userId', '==', currentUser.uid))),
         getDocs(query(collection(db, 'quizAttempts'), where('userId', '==', currentUser.uid))),
@@ -297,8 +328,19 @@ function PlatformShell() {
         getDocs(query(collection(db, 'supportTickets'), where('userId', '==', currentUser.uid))),
         getDocs(collection(db, 'rubrics')).catch(() => null),
         getDocs(query(collection(db, 'learnerNotes'), where('userId', '==', currentUser.uid))).catch(() => null),
+        getDoc(doc(db, 'learningStreaks', currentUser.uid)).catch(() => null),
         getDocs(
           query(collection(db, 'ticketMessages'), where('ticketOwnerUid', '==', currentUser.uid))
+        ).catch(() => null),
+        getDocs(
+          query(collection(db, 'referralProfiles'), where('ownerUid', '==', currentUser.uid), limit(5))
+        ).catch(() => null),
+        getDoc(doc(db, 'referrals', currentUser.uid)).catch(() => null),
+        getDocs(
+          query(collection(db, 'referrals'), where('referrerUid', '==', currentUser.uid), limit(100))
+        ).catch(() => null),
+        getDocs(
+          query(collection(db, 'referralPayouts'), where('userId', '==', currentUser.uid), limit(50))
         ).catch(() => null)
       ]);
 
@@ -312,7 +354,27 @@ function PlatformShell() {
       setSupportTickets(tktSnap.docs.map((d) => d.data() as SupportTicket));
       if (rubricSnap) setRubrics(rubricSnap.docs.map((d) => d.data() as RubricConfig));
       if (notesSnap) setLearnerNotes(notesSnap.docs.map((d) => d.data() as LearnerNote));
+      if (streakSnap && streakSnap.exists()) {
+        setLearningStreak(streakSnap.data() as LearningStreak);
+      } else {
+        setLearningStreak(null);
+      }
       if (tktMsgsSnap) setTicketMessages(tktMsgsSnap.docs.map((d) => d.data() as TicketMessage));
+      if (myRefProfSnap) {
+        const firstProf = myRefProfSnap.docs[0]?.data() as ReferralProfile | undefined;
+        setMyReferralProfile(firstProf ?? null);
+      }
+      if (myAttributionSnap && myAttributionSnap.exists()) {
+        setMyReferralAttribution(myAttributionSnap.data() as ReferralRecord);
+      } else {
+        setMyReferralAttribution(null);
+      }
+      if (referredFriendsSnap) {
+        setReferredFriends(referredFriendsSnap.docs.map((d) => d.data() as ReferralRecord));
+      }
+      if (myPayoutsSnap) {
+        setMyReferralPayouts(myPayoutsSnap.docs.map((d) => d.data() as ReferralPayoutRequest));
+      }
 
       // Load full structured lessons for staff or actively enrolled courses
       if (isEduStaff) {
@@ -385,7 +447,12 @@ function PlatformShell() {
         setSupportTickets([]);
         setRubrics([]);
         setLearnerNotes([]);
+        setLearningStreak(null);
         setTicketMessages([]);
+        setMyReferralProfile(null);
+        setMyReferralAttribution(null);
+        setReferredFriends([]);
+        setMyReferralPayouts([]);
         setAuthReady(true);
         return;
       }
@@ -552,6 +619,38 @@ function PlatformShell() {
               }
             }
 
+            // Auto-attribute one referral record per account on verified sign-in if pendingRefCode exists
+            const storedRef = readPendingRefCode();
+            if (storedRef) {
+              try {
+                const existingRefSnap = await getDoc(doc(db, 'referrals', nextUser.uid));
+                if (!existingRefSnap.exists()) {
+                  const profSnap = await getDoc(doc(db, 'referralProfiles', storedRef));
+                  if (profSnap.exists()) {
+                    const prof = profSnap.data() as ReferralProfile;
+                    if (prof.isActive && prof.ownerUid !== nextUser.uid) {
+                      await setDoc(doc(db, 'referrals', nextUser.uid), {
+                        id: nextUser.uid,
+                        referralCode: prof.code,
+                        referrerUid: prof.ownerUid,
+                        referrerName: prof.referrerName.slice(0, 120),
+                        referredUid: nextUser.uid,
+                        referredName: (fallbackName || 'Learner').slice(0, 120),
+                        discountRwf: 0,
+                        rewardRwf: Number(prof.rewardRwfPerReferral ?? 250),
+                        status: 'signed_up',
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp()
+                      });
+                    }
+                  }
+                }
+                clearPendingRefCode();
+              } catch {
+                // Non-blocking attribution safeguard
+              }
+            }
+
             const isEduStaff =
               resolved.isAdmin ||
               resolved.role === 'course_manager' ||
@@ -596,6 +695,11 @@ function PlatformShell() {
     const verifyParam = params.get('verify');
     const courseParam = params.get('course');
     const dayParam = params.get('day');
+    const refParam = params.get('ref');
+    if (refParam) {
+      const saved = savePendingRefCode(refParam);
+      if (saved) setPendingRefCode(saved);
+    }
     if (verifyParam) {
       setVerifyCertId(verifyParam);
       setRoute('verify');
@@ -608,6 +712,30 @@ function PlatformShell() {
     }
     loadPublicCatalog();
   }, [loadPublicCatalog]);
+
+  useEffect(() => {
+    if (!pendingRefCode) {
+      setPendingRefProfile(null);
+      return;
+    }
+    let cancelled = false;
+    getDoc(doc(db, 'referralProfiles', pendingRefCode))
+      .then((snap) => {
+        if (cancelled) return;
+        if (snap.exists()) {
+          const data = snap.data() as ReferralProfile;
+          setPendingRefProfile(data.isActive ? data : null);
+        } else {
+          setPendingRefProfile(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPendingRefProfile(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingRefCode]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
@@ -834,6 +962,18 @@ function PlatformShell() {
           currentRoute={route}
           lang={lang}
           mobileOpen={mobileNavOpen}
+          userName={profile?.displayName || user?.displayName || null}
+          userRoleLabel={
+            user
+              ? access.isSuperadmin
+                ? 'Founder · Superadmin'
+                : access.isStaff
+                  ? `Staff · ${access.role}`
+                  : lang === 'en'
+                    ? 'Learner Account'
+                    : 'Konti y’Umunyeshuri'
+              : null
+          }
           onCloseMobile={() => setMobileNavOpen(false)}
           onNavigate={handleNavigate}
           onOpenChallenge={() => handleSelectCourse('challenge-28')}
@@ -864,6 +1004,65 @@ function PlatformShell() {
                 : 'Platform iri mu ivugurura ryoroheje. Amasomo asanzwe akomeje gukora.'}
             </div>
           )}
+
+          {platformSettings?.enableReferrals !== false &&
+            !inviteBannerDismissed &&
+            ((pendingRefProfile && (!user || pendingRefProfile.ownerUid !== user.uid)) ||
+              (myReferralAttribution && myReferralAttribution.status === 'signed_up')) && (
+              <div className="bg-[#F2FBF8] border-b border-[#0D7A5F]/20 px-4 py-2.5">
+                <div className="max-w-[1220px] mx-auto flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <div className="text-[#0D0D0F]">
+                    <span className="font-semibold text-[#0D7A5F]">
+                      {lang === 'en' ? 'Invited Referral Discount · ' : 'Ubutumire bw’Inshuti · '}
+                    </span>
+                    <span>
+                      {myReferralAttribution
+                        ? lang === 'en'
+                          ? `Referred by ${myReferralAttribution.referrerName} — use code ${myReferralAttribution.referralCode} at checkout.`
+                          : `Watumiwe na ${myReferralAttribution.referrerName} — kode ${myReferralAttribution.referralCode} irakora mu kwishyura.`
+                        : pendingRefProfile
+                          ? lang === 'en'
+                            ? `${pendingRefProfile.referrerName} invited you! Get ${
+                                pendingRefProfile.discountType === 'fixed_rwf'
+                                  ? `${pendingRefProfile.discountValue.toLocaleString()} RWF`
+                                  : `${pendingRefProfile.discountValue}%`
+                              } off enrollment with code ${pendingRefProfile.code}.`
+                            : `${pendingRefProfile.referrerName} yagutumiye! Bona ${
+                                pendingRefProfile.discountType === 'fixed_rwf'
+                                  ? `${pendingRefProfile.discountValue.toLocaleString()} RWF`
+                                  : `${pendingRefProfile.discountValue}%`
+                              } y’igabanyirizwa ukoresheje kode ${pendingRefProfile.code}.`
+                          : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCourse('challenge-28')}
+                      className="px-3 py-1.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                    >
+                      {lang === 'en' ? 'Apply at Checkout' : 'Reba Isomo'}
+                    </button>
+                    {!user && (
+                      <button
+                        type="button"
+                        onClick={handleOpenSignIn}
+                        className="px-3 py-1.5 text-sm font-medium bg-white border border-black/15 rounded-lg"
+                      >
+                        {lang === 'en' ? 'Sign up' : 'Iyandikishe'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setInviteBannerDismissed(true)}
+                      className="px-2 py-1 text-sm text-[#5D5D66] hover:text-[#0D0D0F]"
+                    >
+                      {lang === 'en' ? 'Dismiss' : 'Funga'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
           {user && !user.emailVerified && route !== 'dashboard' && route !== 'admin' && (
             <div className="bg-[#ECFDF5] border-b border-[#0D7A5F]/20 px-4 py-2.5">
@@ -956,6 +1155,17 @@ function PlatformShell() {
                 }}
                 onNotesUpdated={() => user && loadLearnerData(user)}
                 onSubmitWaitlist={handleSubmitWaitlist}
+                myReferralProfile={myReferralProfile}
+                myReferralAttribution={myReferralAttribution}
+                pendingRefCode={pendingRefCode}
+                onOpenReferAndEarn={() => {
+                  if (!user) {
+                    handleOpenSignIn();
+                  } else {
+                    setLearnerTab('referrals');
+                    setRoute('dashboard');
+                  }
+                }}
               />
             ) : route === 'events' ? (
               <EventsView
@@ -980,6 +1190,7 @@ function PlatformShell() {
                 enablePublicVerify={platformSettings?.enablePublicVerify ?? true}
                 user={user}
                 certificates={certificates}
+                platformSettings={platformSettings}
                 onSignIn={handleOpenSignIn}
                 onNavigate={handleNavigate}
               />
@@ -1041,6 +1252,7 @@ function PlatformShell() {
               quizzes={quizzes}
               rubrics={rubrics}
               learnerNotes={learnerNotes}
+              learningStreak={learningStreak}
               ticketMessages={ticketMessages}
               platformSettings={platformSettings}
               enrollments={enrollments}
@@ -1051,6 +1263,12 @@ function PlatformShell() {
               notifications={notifications}
               announcements={announcements}
               supportTickets={supportTickets}
+              myReferralProfile={myReferralProfile}
+              myReferralAttribution={myReferralAttribution}
+              referredFriends={referredFriends}
+              referralPayouts={myReferralPayouts}
+              activeTab={learnerTab}
+              onTabChange={setLearnerTab}
               onChangeLang={setLang}
               onOpenLesson={(courseId, day) => {
                 setSelectedCourseId(courseId);
@@ -1082,6 +1300,7 @@ function PlatformShell() {
               lang={lang}
               user={user}
               access={access}
+              requestedSection={adminSectionRequest}
               onRefreshPublic={loadPublicCatalog}
             />
           ) : (
@@ -1127,10 +1346,63 @@ function PlatformShell() {
         </div>
       </div>
 
+      <MobileBottomNav
+        currentRoute={route}
+        lang={lang}
+        user={user}
+        profile={profile}
+        access={access}
+        enrollments={enrollments}
+        learnerTab={learnerTab}
+        hideFloatingTriggers={authModalOpen || mobileNavOpen}
+        onChangeLang={setLang}
+        onNavigate={handleNavigate}
+        onNavigateLearnerTab={(nextTab) => {
+          setLearnerTab(nextTab);
+          if (access.isStaff) {
+            setAllowStaffLearnerPreview(true);
+          }
+          setRoute('dashboard');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onNavigateAdminSection={(section) => {
+          setAdminSectionRequest((prev) => ({
+            section,
+            nonce: (prev?.nonce ?? 0) + 1
+          }));
+          setRoute('admin');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectCourse={(courseId) => handleSelectCourse(courseId)}
+        onOpenLesson={(courseId, day) => {
+          setSelectedCourseId(courseId);
+          setSelectedDay(day);
+          setRoute('course-detail');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectTrack={(cat) => {
+          setCourseTrackFilter(cat);
+          setSelectedCourseId(null);
+          setSelectedDay(null);
+          setRoute('courses');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSignIn={handleOpenSignIn}
+        onSignOut={handleSignOut}
+      />
+
       <AuthModal
         open={authModalOpen}
         lang={lang}
         allowSelfRegistration={platformSettings?.allowSelfRegistration ?? true}
+        initialReferralCode={pendingRefCode}
+        onReferralCodeApplied={(code) => {
+          const cleaned = sanitizeReferralCode(code);
+          if (cleaned) {
+            const saved = savePendingRefCode(cleaned);
+            if (saved) setPendingRefCode(saved);
+          }
+        }}
         onClose={() => setAuthModalOpen(false)}
         onAuthSuccess={(authedUser) => syncAuthenticatedUser(authedUser, true)}
       />

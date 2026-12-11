@@ -493,6 +493,7 @@ export interface Enrollment {
   paymentRef: string;
   amountRwf: number;
   couponCode?: string;
+  referralCode?: string;
   discountRwf?: number;
   cohortId?: string;
   cohortName?: string;
@@ -513,6 +514,7 @@ export interface PaymentRecord {
   phoneMasked: string;
   amountRwf: number;
   couponCode?: string;
+  referralCode?: string;
   discountRwf?: number;
   transactionRef: string;
   status: 'pending' | 'verified' | 'failed' | 'refunded';
@@ -627,7 +629,7 @@ export interface NotificationRecord {
   userId: string;
   title: string;
   message: string;
-  category: 'enrollment' | 'payment' | 'assessment' | 'certificate' | 'system';
+  category: 'enrollment' | 'payment' | 'assessment' | 'certificate' | 'referral' | 'system';
   isRead: boolean;
   createdAt?: unknown;
 }
@@ -662,6 +664,9 @@ export interface PlatformSettings {
   enableWaitlists?: boolean;
   enableSupportTickets?: boolean;
   enableCoupons?: boolean;
+  enableReferrals?: boolean;
+  referralDiscountPercent?: number;
+  referralRewardRwf?: number;
   certificateOrgName?: string;
   certificateSignatoryName?: string;
   certificateSignatoryTitle?: string;
@@ -781,3 +786,84 @@ export interface ServerPerformanceMetrics {
   };
 }
 
+export interface ReferralProfile {
+  code: string;
+  ownerUid: string;
+  referrerName: string;
+  tier: 'learner' | 'ambassador';
+  discountType: 'percent' | 'fixed_rwf';
+  discountValue: number;
+  rewardRwfPerReferral: number;
+  isActive: boolean;
+  totalSignups: number;
+  verifiedReferrals: number;
+  earnedRwf: number;
+  redeemedRwf: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface ReferralRecord {
+  id: string;
+  referralCode: string;
+  referrerUid: string;
+  referrerName: string;
+  referredUid: string;
+  referredName: string;
+  courseId?: string;
+  paymentId?: string;
+  discountRwf: number;
+  rewardRwf: number;
+  status: 'signed_up' | 'payment_pending' | 'verified' | 'rejected';
+  verifiedBy?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface ReferralPayoutRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  referralCode: string;
+  payoutType: 'momo_payout' | 'course_credit';
+  provider: 'mtn_momo' | 'airtel_money' | 'course_credit';
+  phoneMasked?: string;
+  targetCourseId?: string;
+  amountRwf: number;
+  status: 'requested' | 'approved' | 'rejected';
+  processedBy?: string;
+  adminNote?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface ReferralEarningsSummary {
+  totalSignups: number;
+  pendingCount: number;
+  verifiedCount: number;
+  rejectedCount: number;
+  pendingRwf: number;
+  earnedRwf: number;
+  approvedPayoutRwf: number;
+  requestedPayoutRwf: number;
+  availableRwf: number;
+}
+
+export interface ReferralMilestone {
+  key: 'starter' | 'builder' | 'ambassador';
+  labelEn: string;
+  labelRw: string;
+  nextTarget: number | null;
+  progressPct: number;
+  isAmbassador: boolean;
+}
+
+export interface LearningStreak {
+  userId: string;
+  currentStreak: number;
+  longestStreak: number;
+  lastPracticeDate: string;
+  totalPracticeDays: number;
+  recentActiveDates: string[];
+  updatedAt?: unknown;
+}
