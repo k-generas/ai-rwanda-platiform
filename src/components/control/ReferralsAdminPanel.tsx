@@ -501,53 +501,53 @@ export function ReferralsAdminPanel({
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
-          <p className="text-sm text-[#5D5D66] flex items-center gap-1.5">
+          <p className="text-[15px] font-medium text-[#5D5D66] flex items-center gap-1.5">
             <Users className="w-4 h-4 text-[#0D7A5F]" />
             <span>Active Referrers</span>
           </p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+          <p className="text-2xl sm:text-[28px] font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
             {kpis.activeProfiles}
           </p>
-          <p className="text-xs font-mono text-[#5D5D66] mt-0.5">
+          <p className="text-sm text-[#5D5D66] mt-0.5">
             {kpis.ambassadors} Ambassador tier
           </p>
         </div>
 
         <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
-          <p className="text-sm text-[#5D5D66] flex items-center gap-1.5">
+          <p className="text-[15px] font-medium text-[#5D5D66] flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#0D7A5F]" />
             <span>Verified Referrals</span>
           </p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#0D7A5F] mt-1">
+          <p className="text-2xl sm:text-[28px] font-display font-semibold tabular-nums text-[#0D7A5F] mt-1">
             {kpis.verifiedConversions}
           </p>
-          <p className="text-xs font-mono text-[#5D5D66] mt-0.5">
+          <p className="text-sm text-[#5D5D66] mt-0.5">
             {referrals.length} total attributions
           </p>
         </div>
 
         <div className="bg-[#FFFBEB] border border-[#D97706]/25 rounded-xl p-5">
-          <p className="text-sm text-[#92400E] flex items-center gap-1.5">
+          <p className="text-[15px] font-medium text-[#92400E] flex items-center gap-1.5">
             <Gift className="w-4 h-4" />
             <span>Pending Payouts</span>
           </p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#B45309] mt-1">
+          <p className="text-2xl sm:text-[28px] font-display font-semibold tabular-nums text-[#B45309] mt-1">
             {kpis.pendingPayoutCount}
           </p>
-          <p className="text-xs font-mono text-[#92400E] mt-0.5">
+          <p className="text-sm text-[#92400E] tabular-nums mt-0.5">
             {kpis.pendingPayoutRwf.toLocaleString()} RWF requested
           </p>
         </div>
 
         <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-xl p-5">
-          <p className="text-sm text-[#0D7A5F] flex items-center gap-1.5">
+          <p className="text-[15px] font-medium text-[#0D7A5F] flex items-center gap-1.5">
             <Award className="w-4 h-4" />
             <span>Rewards Earned / Paid</span>
           </p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+          <p className="text-2xl sm:text-[28px] font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
             {kpis.totalEarnedRwf.toLocaleString()} RWF
           </p>
-          <p className="text-xs font-mono text-[#0D7A5F] mt-0.5">
+          <p className="text-sm text-[#0D7A5F] tabular-nums mt-0.5">
             {kpis.totalRedeemedRwf.toLocaleString()} RWF redeemed
           </p>
         </div>
@@ -555,7 +555,7 @@ export function ReferralsAdminPanel({
 
       {notice && (
         <div
-          className={`rounded-xl px-4 py-3 text-sm border ${
+          className={`rounded-xl px-4 py-3 text-[15px] border ${
             notice.type === 'ok'
               ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F]'
               : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
@@ -588,7 +588,7 @@ export function ReferralsAdminPanel({
               key={item.id}
               type="button"
               onClick={() => setSubTab(item.id)}
-              className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-colors ${
+              className={`px-3.5 py-2 text-[15px] font-medium rounded-lg transition-colors ${
                 subTab === item.id
                   ? 'bg-white text-[#0D0D0F] shadow-xs'
                   : 'text-[#5D5D66] hover:text-[#0D0D0F]'
@@ -619,7 +619,7 @@ export function ReferralsAdminPanel({
               ])
             )
           }
-          className="px-3.5 py-2 text-sm font-medium border border-black/15 rounded-lg bg-white hover:border-black/35"
+          className="px-4 py-2 text-[15px] font-medium border border-black/15 rounded-lg bg-white hover:border-black/35"
         >
           Export Referrals CSV
         </button>
@@ -630,10 +630,10 @@ export function ReferralsAdminPanel({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
                 MoMo Payout &amp; Course Credit Approvals
               </h2>
-              <p className="text-sm text-[#5D5D66]">
+              <p className="text-[15px] text-[#5D5D66] mt-0.5">
                 Approving a MoMo payout marks it settled; approving a Course Credit request automatically activates enrollment for the learner.
               </p>
             </div>
@@ -643,7 +643,7 @@ export function ReferralsAdminPanel({
                   key={st}
                   type="button"
                   onClick={() => setPayoutFilter(st)}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-lg capitalize ${
+                  className={`px-3 py-1.5 text-[15px] font-medium rounded-lg capitalize ${
                     payoutFilter === st ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
                   }`}
                 >
@@ -654,7 +654,7 @@ export function ReferralsAdminPanel({
           </div>
 
           {filteredPayouts.length === 0 ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-6 text-sm text-[#5D5D66]">
+            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-6 text-[15px] text-[#5D5D66]">
               No redemption requests in this filter.
             </div>
           ) : (
@@ -662,16 +662,16 @@ export function ReferralsAdminPanel({
               {filteredPayouts.map((po) => (
                 <div
                   key={po.id}
-                  className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-sm"
+                  className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-[15px]"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-[#0D0D0F]">{po.userName}</span>
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#F4F5F7] text-[#0D0D0F]">
+                      <span className="font-mono text-sm px-2 py-0.5 rounded bg-[#F4F5F7] text-[#0D0D0F]">
                         {po.referralCode}
                       </span>
                       <span
-                        className={`font-mono uppercase font-semibold ${
+                        className={`text-sm uppercase font-semibold ${
                           po.status === 'approved'
                             ? 'text-[#0D7A5F]'
                             : po.status === 'rejected'
@@ -692,7 +692,7 @@ export function ReferralsAdminPanel({
                         : `${po.provider.replace('_', ' ').toUpperCase()} · ${po.phoneMasked || 'masked phone'}`}
                     </p>
                     {po.adminNote && (
-                      <p className="text-xs font-mono text-[#5D5D66]">
+                      <p className="text-sm text-[#5D5D66]">
                         Note: {po.adminNote} {po.processedBy ? `(${po.processedBy})` : ''}
                       </p>
                     )}
@@ -707,13 +707,13 @@ export function ReferralsAdminPanel({
                           setPayoutNotes((prev) => ({ ...prev, [po.id]: e.target.value }))
                         }
                         placeholder="MoMo TX ID or approval note..."
-                        className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
+                        className="px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
                       />
                       <button
                         type="button"
                         disabled={busyId === po.id}
                         onClick={() => handleProcessPayout(po, 'approved')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 font-medium text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>
@@ -726,7 +726,7 @@ export function ReferralsAdminPanel({
                         type="button"
                         disabled={busyId === po.id}
                         onClick={() => handleProcessPayout(po, 'rejected')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-[#DC2626] border border-[#DC2626]/30 rounded-lg disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#DC2626] border border-[#DC2626]/30 rounded-lg disabled:opacity-50"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Decline</span>
@@ -744,20 +744,20 @@ export function ReferralsAdminPanel({
       {subTab === 'ambassadors' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h2 className="text-[20px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[20px] sm:text-[22px] font-display font-bold text-[#0D0D0F]">
               Issue Ambassador / Partner Code
             </h2>
-            <p className="text-sm text-[#5D5D66]">
+            <p className="text-[15px] text-[#5D5D66]">
               Assign a custom code (e.g. KIGALI-AI or UR-TECH) with elevated ambassador discount and RWF reward rates.
             </p>
             <form onSubmit={handleCreateAmbassadorCode} className="space-y-3.5">
               <div>
-                <label className="block text-sm font-medium mb-1">Account Owner</label>
+                <label className="block text-[15px] font-medium mb-1">Account Owner</label>
                 <select
                   required
                   value={newAmbUserUid}
                   onChange={(e) => setNewAmbUserUid(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                  className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                 >
                   <option value="">-- Select registered user --</option>
                   {users.map((u) => (
@@ -769,39 +769,39 @@ export function ReferralsAdminPanel({
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Custom Referral Code</label>
+                <label className="block text-[15px] font-medium mb-1">Custom Referral Code</label>
                 <input
                   type="text"
                   required
                   value={newAmbCode}
                   onChange={(e) => setNewAmbCode(sanitizeReferralCode(e.target.value))}
                   placeholder="e.g. KIGALI-AI"
-                  className="w-full px-3 py-2 text-sm font-mono uppercase border border-black/15 rounded-lg"
+                  className="w-full px-3.5 py-2 text-[15px] font-mono uppercase border border-black/15 rounded-lg"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Tier</label>
+                  <label className="block text-[15px] font-medium mb-1">Tier</label>
                   <select
                     value={newAmbTier}
                     onChange={(e) =>
                       setNewAmbTier(e.target.value as 'learner' | 'ambassador')
                     }
-                    className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                    className="w-full px-3 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                   >
                     <option value="ambassador">Ambassador</option>
                     <option value="learner">Learner</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Discount Type</label>
+                  <label className="block text-[15px] font-medium mb-1">Discount Type</label>
                   <select
                     value={newAmbDiscountType}
                     onChange={(e) =>
                       setNewAmbDiscountType(e.target.value as 'percent' | 'fixed_rwf')
                     }
-                    className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                    className="w-full px-3 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                   >
                     <option value="percent">Percent (%)</option>
                     <option value="fixed_rwf">Fixed (RWF)</option>
@@ -811,7 +811,7 @@ export function ReferralsAdminPanel({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label className="block text-[15px] font-medium mb-1">
                     Friend Discount ({newAmbDiscountType === 'percent' ? '%' : 'RWF'})
                   </label>
                   <input
@@ -820,11 +820,11 @@ export function ReferralsAdminPanel({
                     required
                     value={newAmbDiscountValue}
                     onChange={(e) => setNewAmbDiscountValue(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                    className="w-full px-3 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Reward / Signup (RWF)</label>
+                  <label className="block text-[15px] font-medium mb-1">Reward / Signup (RWF)</label>
                   <input
                     type="number"
                     min={0}
@@ -832,7 +832,7 @@ export function ReferralsAdminPanel({
                     required
                     value={newAmbRewardRwf}
                     onChange={(e) => setNewAmbRewardRwf(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                    className="w-full px-3 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
                   />
                 </div>
               </div>
@@ -840,7 +840,7 @@ export function ReferralsAdminPanel({
               <button
                 type="submit"
                 disabled={creatingAmb}
-                className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                className="w-full px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
               >
                 {creatingAmb ? 'Issuing...' : 'Issue Referral Code'}
               </button>
@@ -852,67 +852,67 @@ export function ReferralsAdminPanel({
                 className="pt-5 mt-5 border-t border-black/[0.08] space-y-3 bg-[#F9F9FB] rounded-xl p-4"
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-mono font-bold text-[#0D7A5F]">
-                    EDITING {editingProfile.code}
+                  <p className="text-[15px] font-semibold text-[#0D7A5F]">
+                    Editing <span className="font-mono">{editingProfile.code}</span>
                   </p>
                   <button
                     type="button"
                     onClick={() => setEditingProfile(null)}
-                    className="text-xs text-[#5D5D66] hover:underline"
+                    className="text-sm text-[#5D5D66] hover:underline"
                   >
                     Cancel
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-xs font-medium mb-1">Tier</label>
+                    <label className="block text-sm font-medium mb-1">Tier</label>
                     <select
                       value={editTier}
                       onChange={(e) =>
                         setEditTier(e.target.value as 'learner' | 'ambassador')
                       }
-                      className="w-full px-2.5 py-1.5 text-sm border border-black/15 rounded-lg bg-white"
+                      className="w-full px-3 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                     >
                       <option value="learner">Learner</option>
                       <option value="ambassador">Ambassador</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Type</label>
+                    <label className="block text-sm font-medium mb-1">Type</label>
                     <select
                       value={editDiscountType}
                       onChange={(e) =>
                         setEditDiscountType(e.target.value as 'percent' | 'fixed_rwf')
                       }
-                      className="w-full px-2.5 py-1.5 text-sm border border-black/15 rounded-lg bg-white"
+                      className="w-full px-3 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                     >
                       <option value="percent">Percent</option>
                       <option value="fixed_rwf">Fixed RWF</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Discount</label>
+                    <label className="block text-sm font-medium mb-1">Discount</label>
                     <input
                       type="number"
                       min={0}
                       value={editDiscountValue}
                       onChange={(e) => setEditDiscountValue(Number(e.target.value))}
-                      className="w-full px-2.5 py-1.5 text-sm font-mono border border-black/15 rounded-lg bg-white"
+                      className="w-full px-3 py-2 text-[15px] font-mono border border-black/15 rounded-lg bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Reward RWF</label>
+                    <label className="block text-sm font-medium mb-1">Reward RWF</label>
                     <input
                       type="number"
                       min={0}
                       step={50}
                       value={editRewardRwf}
                       onChange={(e) => setEditRewardRwf(Number(e.target.value))}
-                      className="w-full px-2.5 py-1.5 text-sm font-mono border border-black/15 rounded-lg bg-white"
+                      className="w-full px-3 py-2 text-[15px] font-mono border border-black/15 rounded-lg bg-white"
                     />
                   </div>
                 </div>
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-[15px]">
                   <input
                     type="checkbox"
                     checked={editIsActive}
@@ -923,7 +923,7 @@ export function ReferralsAdminPanel({
                 <button
                   type="submit"
                   disabled={editSaving}
-                  className="w-full px-3.5 py-2 text-sm font-semibold text-white bg-[#0D0D0F] rounded-lg"
+                  className="w-full px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D0D0F] rounded-lg"
                 >
                   {editSaving ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -933,7 +933,7 @@ export function ReferralsAdminPanel({
 
           <div className="lg:col-span-8 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h2 className="text-[20px] font-display font-bold text-[#0D0D0F]">
+              <h2 className="text-[20px] sm:text-[22px] font-display font-bold text-[#0D0D0F]">
                 Referrer Leaderboard
               </h2>
               <input
@@ -941,22 +941,22 @@ export function ReferralsAdminPanel({
                 value={profileSearch}
                 onChange={(e) => setProfileSearch(e.target.value)}
                 placeholder="Search code or name..."
-                className="w-full sm:w-64 px-3 py-1.5 text-sm border border-black/15 rounded-lg"
+                className="w-full sm:w-64 px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
               />
             </div>
 
             {sortedProfiles.length === 0 ? (
-              <p className="text-sm text-[#5D5D66] py-6">No referral profiles created yet.</p>
+              <p className="text-[15px] text-[#5D5D66] py-6">No referral profiles created yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm border-collapse">
+                <table className="w-full text-left text-[15px] border-collapse">
                   <thead>
-                    <tr className="border-b border-black/[0.08] text-[#5D5D66]">
-                      <th className="py-2 pr-3 font-medium">Code &amp; Owner</th>
-                      <th className="py-2 pr-3 font-medium">Offer</th>
-                      <th className="py-2 pr-3 font-medium">Signups / Paid</th>
-                      <th className="py-2 pr-3 font-medium">Earned / Redeemed</th>
-                      <th className="py-2 text-right font-medium">Actions</th>
+                    <tr className="border-b border-black/[0.08] text-sm text-[#5D5D66]">
+                      <th className="py-2.5 pr-3 font-medium">Code &amp; Owner</th>
+                      <th className="py-2.5 pr-3 font-medium">Offer</th>
+                      <th className="py-2.5 pr-3 font-medium">Signups / Paid</th>
+                      <th className="py-2.5 pr-3 font-medium">Earned / Redeemed</th>
+                      <th className="py-2.5 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/[0.06]">
@@ -966,7 +966,7 @@ export function ReferralsAdminPanel({
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold text-[#0D0D0F]">{prof.code}</span>
                             <span
-                              className={`text-xs font-mono uppercase px-1.5 py-0.5 rounded ${
+                              className={`text-sm font-medium capitalize px-2 py-0.5 rounded ${
                                 prof.tier === 'ambassador'
                                   ? 'bg-[#ECFDF5] text-[#0D7A5F]'
                                   : 'bg-[#F4F5F7] text-[#5D5D66]'
@@ -975,14 +975,14 @@ export function ReferralsAdminPanel({
                               {prof.tier}
                             </span>
                             {!prof.isActive && (
-                              <span className="text-xs font-mono uppercase text-[#DC2626]">
-                                PAUSED
+                              <span className="text-sm font-semibold uppercase text-[#DC2626]">
+                                Paused
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-[#5D5D66]">{prof.referrerName}</p>
+                          <p className="text-sm text-[#5D5D66]">{prof.referrerName}</p>
                         </td>
-                        <td className="py-3 pr-3 font-mono text-xs text-[#0D0D0F]">
+                        <td className="py-3 pr-3 font-mono text-sm text-[#0D0D0F]">
                           <div>{formatReferralDiscountLabel(prof)} off</div>
                           <div className="text-[#0D7A5F]">+{prof.rewardRwfPerReferral} RWF</div>
                         </td>
@@ -990,7 +990,7 @@ export function ReferralsAdminPanel({
                           {prof.totalSignups} /{' '}
                           <strong className="text-[#0D7A5F]">{prof.verifiedReferrals}</strong>
                         </td>
-                        <td className="py-3 pr-3 font-mono tabular-nums text-xs">
+                        <td className="py-3 pr-3 font-mono tabular-nums text-sm">
                           <div>{prof.earnedRwf.toLocaleString()} RWF</div>
                           <div className="text-[#5D5D66]">
                             -{prof.redeemedRwf.toLocaleString()} RWF paid
@@ -1000,7 +1000,7 @@ export function ReferralsAdminPanel({
                           <button
                             type="button"
                             onClick={() => handleOpenEditProfile(prof)}
-                            className="px-2.5 py-1 text-xs font-medium border border-black/15 rounded-lg hover:border-black/35"
+                            className="px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg hover:border-black/35"
                           >
                             Edit
                           </button>
@@ -1009,9 +1009,9 @@ export function ReferralsAdminPanel({
                             disabled={busyId === prof.code}
                             onClick={() => handleSyncProfileStats(prof)}
                             title="Recompute totals from referral & payout records"
-                            className="p-1.5 text-[#5D5D66] border border-black/15 rounded-lg hover:text-[#0D0D0F]"
+                            className="p-2 text-[#5D5D66] border border-black/15 rounded-lg hover:text-[#0D0D0F]"
                           >
-                            <RefreshCw className="w-3.5 h-3.5" />
+                            <RefreshCw className="w-4 h-4" />
                           </button>
                         </td>
                       </tr>
@@ -1029,10 +1029,10 @@ export function ReferralsAdminPanel({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
                 Referral Attribution &amp; Conversion Ledger
               </h2>
-              <p className="text-sm text-[#5D5D66]">
+              <p className="text-[15px] text-[#5D5D66] mt-0.5">
                 Every account is locked to at most one referrer. Self-referrals are blocked in security rules and checkout.
               </p>
             </div>
@@ -1043,7 +1043,7 @@ export function ReferralsAdminPanel({
                     key={st}
                     type="button"
                     onClick={() => setAttrFilter(st)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg capitalize ${
+                    className={`px-3 py-1.5 text-[15px] font-medium rounded-lg capitalize ${
                       attrFilter === st ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
                     }`}
                   >
@@ -1055,24 +1055,24 @@ export function ReferralsAdminPanel({
           </div>
 
           {filteredReferrals.length === 0 ? (
-            <p className="text-sm text-[#5D5D66] py-6">No referral attributions match this filter.</p>
+            <p className="text-[15px] text-[#5D5D66] py-6">No referral attributions match this filter.</p>
           ) : (
             <div className="divide-y divide-black/[0.06]">
               {filteredReferrals.map((rec) => (
                 <div
                   key={rec.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
+                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[15px]"
                 >
-                  <div className="space-y-0.5">
+                  <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-[#0D0D0F]">{rec.referredName}</span>
                       <span className="text-[#5D5D66]">invited by</span>
                       <span className="font-medium text-[#0D0D0F]">{rec.referrerName}</span>
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#F4F5F7]">
+                      <span className="font-mono text-sm px-2 py-0.5 rounded bg-[#F4F5F7]">
                         {rec.referralCode}
                       </span>
                     </div>
-                    <p className="text-xs font-mono text-[#5D5D66]">
+                    <p className="text-sm text-[#5D5D66]">
                       Discount: {rec.discountRwf.toLocaleString()} RWF · Reward:{' '}
                       {rec.rewardRwf.toLocaleString()} RWF
                       {rec.courseId ? ` · Course: ${rec.courseId}` : ''}
@@ -1082,7 +1082,7 @@ export function ReferralsAdminPanel({
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span
-                      className={`text-xs font-mono uppercase font-semibold mr-2 ${
+                      className={`text-sm uppercase font-semibold mr-2 ${
                         rec.status === 'verified'
                           ? 'text-[#0D7A5F]'
                           : rec.status === 'payment_pending'
@@ -1100,7 +1100,7 @@ export function ReferralsAdminPanel({
                         type="button"
                         disabled={busyId === rec.id}
                         onClick={() => handleReviewAttribution(rec, 'verified')}
-                        className="px-3 py-1 text-xs font-semibold text-white bg-[#0D7A5F] rounded-lg"
+                        className="px-3.5 py-1.5 text-sm font-semibold text-white bg-[#0D7A5F] rounded-lg"
                       >
                         Verify Reward
                       </button>
@@ -1110,7 +1110,7 @@ export function ReferralsAdminPanel({
                         type="button"
                         disabled={busyId === rec.id}
                         onClick={() => handleReviewAttribution(rec, 'rejected')}
-                        className="px-3 py-1 text-xs font-medium text-[#DC2626] border border-[#DC2626]/30 rounded-lg"
+                        className="px-3.5 py-1.5 text-sm font-medium text-[#DC2626] border border-[#DC2626]/30 rounded-lg"
                       >
                         Reject
                       </button>

@@ -85,7 +85,7 @@ import {
 } from '../lib/referrals';
 import { collectFallbackPracticeDates } from '../lib/streak';
 import { syncLearnerDailyPractice } from '../lib/streakSync';
-import { CertificateQrCode } from './BrandVisuals';
+import { BrandLogoMark, CertificateQrCode } from './BrandVisuals';
 import { LearnerStreakTracker } from './LearnerStreakTracker';
 
 interface LearnerDashboardProps {
@@ -285,6 +285,9 @@ export function LearnerDashboard({
 
   // Account settings state
   const [displayName, setDisplayName] = useState(profile?.displayName || user.displayName || '');
+  const [phoneNumber, setPhoneNumber] = useState(profile?.phoneNumber || '');
+  const [notifyEmail, setNotifyEmail] = useState<boolean>(profile?.notifyEmail !== false);
+  const [notifySms, setNotifySms] = useState<boolean>(profile?.notifySms !== false);
   const [marketingOptIn, setMarketingOptIn] = useState<boolean>(Boolean(profile?.marketingOptIn));
   const [privacyAccepted, setPrivacyAccepted] = useState<boolean>(
     Boolean(profile?.privacyConsentAcceptedAt)
@@ -299,7 +302,9 @@ export function LearnerDashboard({
   const [payoutType, setPayoutType] = useState<'momo_payout' | 'course_credit'>('momo_payout');
   const [payoutProvider, setPayoutProvider] = useState<'mtn_momo' | 'airtel_money'>('mtn_momo');
   const [payoutPhone, setPayoutPhone] = useState('');
-  const [payoutCourseId, setPayoutCourseId] = useState<string>('prompt-eng-101');
+  const [payoutCourseId, setPayoutCourseId] = useState<string>(
+    () => catalog.find((c) => !c.isFree && c.priceRwf > 0)?.id || 'adv-prompting'
+  );
   const [payoutAmount, setPayoutAmount] = useState<string>('250');
   const [payoutSaving, setPayoutSaving] = useState(false);
 
@@ -477,6 +482,9 @@ export function LearnerDashboard({
 
   useEffect(() => {
     setDisplayName(profile?.displayName || user.displayName || '');
+    setPhoneNumber(profile?.phoneNumber || '');
+    setNotifyEmail(profile?.notifyEmail !== false);
+    setNotifySms(profile?.notifySms !== false);
     setMarketingOptIn(Boolean(profile?.marketingOptIn));
     setPrivacyAccepted(Boolean(profile?.privacyConsentAcceptedAt));
   }, [profile, user.displayName]);
@@ -939,6 +947,9 @@ export function LearnerDashboard({
     try {
       const payload: Record<string, unknown> = {
         displayName: displayName.trim() || user.displayName || 'Learner',
+        phoneNumber: phoneNumber.trim().slice(0, 32),
+        notifyEmail,
+        notifySms,
         preferredLanguage: lang,
         marketingOptIn,
         updatedAt: serverTimestamp()
@@ -1078,6 +1089,96 @@ export function LearnerDashboard({
               </button>
             </div>
           )}
+
+          {(() => {
+            const activeCohortIds = new Set(
+              activeEnrollments.map((e) => e.cohortId).filter((id): id is string => Boolean(id))
+            );
+            const enrolledCourseIds = new Set(activeEnrollments.map((e) => e.courseId));
+            const upcomingCohorts = cohorts.filter(
+              (ch) =>
+                (activeCohortIds.has(ch.id) || enrolledCourseIds.has(ch.courseId)) &&
+                (ch.status === 'active' || ch.status === 'enrolling' || ch.status === 'planned')
+            );
+            const activeRegs = eventRegistrations.filter((r) => r.status === 'registered');
+            const missingPhoneForSms = !profile?.phoneNumber?.trim();
+
+            if (upcomingCohorts.length === 0 && activeRegs.length === 0 && !missingPhoneForSms) {
+              return null;
+            }
+
+            return (
+              <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-2xl p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                    <h2 className="text-base font-display font-bold text-[#0D0D0F]">
+                      {lang === 'en'
+                        ? 'Upcoming Course, Cohort & Event Schedule'
+                        : 'Gahunda y’Amasomo, Ibyiciro n’Amahugurwa'}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTab('settings')}
+                    className="text-sm font-semibold text-[#0D7A5F] hover:underline"
+                  >
+                    {missingPhoneForSms
+                      ? lang === 'en'
+                        ? 'Add phone for SMS reminders ->'
+                        : 'Ongeramo telefoni kuri SMS ->'
+                      : lang === 'en'
+                        ? 'Email & SMS Alerts Active'
+                        : 'Imeli na SMS birakora'}
+                  </button>
+                </div>
+
+                {(upcomingCohorts.length > 0 || activeRegs.length > 0) && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    {upcomingCohorts.map((ch) => {
+                      const courseTitle =
+                        catalog.find((c) => c.id === ch.courseId)?.title[lang] || ch.courseId;
+                      return (
+                        <div
+                          key={ch.id}
+                          className="bg-white border border-black/[0.08] rounded-xl px-4 py-3"
+                        >
+                          <p className="font-semibold text-[#0D0D0F]">{ch.name}</p>
+                          <p className="text-[#5D5D66] mt-0.5">
+                            {courseTitle} · {ch.startDate} → {ch.endDate}
+                          </p>
+                          {ch.instructorName && (
+                            <p className="text-[#0D7A5F] mt-0.5">
+                              {lang === 'en' ? 'Facilitator: ' : 'Umwalimu: '}
+                              {ch.instructorName}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {activeRegs.map((reg) => (
+                      <div
+                        key={reg.id}
+                        className="bg-white border border-black/[0.08] rounded-xl px-4 py-3"
+                      >
+                        <p className="font-semibold text-[#0D0D0F]">{reg.eventTitle}</p>
+                        <p className="text-[#5D5D66] mt-0.5">
+                          {lang === 'en' ? 'Registered RSVP' : 'Wariyandikishije'} ·{' '}
+                          {reg.attendanceMode === 'kigali_in_person'
+                            ? lang === 'en'
+                              ? 'Kigali In-Person'
+                              : 'I Kigali'
+                            : lang === 'en'
+                              ? 'Online Live'
+                              : 'Online Live'}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {activeEnrollments.length > 0 ? (
             <div className="space-y-4">
@@ -2922,6 +3023,26 @@ export function LearnerDashboard({
 
                 <div>
                   <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    {lang === 'en'
+                      ? 'Mobile Number (for SMS Course & Cohort Reminders)'
+                      : 'Nimero ya Telefoni (y’Ubutumwa bwa SMS)'}
+                  </label>
+                  <input
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="+250 788 123 456"
+                    className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                  />
+                  <p className="text-sm text-[#5D5D66] mt-1">
+                    {lang === 'en'
+                      ? 'Used to alert you by SMS when your course, cohort, or workshop session starts.'
+                      : 'Ikoreshwa mu kukumenyesha kuri SMS igihe isomo cyangwa amahugurwa bitangiye.'}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
                     {lang === 'en' ? 'Preferred Course Language' : 'Ururimi uhisemo'}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -2951,6 +3072,40 @@ export function LearnerDashboard({
                 </div>
 
                 <div className="pt-2 border-t border-black/[0.08] space-y-2.5">
+                  <p className="text-sm font-semibold text-[#0D0D0F]">
+                    {lang === 'en'
+                      ? 'Course, Cohort & Platform Activity Alerts'
+                      : 'Uko Wakira Amakuru y’Amasomo n’Ibyiciro'}
+                  </p>
+
+                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                    <input
+                      type="checkbox"
+                      checked={notifyEmail}
+                      onChange={(e) => setNotifyEmail(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      {lang === 'en'
+                        ? `Email reminders & activity alerts (${user.email})`
+                        : `Amakuru kuri Imeli (${user.email})`}
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                    <input
+                      type="checkbox"
+                      checked={notifySms}
+                      onChange={(e) => setNotifySms(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      {lang === 'en'
+                        ? 'SMS alerts for cohort start times, live sessions, payments & project reviews'
+                        : 'Amakuru kuri SMS ku masaha y’amasomo, ibyiciro, n’ubwishyu'}
+                    </span>
+                  </label>
+
                   <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
                     <input
                       type="checkbox"
@@ -3235,13 +3390,16 @@ export function LearnerDashboard({
 
             <div className="border-2 border-[#0D0D0F] rounded-xl p-8 space-y-6 bg-[#FAFAFC]">
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-mono tracking-widest uppercase text-[#0D7A5F]">
-                    {platformSettings?.certificateOrgName || 'AI Education Rwanda'}
-                  </p>
-                  <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F] mt-1">
-                    Certificate of Practical Completion
-                  </h2>
+                <div className="flex items-start gap-3">
+                  <BrandLogoMark className="w-10 h-10 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-mono tracking-widest uppercase text-[#0D7A5F]">
+                      {platformSettings?.certificateOrgName || 'AI Education Rwanda'}
+                    </p>
+                    <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F] mt-1">
+                      Certificate of Practical Completion
+                    </h2>
+                  </div>
                 </div>
                 <CertificateQrCode value={`${window.location.origin}/?verify=${printCert.id}`} />
               </div>

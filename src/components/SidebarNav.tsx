@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Language, PageRoute } from '../types';
 import { UI_COPY } from '../data/curriculum';
+import { BrandLogoMark } from './BrandVisuals';
 
 interface SidebarNavProps {
   currentRoute: PageRoute;
@@ -199,9 +200,12 @@ export function SidebarNav({
             className="relative z-10 w-[300px] sm:w-[340px] max-w-[88vw] h-full bg-white border-l border-black/10 px-4 py-5 flex flex-col overflow-y-auto shadow-2xl"
           >
             <div className="flex items-center justify-between pb-4 mb-3 border-b border-black/[0.08]">
-              <span className="text-[17px] font-display font-bold text-[#0D0D0F]">
-                AI Education Rwanda
-              </span>
+              <div className="inline-flex items-center gap-2.5 min-w-0">
+                <BrandLogoMark className="w-7 h-7 shrink-0" />
+                <span className="text-[17px] font-display font-bold text-[#0D0D0F] truncate">
+                  AI Education Rwanda
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={onCloseMobile}

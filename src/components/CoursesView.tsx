@@ -1240,7 +1240,7 @@ export function CoursesView({
                 )}
               </div>
 
-              {user && user.emailVerified && (
+              {user && (
                 <button
                   type="button"
                   disabled={savingNote}
@@ -1510,8 +1510,8 @@ export function CoursesView({
               </>
             )}
 
-            {/* Personal Study Notes (Authenticated Verified Learners) */}
-            {user && user.emailVerified && (
+            {/* Personal Study Notes (Authenticated Learners) */}
+            {user && (
               <section className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
@@ -1929,7 +1929,7 @@ export function CoursesView({
                           {freeEnrollError}
                         </p>
                       )}
-                      {isFreeCourse && user && user.emailVerified && !activeEnrollment && (
+                      {isFreeCourse && user && !activeEnrollment && (
                         <button
                           type="button"
                           disabled={freeEnrolling}

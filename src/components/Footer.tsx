@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Language, PageRoute } from '../types';
+import { BrandLogoMark } from './BrandVisuals';
 
 interface FooterProps {
   lang: Language;
@@ -15,9 +16,12 @@ export function Footer({ lang, onChangeLang, onNavigate }: FooterProps) {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-black/[0.06]">
           <div className="md:col-span-5">
-            <p className="text-base font-display font-semibold text-[#0D0D0F] mb-2">
-              AI Education Rwanda
-            </p>
+            <div className="inline-flex items-center gap-2.5 mb-2.5">
+              <BrandLogoMark className="w-7 h-7 shrink-0" />
+              <p className="text-base font-display font-semibold text-[#0D0D0F]">
+                AI Education Rwanda
+              </p>
+            </div>
             <p className="text-[15px] text-[#5D5D66] leading-relaxed max-w-sm mb-4">
               {lang === 'en'
                 ? 'Learn AI. Apply AI. Build with AI. Practical bilingual AI education for students, professionals, and businesses.'

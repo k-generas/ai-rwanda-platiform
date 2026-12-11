@@ -674,7 +674,7 @@ export function AdminDashboard({
 
             return (
               <div key={group} className="space-y-1">
-                <p className="px-3 text-xs font-semibold uppercase tracking-wider text-[#5D5D66]">
+                <p className="px-3 text-sm font-semibold uppercase tracking-wider text-[#5D5D66]">
                   {group}
                 </p>
                 {items.map((item) => {
@@ -706,14 +706,14 @@ export function AdminDashboard({
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 lg:h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:overflow-hidden">
       {/* Top Contextual Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-black/[0.08] mb-8">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-black/[0.08] mb-6">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-black/15"
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-black/15"
             aria-label="Toggle Control Center menu"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -730,13 +730,13 @@ export function AdminDashboard({
             </button>
           )}
           <div>
-            <p className="text-sm font-mono text-[#0D7A5F]">
+            <p className="text-sm font-semibold tracking-wide text-[#0D7A5F]">
               {access.isSuperadmin
-                ? 'FOUNDER CONTROL CENTER · SUPERADMIN'
-                : `EDUCATION CONSOLE · ${ROLE_DISPLAY[access.role][lang].toUpperCase()}`}
+                ? 'Founder Control Center · Superadmin'
+                : `Education Console · ${ROLE_DISPLAY[access.role][lang]}`}
               {activeNav ? ` / ${activeNav.group} / ${activeNav.label}` : ''}
             </p>
-            <h1 className="text-[32px] sm:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F]">
+            <h1 className="text-[32px] sm:text-[40px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F]">
               {activeNav?.label ?? 'Control Center'}
             </h1>
           </div>
@@ -758,10 +758,10 @@ export function AdminDashboard({
 
               {createMenuOpen && (
                 <div className="absolute right-0 mt-2 w-80 bg-white border border-black/15 rounded-xl shadow-lg p-2 z-40">
-                  <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#5D5D66] border-b border-black/[0.06] mb-1">
+                  <p className="px-3 py-2 text-sm font-semibold uppercase tracking-wider text-[#5D5D66] border-b border-black/[0.06] mb-1">
                     Founder Quick-Create Studio
                   </p>
-                  <div className="max-h-80 overflow-y-auto divide-y divide-black/[0.04]">
+                  <div className="max-h-80 overflow-y-auto divide-y divide-black/[0.04] admin-scroll">
                     {quickCreateActions.map((act) => (
                       <button
                         key={act.id}
@@ -795,12 +795,12 @@ export function AdminDashboard({
         </div>
       </div>
 
-      {/* Workspace Split Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Workspace Split Layout with Independent Desktop Scrollbars */}
+      <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:items-stretch">
         {!desktopSidebarHidden && (
-          <aside className="hidden lg:block lg:col-span-3 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 sticky top-20">
-            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-black/[0.06]">
-              <span className="px-1 text-xs font-semibold uppercase tracking-wider text-[#5D5D66]">
+          <aside className="hidden lg:flex lg:flex-col lg:col-span-3 lg:h-full lg:min-h-0 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4">
+            <div className="shrink-0 flex items-center justify-between gap-2 pb-3 mb-3 border-b border-black/[0.06]">
+              <span className="px-1 text-sm font-semibold uppercase tracking-wider text-[#5D5D66]">
                 Control Menu
               </span>
               <button
@@ -813,7 +813,9 @@ export function AdminDashboard({
                 <PanelLeftClose className="w-4 h-4" />
               </button>
             </div>
-            {renderSidebarContent()}
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1 admin-scroll">
+              {renderSidebarContent()}
+            </div>
           </aside>
         )}
 
@@ -823,9 +825,13 @@ export function AdminDashboard({
           </div>
         )}
 
-        <section className={desktopSidebarHidden ? 'lg:col-span-12 min-w-0' : 'lg:col-span-9 min-w-0'}>
+        <section
+          className={`${
+            desktopSidebarHidden ? 'lg:col-span-12' : 'lg:col-span-9'
+          } min-w-0 lg:h-full lg:overflow-y-auto lg:pr-2 lg:pb-6 admin-scroll`}
+        >
           {loading ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-10 text-[15px] text-[#5D5D66]">
+            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-10 text-base text-[#5D5D66]">
               Loading live Firestore workspace records...
             </div>
           ) : activeSection === 'overview' || activeSection === 'alerts' ? (

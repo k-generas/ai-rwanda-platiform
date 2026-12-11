@@ -29,6 +29,7 @@ import type {
 } from '../types';
 import { COURSES, PRACTICAL_PROJECTS, UI_COPY, WORKSHOP_EVENTS } from '../data/curriculum';
 import { LESSONS_28 } from '../data/lessons28';
+import { BrandLogoMark } from './BrandVisuals';
 
 interface HeaderProps {
   currentRoute: PageRoute;
@@ -259,16 +260,7 @@ export function Header({
               onClick={() => onNavigate('home')}
               className="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 text-[15px] min-[400px]:text-[17px] sm:text-[21px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F] hover:opacity-80 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D7A5F]"
             >
-              <svg
-                viewBox="0 0 28 28"
-                className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 text-[#0D0D0F]"
-                aria-hidden="true"
-              >
-                <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" strokeWidth="2.1" />
-                <circle cx="14" cy="14" r="5" fill="none" stroke="#0D7A5F" strokeWidth="2.1" />
-                <line x1="14" y1="2" x2="14" y2="9" stroke="#D97706" strokeWidth="2" />
-                <line x1="14" y1="19" x2="14" y2="26" stroke="currentColor" strokeWidth="2" />
-              </svg>
+              <BrandLogoMark className="w-6 h-6 sm:w-8 sm:h-8 shrink-0" />
               <span className="truncate">AI Education Rwanda</span>
             </button>
 

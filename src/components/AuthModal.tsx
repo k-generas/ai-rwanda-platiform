@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -12,6 +11,7 @@ import { X } from 'lucide-react';
 import { auth, googleProvider, isBootstrappedSuperadminEmail } from '../firebase';
 import type { Language } from '../types';
 import { sanitizeReferralCode } from '../lib/referrals';
+import { BrandLogoMark } from './BrandVisuals';
 
 interface AuthModalProps {
   open: boolean;
@@ -32,7 +32,7 @@ export function AuthModal({
   onClose,
   onAuthSuccess
 }: AuthModalProps) {
-  const [mode, setMode] = useState<'signin' | 'signup' | 'reset' | 'verify'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -101,59 +101,6 @@ export function AuthModal({
     }
   };
 
-  const handleCheckVerified = async () => {
-    setBusy(true);
-    setErrorMsg(null);
-    try {
-      const current = auth.currentUser;
-      if (!current) {
-        setMode('signin');
-        setBusy(false);
-        return;
-      }
-      await current.reload();
-      if (current.emailVerified) {
-        await current.getIdToken(true);
-        await onAuthSuccess(current);
-        onClose();
-      } else {
-        setErrorMsg(
-          lang === 'en'
-            ? 'Email verification not detected yet. Click the link sent to your inbox (or use Continue with Google for Gmail accounts), then click this button again.'
-            : 'Imeli ntitari yemezwa. Kanda link yoherejwe kuri imeli yawe cyangwa ukoreshe Google.'
-        );
-      }
-    } catch (err) {
-      setErrorMsg(formatAuthError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleResendVerification = async () => {
-    setBusy(true);
-    setErrorMsg(null);
-    setInfoMsg(null);
-    try {
-      const current = auth.currentUser;
-      if (!current) {
-        setMode('signin');
-        setBusy(false);
-        return;
-      }
-      await sendEmailVerification(current);
-      setInfoMsg(
-        lang === 'en'
-          ? `Verification email re-sent to ${current.email}. Check your inbox and spam folder.`
-          : `Link yo kwemeza yongeye koherezwa kuri ${current.email}.`
-      );
-    } catch (err) {
-      setErrorMsg(formatAuthError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -187,35 +134,12 @@ export function AuthModal({
         if (fullName.trim()) {
           await updateProfile(cred.user, { displayName: fullName.trim() });
         }
-        try {
-          await sendEmailVerification(cred.user);
-        } catch {
-          // Account created; user can resend or verify via Google
-        }
-        setMode('verify');
-        setInfoMsg(
-          lang === 'en'
-            ? `Account created for ${normalizedEmail}. Open the verification link sent to your inbox, then click "I've Verified — Continue".`
-            : `Konti ya ${normalizedEmail} yafunguwe. Kanda link yoherejwe kuri imeli yawe hanyuma ukande "Emeza — Komeza".`
-        );
+        await onAuthSuccess(cred.user);
+        onClose();
       } else {
         const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
-        if (!cred.user.emailVerified) {
-          try {
-            await sendEmailVerification(cred.user);
-          } catch {
-            // Avoid blocking login screen if Firebase rate-limits verification email
-          }
-          setMode('verify');
-          setInfoMsg(
-            lang === 'en'
-              ? `Signed in as ${cred.user.email}. Please verify your email address via the link sent to your inbox (or use Continue with Google) to unlock your workspace.`
-              : `Winjiye nka ${cred.user.email}. Emeza imeli yawe ukoresheje link yoherejwe kuri imeli cyangwa ukoreshe Google.`
-          );
-        } else {
-          await onAuthSuccess(cred.user);
-          onClose();
-        }
+        await onAuthSuccess(cred.user);
+        onClose();
       }
     } catch (err) {
       setErrorMsg(formatAuthError(err));
@@ -234,25 +158,24 @@ export function AuthModal({
       <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-[#0D7A5F] mb-1">
-              AI Education Rwanda
-            </p>
+            <div className="inline-flex items-center gap-2 mb-1.5">
+              <BrandLogoMark className="w-6 h-6 shrink-0" />
+              <p className="text-sm font-semibold text-[#0D7A5F]">
+                AI Education Rwanda
+              </p>
+            </div>
             <h2 id="auth-modal-title" className="text-[26px] sm:text-[28px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F]">
-              {mode === 'verify'
+              {mode === 'signup'
                 ? lang === 'en'
-                  ? 'Confirm Your Email Address'
-                  : 'Emeza Imeli Yawe'
-                : mode === 'signup'
+                  ? 'Create Your Account'
+                  : 'Fungura Konti'
+                : mode === 'reset'
                   ? lang === 'en'
-                    ? 'Create Your Account'
-                    : 'Fungura Konti'
-                  : mode === 'reset'
-                    ? lang === 'en'
-                      ? 'Reset Password'
-                      : 'Hindura Ijambo Banga'
-                    : lang === 'en'
-                      ? 'Sign in to Your Workspace'
-                      : 'Injira muri Konti Yawe'}
+                    ? 'Reset Password'
+                    : 'Hindura Ijambo Banga'
+                  : lang === 'en'
+                    ? 'Sign in to Your Workspace'
+                    : 'Injira muri Konti Yawe'}
             </h2>
           </div>
           <button
@@ -274,62 +197,11 @@ export function AuthModal({
           {lang === 'en' ? 'Continue with Google' : 'Komeza ukoresheje Google'}
         </button>
 
-        {mode === 'verify' ? (
-          <div className="space-y-3 pt-1">
-            {infoMsg && (
-              <p className="text-sm text-[#0D7A5F] bg-[#ECFDF5] border border-[#0D7A5F]/20 rounded-lg p-3.5 leading-relaxed">
-                {infoMsg}
-              </p>
-            )}
-            {errorMsg && (
-              <p className="text-sm text-[#DC2626] bg-[#FEF2F2] border border-[#DC2626]/20 rounded-lg p-3.5 leading-relaxed">
-                {errorMsg}
-              </p>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={handleCheckVerified}
-              className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F] transition-colors disabled:opacity-60"
-            >
-              {busy
-                ? lang === 'en'
-                  ? 'Checking...'
-                  : 'Biragenzurwa...'
-                : lang === 'en'
-                  ? "I've Verified — Continue"
-                  : 'Nemeje Imeli — Komeza'}
-            </button>
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleResendVerification}
-                className="text-sm font-medium text-[#0D0D0F] underline underline-offset-4"
-              >
-                {lang === 'en' ? 'Resend verification email' : 'Ongera wohereze link'}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setMode('signin');
-                  setErrorMsg(null);
-                  setInfoMsg(null);
-                }}
-                className="text-sm text-[#5D5D66] hover:text-[#0D0D0F]"
-              >
-                {lang === 'en' ? 'Back to Sign In' : 'Subira Kwinjira'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center gap-3 text-sm text-[#5D5D66]">
-              <div className="flex-1 h-px bg-black/[0.08]" />
-              <span>{lang === 'en' ? 'or with email' : 'cyangwa na imeli'}</span>
-              <div className="flex-1 h-px bg-black/[0.08]" />
-            </div>
+        <div className="flex items-center gap-3 text-sm text-[#5D5D66]">
+          <div className="flex-1 h-px bg-black/[0.08]" />
+          <span>{lang === 'en' ? 'or with email' : 'cyangwa na imeli'}</span>
+          <div className="flex-1 h-px bg-black/[0.08]" />
+        </div>
 
             <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
               <button
@@ -472,8 +344,6 @@ export function AuthModal({
                         : 'Injira na Imeli'}
               </button>
             </form>
-          </>
-        )}
       </div>
     </div>
   );

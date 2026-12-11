@@ -157,18 +157,19 @@ export async function downloadCertificatePdf(
   pdf.line(pageW - 24, pageH - 14, pageW - 14, pageH - 14);
   pdf.line(pageW - 14, pageH - 14, pageW - 14, pageH - 24);
 
-  // Geometric Brand Emblem (top left inside frame)
+  // Geometric Brand Emblem (top left inside frame — updated Rwanda sky blue / green / gold / charcoal mark)
   const logoX = 31;
   const logoY = 32;
-  pdf.setDrawColor(13, 13, 15);
-  pdf.setLineWidth(0.85);
-  pdf.circle(logoX, logoY, 7.5, 'S');
-  pdf.setDrawColor(13, 122, 95);
-  pdf.circle(logoX, logoY, 3.1, 'S');
-  pdf.setDrawColor(217, 119, 6);
-  pdf.line(logoX, logoY - 7.5, logoX, logoY - 3.1);
-  pdf.setDrawColor(13, 13, 15);
-  pdf.line(logoX, logoY + 3.1, logoX, logoY + 7.5);
+  pdf.setDrawColor(0, 154, 222);
+  pdf.setLineWidth(1.5);
+  pdf.circle(logoX, logoY, 7.2, 'S');
+  pdf.setDrawColor(0, 158, 73);
+  pdf.setLineWidth(1.5);
+  pdf.circle(logoX, logoY, 3.4, 'S');
+  pdf.setFillColor(250, 210, 1);
+  pdf.rect(logoX - 0.85, logoY - 7.95, 1.7, 4.1, 'F');
+  pdf.setFillColor(20, 25, 31);
+  pdf.rect(logoX - 0.85, logoY + 3.85, 1.7, 4.1, 'F');
 
   // Organization Header
   pdf.setFont('helvetica', 'bold');

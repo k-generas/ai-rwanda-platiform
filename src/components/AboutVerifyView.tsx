@@ -401,25 +401,48 @@ export function AboutVerifyView({
           </p>
         </div>
 
-        <div className="lg:col-span-5 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-4">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
-            {lang === 'en' ? 'Geographic Expansion Roadmap' : 'Icyerekezo cy’Imikoranire'}
-          </h2>
-          <div className="space-y-2.5 text-[15px]">
-            {[
-              ['Stage 1', 'Rwanda (Pilot & Core Cohorts)'],
-              ['Stage 2', 'East Africa Regional Expansion'],
-              ['Stage 3', 'Pan-African Bilingual Tracks'],
-              ['Stage 4', 'Global Practical AI Community']
-            ].map(([stage, market]) => (
-              <div
-                key={stage}
-                className="flex items-center justify-between py-2 border-b border-black/[0.06] last:border-none"
-              >
-                <span className="font-mono text-sm text-[#0D7A5F]">{stage}</span>
-                <span className="text-[#0D0D0F] font-medium text-[15px] sm:text-[15px]">{market}</span>
-              </div>
-            ))}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="bg-white border border-black/[0.08] rounded-2xl p-5 flex items-center gap-4">
+            <img
+              src="/assets/aistudio/image_b14937d6.png"
+              alt="AI Education Rwanda official logo"
+              className="w-24 h-24 object-contain rounded-xl border border-black/[0.06] bg-white shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+                {lang === 'en' ? 'Official Brand Identity' : 'Ikirango Cyemewe'}
+              </p>
+              <p className="text-[17px] font-display font-bold text-[#0D0D0F] mt-0.5">
+                AI Education Rwanda
+              </p>
+              <p className="text-sm text-[#5D5D66] mt-0.5">
+                {lang === 'en'
+                  ? 'Learn AI. Apply AI. Build with AI.'
+                  : 'Iga AI. Koresha AI. Wubake na AI.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-4">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              {lang === 'en' ? 'Geographic Expansion Roadmap' : 'Icyerekezo cy’Imikoranire'}
+            </h2>
+            <div className="space-y-2.5 text-[15px]">
+              {[
+                ['Stage 1', 'Rwanda (Pilot & Core Cohorts)'],
+                ['Stage 2', 'East Africa Regional Expansion'],
+                ['Stage 3', 'Pan-African Bilingual Tracks'],
+                ['Stage 4', 'Global Practical AI Community']
+              ].map(([stage, market]) => (
+                <div
+                  key={stage}
+                  className="flex items-center justify-between py-2 border-b border-black/[0.06] last:border-none"
+                >
+                  <span className="font-mono text-sm text-[#0D7A5F]">{stage}</span>
+                  <span className="text-[#0D0D0F] font-medium text-[15px] sm:text-[15px]">{market}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </header>

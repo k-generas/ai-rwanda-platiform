@@ -6,8 +6,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
-  sendEmailVerification,
-  signInWithPopup,
   signOut,
   type User
 } from 'firebase/auth';
@@ -25,7 +23,6 @@ import {
 import {
   auth,
   db,
-  googleProvider,
   handleFirestoreError,
   OperationType
 } from './firebase';
@@ -131,8 +128,6 @@ function PlatformShell() {
   const [access, setAccess] = useState<ResolvedAccess>(DEFAULT_ACCESS);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [platformSettings, setPlatformSettings] = useState<PlatformSettings | null>(null);
-  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
-  const [verifyBusy, setVerifyBusy] = useState(false);
   const [allowStaffLearnerPreview, setAllowStaffLearnerPreview] = useState(false);
   const syncInFlightRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
   const pendingWorkspaceRedirectRef = useRef(false);
@@ -449,7 +444,6 @@ function PlatformShell() {
         pendingWorkspaceRedirectRef.current = true;
       }
       setUser(nextUser);
-      setVerifyNotice(null);
       if (!nextUser) {
         syncInFlightRef.current = null;
         pendingWorkspaceRedirectRef.current = false;
@@ -509,190 +503,202 @@ function PlatformShell() {
           );
           setAccess(resolved);
 
-          if (nextUser.emailVerified) {
-            const userPath = `users/${nextUser.uid}`;
-            const userRef = doc(db, 'users', nextUser.uid);
-            const fallbackName = (
-              nextUser.displayName ||
-              nextUser.email?.split('@')[0] ||
-              (resolved.isSuperadmin ? 'Founder Superadmin' : 'Learner')
-            )
-              .trim()
-              .slice(0, 120);
-            const fallbackEmail = (nextUser.email || '').trim().slice(0, 200);
+          const userPath = `users/${nextUser.uid}`;
+          const userRef = doc(db, 'users', nextUser.uid);
+          const fallbackName = (
+            nextUser.displayName ||
+            nextUser.email?.split('@')[0] ||
+            (resolved.isSuperadmin ? 'Founder Superadmin' : 'Learner')
+          )
+            .trim()
+            .slice(0, 120);
+          const fallbackEmail = (nextUser.email || '').trim().slice(0, 200);
 
-            let userSnap;
+          let userSnap;
+          try {
+            userSnap = await getDoc(userRef);
+          } catch (err) {
+            handleFirestoreError(err, OperationType.GET, userPath);
+            return;
+          }
+
+          if (!userSnap.exists()) {
+            const newProfile: UserProfile = {
+              uid: nextUser.uid,
+              displayName: fallbackName || 'Learner',
+              email: fallbackEmail,
+              notifyEmail: true,
+              notifySms: true,
+              preferredLanguage: lang,
+              role: resolved.role,
+              accountStatus: 'active',
+              privacyConsentAcceptedAt: new Date().toISOString(),
+              marketingOptIn: false
+            };
             try {
-              userSnap = await getDoc(userRef);
+              await setDoc(userRef, {
+                ...newProfile,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
             } catch (err) {
-              handleFirestoreError(err, OperationType.GET, userPath);
+              handleFirestoreError(err, OperationType.CREATE, userPath);
               return;
             }
+            setProfile(newProfile);
+          } else {
+            const existingRaw = userSnap.data() as Record<string, unknown>;
+            const existing = existingRaw as unknown as UserProfile;
+            const targetRole = resolved.isSuperadmin
+              ? 'superadmin'
+              : resolved.role !== 'learner'
+                ? resolved.role
+                : existing.role || 'learner';
+            const allowedKeys = new Set([
+              'uid',
+              'displayName',
+              'email',
+              'phoneNumber',
+              'notifyEmail',
+              'notifySms',
+              'preferredLanguage',
+              'role',
+              'accountStatus',
+              'suspensionReason',
+              'privacyConsentAcceptedAt',
+              'marketingOptIn',
+              'createdAt',
+              'updatedAt'
+            ]);
+            const hasExtraKeys = Object.keys(existingRaw).some((k) => !allowedKeys.has(k));
+            const hasTimestampCreatedAt =
+              Boolean(existingRaw.createdAt) &&
+              typeof existingRaw.createdAt === 'object' &&
+              existingRaw.createdAt !== null &&
+              typeof (existingRaw.createdAt as { toMillis?: unknown }).toMillis === 'function';
+            const missingRequired =
+              !existingRaw.uid ||
+              !existingRaw.displayName ||
+              !existingRaw.email ||
+              (existingRaw.preferredLanguage !== 'en' && existingRaw.preferredLanguage !== 'rw') ||
+              (existingRaw.accountStatus !== 'active' && existingRaw.accountStatus !== 'suspended') ||
+              !hasTimestampCreatedAt ||
+              hasExtraKeys;
+            const needsRoleSync = existing.role !== targetRole;
 
-            if (!userSnap.exists()) {
-              const newProfile: UserProfile = {
+            if (needsRoleSync || missingRequired) {
+              const safeDisplayName = String(existingRaw.displayName || fallbackName || 'Learner')
+                .trim()
+                .slice(0, 120);
+              const safeEmail = String(existingRaw.email || fallbackEmail).trim().slice(0, 200);
+              const safeLang: Language =
+                existingRaw.preferredLanguage === 'en' || existingRaw.preferredLanguage === 'rw'
+                  ? existingRaw.preferredLanguage
+                  : lang;
+              const safeStatus: 'active' | 'suspended' =
+                existingRaw.accountStatus === 'suspended' ? 'suspended' : 'active';
+              const cleanProfile: UserProfile = {
                 uid: nextUser.uid,
-                displayName: fallbackName || 'Learner',
-                email: fallbackEmail,
-                preferredLanguage: lang,
-                role: resolved.role,
-                accountStatus: 'active',
-                privacyConsentAcceptedAt: new Date().toISOString(),
-                marketingOptIn: false
+                displayName: safeDisplayName,
+                email: safeEmail,
+                ...(typeof existingRaw.phoneNumber === 'string' && existingRaw.phoneNumber.trim()
+                  ? { phoneNumber: existingRaw.phoneNumber.trim().slice(0, 32) }
+                  : {}),
+                ...(typeof existingRaw.notifyEmail === 'boolean'
+                  ? { notifyEmail: existingRaw.notifyEmail }
+                  : {}),
+                ...(typeof existingRaw.notifySms === 'boolean'
+                  ? { notifySms: existingRaw.notifySms }
+                  : {}),
+                preferredLanguage: safeLang,
+                role: targetRole,
+                accountStatus: safeStatus,
+                ...(typeof existingRaw.suspensionReason === 'string' && existingRaw.suspensionReason
+                  ? { suspensionReason: existingRaw.suspensionReason.slice(0, 400) }
+                  : {}),
+                ...(typeof existingRaw.privacyConsentAcceptedAt === 'string' &&
+                existingRaw.privacyConsentAcceptedAt
+                  ? {
+                      privacyConsentAcceptedAt: existingRaw.privacyConsentAcceptedAt.slice(0, 64)
+                    }
+                  : { privacyConsentAcceptedAt: new Date().toISOString() }),
+                marketingOptIn: Boolean(existingRaw.marketingOptIn)
               };
               try {
                 await setDoc(userRef, {
-                  ...newProfile,
-                  createdAt: serverTimestamp(),
+                  ...cleanProfile,
+                  createdAt: hasTimestampCreatedAt ? existingRaw.createdAt : serverTimestamp(),
                   updatedAt: serverTimestamp()
                 });
               } catch (err) {
-                handleFirestoreError(err, OperationType.CREATE, userPath);
+                handleFirestoreError(err, OperationType.UPDATE, userPath);
                 return;
               }
-              setProfile(newProfile);
+              setProfile(cleanProfile);
             } else {
-              const existingRaw = userSnap.data() as Record<string, unknown>;
-              const existing = existingRaw as unknown as UserProfile;
-              const targetRole = resolved.isSuperadmin
-                ? 'superadmin'
-                : resolved.role !== 'learner'
-                  ? resolved.role
-                  : existing.role || 'learner';
-              const allowedKeys = new Set([
-                'uid',
-                'displayName',
-                'email',
-                'preferredLanguage',
-                'role',
-                'accountStatus',
-                'suspensionReason',
-                'privacyConsentAcceptedAt',
-                'marketingOptIn',
-                'createdAt',
-                'updatedAt'
-              ]);
-              const hasExtraKeys = Object.keys(existingRaw).some((k) => !allowedKeys.has(k));
-              const hasTimestampCreatedAt =
-                Boolean(existingRaw.createdAt) &&
-                typeof existingRaw.createdAt === 'object' &&
-                existingRaw.createdAt !== null &&
-                typeof (existingRaw.createdAt as { toMillis?: unknown }).toMillis === 'function';
-              const missingRequired =
-                !existingRaw.uid ||
-                !existingRaw.displayName ||
-                !existingRaw.email ||
-                (existingRaw.preferredLanguage !== 'en' && existingRaw.preferredLanguage !== 'rw') ||
-                (existingRaw.accountStatus !== 'active' && existingRaw.accountStatus !== 'suspended') ||
-                !hasTimestampCreatedAt ||
-                hasExtraKeys;
-              const needsRoleSync = existing.role !== targetRole;
-
-              if (needsRoleSync || missingRequired) {
-                const safeDisplayName = String(existingRaw.displayName || fallbackName || 'Learner')
-                  .trim()
-                  .slice(0, 120);
-                const safeEmail = String(existingRaw.email || fallbackEmail).trim().slice(0, 200);
-                const safeLang: Language =
-                  existingRaw.preferredLanguage === 'en' || existingRaw.preferredLanguage === 'rw'
-                    ? existingRaw.preferredLanguage
-                    : lang;
-                const safeStatus: 'active' | 'suspended' =
-                  existingRaw.accountStatus === 'suspended' ? 'suspended' : 'active';
-                const cleanProfile: UserProfile = {
-                  uid: nextUser.uid,
-                  displayName: safeDisplayName,
-                  email: safeEmail,
-                  preferredLanguage: safeLang,
-                  role: targetRole,
-                  accountStatus: safeStatus,
-                  ...(typeof existingRaw.suspensionReason === 'string' && existingRaw.suspensionReason
-                    ? { suspensionReason: existingRaw.suspensionReason.slice(0, 400) }
-                    : {}),
-                  ...(typeof existingRaw.privacyConsentAcceptedAt === 'string' &&
-                  existingRaw.privacyConsentAcceptedAt
-                    ? {
-                        privacyConsentAcceptedAt: existingRaw.privacyConsentAcceptedAt.slice(0, 64)
-                      }
-                    : { privacyConsentAcceptedAt: new Date().toISOString() }),
-                  marketingOptIn: Boolean(existingRaw.marketingOptIn)
-                };
-                try {
-                  await setDoc(userRef, {
-                    ...cleanProfile,
-                    createdAt: hasTimestampCreatedAt ? existingRaw.createdAt : serverTimestamp(),
-                    updatedAt: serverTimestamp()
-                  });
-                } catch (err) {
-                  handleFirestoreError(err, OperationType.UPDATE, userPath);
-                  return;
-                }
-                setProfile(cleanProfile);
-              } else {
-                setProfile(existing);
-              }
-
-              if (existing.preferredLanguage === 'en' || existing.preferredLanguage === 'rw') {
-                setLang(existing.preferredLanguage);
-              }
+              setProfile(existing);
             }
 
-            // Auto-attribute one referral record per account on verified sign-in if pendingRefCode exists
-            const storedRef = readPendingRefCode();
-            if (storedRef) {
-              try {
-                const existingRefSnap = await getDoc(doc(db, 'referrals', nextUser.uid));
-                if (!existingRefSnap.exists()) {
-                  const profSnap = await getDoc(doc(db, 'referralProfiles', storedRef));
-                  if (profSnap.exists()) {
-                    const prof = profSnap.data() as ReferralProfile;
-                    if (prof.isActive && prof.ownerUid !== nextUser.uid) {
-                      await setDoc(doc(db, 'referrals', nextUser.uid), {
-                        id: nextUser.uid,
-                        referralCode: prof.code,
-                        referrerUid: prof.ownerUid,
-                        referrerName: prof.referrerName.slice(0, 120),
-                        referredUid: nextUser.uid,
-                        referredName: (fallbackName || 'Learner').slice(0, 120),
-                        discountRwf: 0,
-                        rewardRwf: Number(prof.rewardRwfPerReferral ?? 250),
-                        status: 'signed_up',
-                        createdAt: serverTimestamp(),
-                        updatedAt: serverTimestamp()
-                      });
-                    }
+            if (existing.preferredLanguage === 'en' || existing.preferredLanguage === 'rw') {
+              setLang(existing.preferredLanguage);
+            }
+          }
+
+          // Auto-attribute one referral record per account on sign-in if pendingRefCode exists
+          const storedRef = readPendingRefCode();
+          if (storedRef) {
+            try {
+              const existingRefSnap = await getDoc(doc(db, 'referrals', nextUser.uid));
+              if (!existingRefSnap.exists()) {
+                const profSnap = await getDoc(doc(db, 'referralProfiles', storedRef));
+                if (profSnap.exists()) {
+                  const prof = profSnap.data() as ReferralProfile;
+                  if (prof.isActive && prof.ownerUid !== nextUser.uid) {
+                    await setDoc(doc(db, 'referrals', nextUser.uid), {
+                      id: nextUser.uid,
+                      referralCode: prof.code,
+                      referrerUid: prof.ownerUid,
+                      referrerName: prof.referrerName.slice(0, 120),
+                      referredUid: nextUser.uid,
+                      referredName: (fallbackName || 'Learner').slice(0, 120),
+                      discountRwf: 0,
+                      rewardRwf: Number(prof.rewardRwfPerReferral ?? 250),
+                      status: 'signed_up',
+                      createdAt: serverTimestamp(),
+                      updatedAt: serverTimestamp()
+                    });
                   }
                 }
-                clearPendingRefCode();
-              } catch {
-                // Non-blocking attribution safeguard
               }
+              clearPendingRefCode();
+            } catch {
+              // Non-blocking attribution safeguard
             }
+          }
 
-            const isEduStaff =
-              resolved.isAdmin ||
-              resolved.role === 'course_manager' ||
-              resolved.role === 'instructor';
-            await loadLearnerData(nextUser, isEduStaff);
+          const isEduStaff =
+            resolved.isAdmin ||
+            resolved.role === 'course_manager' ||
+            resolved.role === 'instructor';
+          await loadLearnerData(nextUser, isEduStaff);
 
-            const shouldRedirect = pendingWorkspaceRedirectRef.current;
-            pendingWorkspaceRedirectRef.current = false;
-            setRoute((prev) => {
-              if (resolved.isStaff) {
-                if (shouldRedirect || prev === 'home' || prev === 'dashboard') {
-                  return 'admin';
-                }
-                return prev;
-              }
-              if (prev === 'admin') {
-                return 'dashboard';
-              }
-              if (shouldRedirect && prev === 'home') {
-                return 'dashboard';
+          const shouldRedirect = pendingWorkspaceRedirectRef.current;
+          pendingWorkspaceRedirectRef.current = false;
+          setRoute((prev) => {
+            if (resolved.isStaff) {
+              if (shouldRedirect || prev === 'home' || prev === 'dashboard') {
+                return 'admin';
               }
               return prev;
-            });
-          }
+            }
+            if (prev === 'admin') {
+              return 'dashboard';
+            }
+            if (shouldRedirect && prev === 'home') {
+              return 'dashboard';
+            }
+            return prev;
+          });
 
           setAuthReady(true);
         } finally {
@@ -774,63 +780,6 @@ function PlatformShell() {
     }
   };
 
-  const handleRefreshVerification = async () => {
-    const current = auth.currentUser;
-    if (!current) return;
-    setVerifyBusy(true);
-    setVerifyNotice(null);
-    try {
-      await current.reload();
-      if (current.emailVerified) {
-        await current.getIdToken(true);
-        await syncAuthenticatedUser(current, true);
-      } else {
-        setVerifyNotice(
-          lang === 'en'
-            ? 'Verification not detected yet. Check your inbox or click Continue with Google for instant verification.'
-            : 'Kwemeza imeli ntikuraboneka. Reba kuri imeli yawe cyangwa ukoreshe Google.'
-        );
-      }
-    } finally {
-      setVerifyBusy(false);
-    }
-  };
-
-  const handleResendVerificationEmail = async () => {
-    const current = auth.currentUser;
-    if (!current) return;
-    setVerifyBusy(true);
-    try {
-      await sendEmailVerification(current);
-      setVerifyNotice(
-        lang === 'en'
-          ? `Verification link sent to ${current.email}.`
-          : `Link yo kwemeza yoherejwe kuri ${current.email}.`
-      );
-    } catch {
-      setVerifyNotice(
-        lang === 'en'
-          ? 'Verification email already sent recently. Check your inbox/spam or use Google Sign-In.'
-          : 'Ubutumwa bwoherejwe vuba. Reba muri imeli yawe cyangwa ukoreshe Google.'
-      );
-    } finally {
-      setVerifyBusy(false);
-    }
-  };
-
-  const handleVerifyViaGoogle = async () => {
-    setVerifyBusy(true);
-    setVerifyNotice(null);
-    try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      await syncAuthenticatedUser(cred.user, true);
-    } catch (err) {
-      setVerifyNotice(err instanceof Error ? err.message : 'Google verification cancelled.');
-    } finally {
-      setVerifyBusy(false);
-    }
-  };
-
   const handleNavigate = (nextRoute: PageRoute) => {
     if (nextRoute === 'dashboard' && access.isStaff && !allowStaffLearnerPreview) {
       setAllowStaffLearnerPreview(false);
@@ -893,58 +842,6 @@ function PlatformShell() {
     const isPublicVis = !c.visibility || c.visibility === 'public';
     return isPublicVis && c.status !== 'draft' && c.status !== 'archived';
   });
-
-  const renderVerificationGate = () => (
-    <div className="max-w-lg mx-auto px-6 py-20 text-center space-y-4">
-      <p className="text-xs font-mono text-[#0D7A5F] uppercase">Email Verification Required</p>
-      <h1 className="text-2xl font-display font-semibold text-[#0D0D0F]">
-        {lang === 'en' ? 'Verify Your Email to Unlock Your Workspace' : 'Emeza Imeli Yawe'}
-      </h1>
-      <p className="text-sm text-[#5D5D66] leading-relaxed">
-        {lang === 'en'
-          ? `Signed in as ${user?.email}. Click the verification link sent to your inbox, then click Refresh below.`
-          : `Winjiye nka ${user?.email}. Kanda link yoherejwe kuri imeli yawe hanyuma ukande Kugenzura.`}
-      </p>
-      {verifyNotice && (
-        <p className="text-xs text-[#0D7A5F] bg-[#ECFDF5] border border-[#0D7A5F]/20 rounded-lg p-3">
-          {verifyNotice}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <button
-          type="button"
-          disabled={verifyBusy}
-          onClick={handleRefreshVerification}
-          className="px-4 py-2 text-xs font-medium text-white bg-[#0D7A5F] rounded-lg"
-        >
-          {verifyBusy ? 'Checking...' : "I've Verified — Refresh"}
-        </button>
-        <button
-          type="button"
-          disabled={verifyBusy}
-          onClick={handleVerifyViaGoogle}
-          className="px-4 py-2 text-xs font-medium text-white bg-[#0D0D0F] rounded-lg"
-        >
-          {lang === 'en' ? 'Continue with Google' : 'Komeza na Google'}
-        </button>
-        <button
-          type="button"
-          disabled={verifyBusy}
-          onClick={handleResendVerificationEmail}
-          className="px-4 py-2 text-xs font-medium border border-black/15 rounded-lg"
-        >
-          {lang === 'en' ? 'Resend Email' : 'Ongera wohereze'}
-        </button>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="px-4 py-2 text-xs font-medium text-[#5D5D66] hover:text-[#0D0D0F]"
-        >
-          {lang === 'en' ? 'Sign out' : 'Sohoka'}
-        </button>
-      </div>
-    </div>
-  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#0D0D0F]">
@@ -1085,45 +982,6 @@ function PlatformShell() {
               </div>
             )}
 
-          {user && !user.emailVerified && route !== 'dashboard' && route !== 'admin' && (
-            <div className="bg-[#ECFDF5] border-b border-[#0D7A5F]/20 px-4 py-2.5">
-              <div className="max-w-[1220px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
-                <span className="text-[#0D0D0F]">
-                  {lang === 'en'
-                    ? `Verification pending for ${user.email}. Verify your email to unlock your workspace.`
-                    : `Imeli ${user.email} itegereje kwemezwa.`}
-                  {verifyNotice ? ` — ${verifyNotice}` : ''}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={verifyBusy}
-                    onClick={handleRefreshVerification}
-                    className="px-3 py-1 bg-[#0D7A5F] text-white font-medium rounded-md hover:bg-[#095945]"
-                  >
-                    {lang === 'en' ? "I've Verified — Refresh" : 'Nemeje — Genzura'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={verifyBusy}
-                    onClick={handleVerifyViaGoogle}
-                    className="px-3 py-1 bg-[#0D0D0F] text-white font-medium rounded-md"
-                  >
-                    Google
-                  </button>
-                  <button
-                    type="button"
-                    disabled={verifyBusy}
-                    onClick={handleResendVerificationEmail}
-                    className="px-3 py-1 bg-white border border-black/15 rounded-md"
-                  >
-                    {lang === 'en' ? 'Resend' : 'Ongera'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           <main className="flex-1">
             {!authReady ? (
               <div className="max-w-[1220px] mx-auto px-6 py-20 text-sm text-[#5D5D66]">
@@ -1229,8 +1087,6 @@ function PlatformShell() {
                 {lang === 'en' ? 'Sign in' : 'Injira'}
               </button>
             </div>
-          ) : !user.emailVerified ? (
-            renderVerificationGate()
           ) : access.isStaff && !allowStaffLearnerPreview ? (
             <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
               <p className="text-xs font-mono text-[#0D7A5F] uppercase">
@@ -1314,8 +1170,6 @@ function PlatformShell() {
                 {lang === 'en' ? 'Sign in' : 'Injira'}
               </button>
             </div>
-          ) : !user.emailVerified ? (
-            renderVerificationGate()
           ) : access.isStaff ? (
             <AdminDashboard
               lang={lang}

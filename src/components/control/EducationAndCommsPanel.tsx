@@ -10,6 +10,11 @@ import type {
 import { COURSES, WORKSHOP_EVENTS } from '../../data/curriculum';
 import { evaluateCertificateEligibility } from '../../lib/domain';
 import { isProtectedUploadUrl, openProtectedFile } from '../../lib/uploads';
+import {
+  batchCreateAndDispatchNotifications,
+  formatDispatchSummary,
+  type NotificationRecipientInput
+} from '../../lib/notifications';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
 
 interface EducationAndCommsPanelProps {
@@ -33,6 +38,7 @@ export function EducationAndCommsPanel({
     users,
     courses,
     programmes,
+    cohorts,
     rubrics,
     enrollments,
     quizAttempts,
@@ -75,6 +81,11 @@ export function EducationAndCommsPanel({
   const [progFeatured, setProgFeatured] = useState(false);
   const [progBusy, setProgBusy] = useState(false);
   const [progMsg, setProgMsg] = useState<string | null>(null);
+  const [notifyProgId, setNotifyProgId] = useState<string | null>(null);
+  const [progAlertTitle, setProgAlertTitle] = useState('');
+  const [progAlertMsg, setProgAlertMsg] = useState('');
+  const [progSendEmail, setProgSendEmail] = useState(true);
+  const [progSendSms, setProgSendSms] = useState(true);
 
   // Project review & persisted rubric weights
   const [rubricCourseId, setRubricCourseId] = useState(catalog[0]?.id ?? 'challenge-28');
@@ -126,9 +137,25 @@ export function EducationAndCommsPanel({
   const [notifTitle, setNotifTitle] = useState('');
   const [notifBody, setNotifBody] = useState('');
   const [notifCat, setNotifCat] = useState<
-    'enrollment' | 'payment' | 'assessment' | 'certificate' | 'system'
+    'enrollment' | 'payment' | 'assessment' | 'certificate' | 'cohort' | 'programme' | 'system'
   >('system');
+  const [notifSendEmail, setNotifSendEmail] = useState(true);
+  const [notifSendSms, setNotifSendSms] = useState(true);
   const [notifBusy, setNotifBusy] = useState(false);
+
+  const [castTarget, setCastTarget] = useState<
+    'all_learners' | 'course_enrollees' | 'cohort_group' | 'programme_registrants'
+  >('course_enrollees');
+  const [castCourseId, setCastCourseId] = useState(catalog[0]?.id ?? 'challenge-28');
+  const [castCohortId, setCastCohortId] = useState('');
+  const [castProgId, setCastProgId] = useState('');
+  const [castCat, setCastCat] = useState<'cohort' | 'programme' | 'system'>('cohort');
+  const [castTitle, setCastTitle] = useState('');
+  const [castBody, setCastBody] = useState('');
+  const [castSendEmail, setCastSendEmail] = useState(true);
+  const [castSendSms, setCastSendSms] = useState(true);
+  const [castBusy, setCastBusy] = useState(false);
+  const [castMsg, setCastMsg] = useState<string | null>(null);
 
   const [tplKey, setTplKey] = useState('enrollment_confirmed');
   const [tplName, setTplName] = useState('Enrollment Confirmed');
@@ -172,16 +199,39 @@ export function EducationAndCommsPanel({
         updatedAt: serverTimestamp()
       });
       const notifId = `ntf_${Date.now()}`;
+      const reviewTitle = `Project Reviewed: ${sub.title}`;
+      const reviewMessage = `Status: ${nextStatus.replace('_', ' ')} (${score}/100). Feedback: ${feedback}`;
       batch.set(doc(db, 'notifications', notifId), {
         id: notifId,
         userId: sub.userId,
-        title: `Project Reviewed: ${sub.title}`,
-        message: `Status: ${nextStatus.replace('_', ' ')} (${score}/100). Feedback: ${feedback}`,
+        title: reviewTitle,
+        message: reviewMessage,
         category: 'assessment',
         isRead: false,
         createdAt: serverTimestamp()
       });
       await batch.commit();
+
+      const profile = users.find((u) => u.uid === sub.userId);
+      void batchCreateAndDispatchNotifications({
+        authUser: user,
+        recipients: [
+          {
+            uid: sub.userId,
+            email: profile?.email || sub.userEmail,
+            phone: profile?.phoneNumber,
+            name: profile?.displayName || sub.userName,
+            notifyEmail: profile?.notifyEmail !== false,
+            notifySms: profile?.notifySms !== false
+          }
+        ],
+        title: reviewTitle,
+        message: reviewMessage,
+        category: 'assessment',
+        sendInApp: false,
+        sendEmail: true,
+        sendSms: true
+      });
 
       await onWriteAudit({
         action: 'GRADE_PROJECT',
@@ -269,17 +319,42 @@ export function EducationAndCommsPanel({
       });
 
       const notifId = `ntf_${Date.now()}`;
+      const certNotifTitle = 'Certificate of Completion Issued';
+      const certNotifMsg = `Congratulations! Certificate ${certId} (Score ${params.score}%) is ready in your Learner Portal.`;
       batch.set(doc(db, 'notifications', notifId), {
         id: notifId,
         userId: params.targetUid,
-        title: 'Certificate of Completion Issued',
-        message: `Congratulations! Certificate ${certId} (Score ${params.score}%) is ready in your Learner Portal.`,
+        title: certNotifTitle,
+        message: certNotifMsg,
         category: 'certificate',
         isRead: false,
         createdAt: serverTimestamp()
       });
 
       await batch.commit();
+
+      const profile = users.find((u) => u.uid === params.targetUid);
+      if (profile?.email || profile?.phoneNumber) {
+        void batchCreateAndDispatchNotifications({
+          authUser: user,
+          recipients: [
+            {
+              uid: params.targetUid,
+              email: profile.email,
+              phone: profile.phoneNumber,
+              name: profile.displayName || params.learnerName,
+              notifyEmail: profile.notifyEmail !== false,
+              notifySms: profile.notifySms !== false
+            }
+          ],
+          title: certNotifTitle,
+          message: certNotifMsg,
+          category: 'certificate',
+          sendInApp: false,
+          sendEmail: true,
+          sendSms: true
+        });
+      }
 
       await onWriteAudit({
         action: 'ISSUE_CERTIFICATE',
@@ -351,25 +426,168 @@ export function EducationAndCommsPanel({
     e.preventDefault();
     if (!notifUserId) return;
     setNotifBusy(true);
-    const id = `ntf_${Date.now()}`;
+    setAnnMsg(null);
+    const recipient = users.find((u) => u.uid === notifUserId);
     try {
-      await setDoc(doc(db, 'notifications', id), {
-        id,
-        userId: notifUserId,
+      const dispatchRes = await batchCreateAndDispatchNotifications({
+        authUser: user,
+        recipients: [
+          {
+            uid: notifUserId,
+            email: recipient?.email,
+            phone: recipient?.phoneNumber,
+            name: recipient?.displayName,
+            notifyEmail: recipient?.notifyEmail !== false,
+            notifySms: recipient?.notifySms !== false
+          }
+        ],
         title: notifTitle.trim(),
         message: notifBody.trim(),
         category: notifCat,
-        isRead: false,
-        createdAt: serverTimestamp()
+        sendInApp: true,
+        sendEmail: notifSendEmail,
+        sendSms: notifSendSms
       });
       setNotifTitle('');
       setNotifBody('');
-      setAnnMsg('Direct learner notification sent.');
+      setAnnMsg(
+        `Direct alert sent to ${recipient?.displayName || 'learner'}: ${formatDispatchSummary(dispatchRes)}`
+      );
       await onRefreshData();
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `notifications/${id}`);
+      handleFirestoreError(err, OperationType.CREATE, `notifications/${notifUserId}`);
     } finally {
       setNotifBusy(false);
+    }
+  };
+
+  const handleSendActivityBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!castTitle.trim() || !castBody.trim()) return;
+    setCastBusy(true);
+    setCastMsg(null);
+
+    try {
+      const byUid = new Map<string, NotificationRecipientInput>();
+      const addRecipient = (rec: NotificationRecipientInput, fallbackKey: string) => {
+        const key = rec.uid || rec.email || fallbackKey;
+        if (!byUid.has(key)) {
+          byUid.set(key, rec);
+        }
+      };
+
+      if (castTarget === 'all_learners') {
+        users.forEach((u) => {
+          addRecipient(
+            {
+              uid: u.uid,
+              email: u.email,
+              phone: u.phoneNumber,
+              name: u.displayName,
+              notifyEmail: u.notifyEmail !== false,
+              notifySms: u.notifySms !== false
+            },
+            u.uid
+          );
+        });
+      } else if (castTarget === 'course_enrollees') {
+        const enrolledUids = new Set(
+          enrollments
+            .filter((enr) => enr.courseId === castCourseId && enr.status === 'active')
+            .map((enr) => enr.userId)
+        );
+        users
+          .filter((u) => enrolledUids.has(u.uid))
+          .forEach((u) => {
+            addRecipient(
+              {
+                uid: u.uid,
+                email: u.email,
+                phone: u.phoneNumber,
+                name: u.displayName,
+                notifyEmail: u.notifyEmail !== false,
+                notifySms: u.notifySms !== false
+              },
+              u.uid
+            );
+          });
+      } else if (castTarget === 'cohort_group') {
+        const targetCohortId = castCohortId || cohorts[0]?.id || '';
+        const enrolledUids = new Set(
+          enrollments
+            .filter((enr) => enr.cohortId === targetCohortId && enr.status === 'active')
+            .map((enr) => enr.userId)
+        );
+        users
+          .filter((u) => enrolledUids.has(u.uid))
+          .forEach((u) => {
+            addRecipient(
+              {
+                uid: u.uid,
+                email: u.email,
+                phone: u.phoneNumber,
+                name: u.displayName,
+                notifyEmail: u.notifyEmail !== false,
+                notifySms: u.notifySms !== false
+              },
+              u.uid
+            );
+          });
+      } else if (castTarget === 'programme_registrants') {
+        const targetProgId = castProgId || programmes[0]?.id || '';
+        eventRegistrations
+          .filter((r) => r.eventId === targetProgId && r.status === 'registered')
+          .forEach((r) => {
+            const matchedUser =
+              users.find((u) => u.uid === r.userId) ||
+              users.find((u) => u.email.toLowerCase() === r.attendeeEmail.toLowerCase());
+            addRecipient(
+              {
+                uid: matchedUser?.uid || r.userId,
+                email: matchedUser?.email || r.attendeeEmail,
+                phone: matchedUser?.phoneNumber,
+                name: matchedUser?.displayName || r.attendeeName,
+                notifyEmail: matchedUser?.notifyEmail !== false,
+                notifySms: matchedUser?.notifySms !== false
+              },
+              r.id
+            );
+          });
+      }
+
+      const recipients = Array.from(byUid.values());
+      if (recipients.length === 0) {
+        setCastMsg('No active recipients found for the selected target group.');
+        return;
+      }
+
+      const dispatchRes = await batchCreateAndDispatchNotifications({
+        authUser: user,
+        recipients,
+        title: castTitle.trim(),
+        message: castBody.trim(),
+        category: castCat,
+        sendInApp: true,
+        sendEmail: castSendEmail,
+        sendSms: castSendSms
+      });
+
+      await onWriteAudit({
+        action: 'SEND_ACTIVITY_BROADCAST',
+        targetCollection: 'notifications',
+        targetId: castTarget,
+        newState: `${recipients.length} recipients (email=${dispatchRes.external?.emailSent || 0}, sms=${dispatchRes.external?.smsSent || 0})`,
+        summary: `Sent activity alert "${castTitle.trim()}" to ${recipients.length} recipients`
+      });
+
+      setCastMsg(
+        `Sent to ${recipients.length} recipients: ${formatDispatchSummary(dispatchRes)}`
+      );
+      setCastTitle('');
+      setCastBody('');
+      await onRefreshData();
+    } finally {
+      setCastBusy(false);
     }
   };
 
@@ -458,16 +676,40 @@ export function EducationAndCommsPanel({
           updatedAt: serverTimestamp()
         });
       }
+      const replyNotifTitle = `Reply on Support Ticket: ${ticket.subject}`;
+      const replyNotifMsg = text.slice(0, 240);
       batch.set(doc(db, 'notifications', notifId), {
         id: notifId,
         userId: ticket.userId,
-        title: `Reply on Support Ticket: ${ticket.subject}`,
-        message: text.slice(0, 240),
+        title: replyNotifTitle,
+        message: replyNotifMsg,
         category: 'system',
         isRead: false,
         createdAt: serverTimestamp()
       });
       await batch.commit();
+
+      const profile = users.find((u) => u.uid === ticket.userId);
+      void batchCreateAndDispatchNotifications({
+        authUser: user,
+        recipients: [
+          {
+            uid: ticket.userId,
+            email: profile?.email || ticket.userEmail,
+            phone: profile?.phoneNumber,
+            name: profile?.displayName || ticket.userName,
+            notifyEmail: profile?.notifyEmail !== false,
+            notifySms: profile?.notifySms !== false
+          }
+        ],
+        title: replyNotifTitle,
+        message: replyNotifMsg,
+        category: 'system',
+        sendInApp: false,
+        sendEmail: true,
+        sendSms: true
+      });
+
       setTicketReplies((prev) => ({ ...prev, [ticket.id]: '' }));
       await onRefreshData();
     } catch (err) {
@@ -603,13 +845,13 @@ export function EducationAndCommsPanel({
               type="button"
               disabled={progBusy}
               onClick={handleImportDefaultWorkshops}
-              className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
+              className="px-3.5 py-2 text-sm font-medium border border-black/15 rounded-lg"
             >
               Import Default Workshops
             </button>
           </div>
 
-          <form onSubmit={handleSaveProgramme} className="space-y-3 text-sm">
+          <form onSubmit={handleSaveProgramme} className="space-y-3 text-[15px]">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-medium mb-1">Type</label>
@@ -721,7 +963,7 @@ export function EducationAndCommsPanel({
                 value={progCapacity}
                 onChange={(e) => setProgCapacity(Number(e.target.value))}
                 placeholder="Capacity"
-                className="px-3 py-2 font-mono border border-black/15 rounded-lg"
+                className="px-3 py-2 tabular-nums border border-black/15 rounded-lg"
               />
               <input
                 type="number"
@@ -729,7 +971,7 @@ export function EducationAndCommsPanel({
                 value={progPriceRwf}
                 onChange={(e) => setProgPriceRwf(Number(e.target.value))}
                 placeholder="Fee RWF (0=free)"
-                className="px-3 py-2 font-mono border border-black/15 rounded-lg"
+                className="px-3 py-2 tabular-nums border border-black/15 rounded-lg"
               />
             </div>
 
@@ -778,13 +1020,13 @@ export function EducationAndCommsPanel({
               <span>Feature this programme in Events spotlight</span>
             </label>
 
-            {progMsg && <p className="text-[#0D7A5F] font-medium">{progMsg}</p>}
+            {progMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{progMsg}</p>}
 
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={progBusy}
-                className="px-5 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2.5 font-medium text-white bg-[#0D0D0F] rounded-lg"
               >
                 {progBusy ? 'Saving...' : editingProgId ? 'Update Programme' : 'Publish Programme'}
               </button>
@@ -796,7 +1038,7 @@ export function EducationAndCommsPanel({
                     setProgTitleEn('');
                     setProgDescEn('');
                   }}
-                  className="px-3 py-2 border border-black/15 rounded-lg"
+                  className="px-3.5 py-2.5 border border-black/15 rounded-lg"
                 >
                   Cancel
                 </button>
@@ -811,25 +1053,29 @@ export function EducationAndCommsPanel({
               Live Programmes & Events ({programmes.length})
             </h2>
             {programmes.length === 0 ? (
-              <p className="text-sm text-[#5D5D66]">
+              <p className="text-[15px] text-[#5D5D66]">
                 No custom Firestore programmes saved yet (Events page displays built-in starter workshops until imported or created).
               </p>
             ) : (
               <div className="divide-y divide-black/[0.06]">
                 {programmes.map((pr) => {
-                  const rsvpCount = eventRegistrations.filter(
+                  const regs = eventRegistrations.filter(
                     (r) => r.eventId === pr.id && r.status === 'registered'
-                  ).length;
+                  );
+                  const rsvpCount = regs.length;
+                  const isNotifying = notifyProgId === pr.id;
                   return (
-                    <div key={pr.id} className="py-3 first:pt-0 last:pb-0 text-sm space-y-1">
+                    <div key={pr.id} className="py-3.5 first:pt-0 last:pb-0 text-[15px] space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[#0D0D0F]">{pr.titleEn}</span>
-                        <span className="font-mono uppercase text-[#0D7A5F]">{pr.status}</span>
+                        <span className="text-sm font-medium uppercase text-[#0D7A5F]">
+                          {pr.status.replace('_', ' ')}
+                        </span>
                       </div>
                       <p className="text-[#5D5D66]">
                         {pr.type} · {pr.dateLabel} · {pr.timeLabel} ({pr.timezone}) · RSVPs: {rsvpCount}/{pr.capacity || '∞'}
                       </p>
-                      <div className="flex items-center gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -854,7 +1100,7 @@ export function EducationAndCommsPanel({
                             setProgStatus(pr.status);
                             setProgFeatured(pr.featured);
                           }}
-                          className="px-2.5 py-1 border border-black/15 rounded-lg"
+                          className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
                         >
                           Edit
                         </button>
@@ -872,11 +1118,132 @@ export function EducationAndCommsPanel({
                             });
                             await onRefreshData();
                           }}
-                          className="px-2.5 py-1 border border-black/15 rounded-lg"
+                          className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
                         >
                           Duplicate
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isNotifying) {
+                              setNotifyProgId(null);
+                              return;
+                            }
+                            setNotifyProgId(pr.id);
+                            setProgAlertTitle(`Session Reminder: ${pr.titleEn}`);
+                            setProgAlertMsg(
+                              `Your session "${pr.titleEn}" takes place on ${pr.dateLabel} at ${pr.timeLabel} (${pr.timezone}). ${
+                                pr.meetingUrl ? `Join link: ${pr.meetingUrl}` : `Location: ${pr.locationEn}`
+                              }`
+                            );
+                          }}
+                          className="px-3 py-1.5 text-sm font-medium border border-[#0D7A5F]/40 text-[#0D7A5F] bg-[#F2FBF8] rounded-lg hover:bg-[#E4F7F0]"
+                        >
+                          Notify Registrants ({rsvpCount})
+                        </button>
                       </div>
+
+                      {isNotifying && (
+                        <div className="mt-2 p-4 bg-[#F9F9FB] border border-black/10 rounded-xl space-y-3">
+                          <p className="font-semibold text-[#0D0D0F]">
+                            Notify {rsvpCount} registered attendees via Email &amp; SMS
+                          </p>
+                          <input
+                            type="text"
+                            value={progAlertTitle}
+                            onChange={(e) => setProgAlertTitle(e.target.value)}
+                            placeholder="Alert subject..."
+                            className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg text-[15px]"
+                          />
+                          <textarea
+                            rows={2}
+                            value={progAlertMsg}
+                            onChange={(e) => setProgAlertMsg(e.target.value)}
+                            placeholder="Reminder details..."
+                            className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg text-[15px]"
+                          />
+                          <div className="flex flex-wrap items-center gap-4 text-sm text-[#0D0D0F]">
+                            <label className="inline-flex items-center gap-1.5">
+                              <input
+                                type="checkbox"
+                                checked={progSendEmail}
+                                onChange={(e) => setProgSendEmail(e.target.checked)}
+                              />
+                              <span>Email</span>
+                            </label>
+                            <label className="inline-flex items-center gap-1.5">
+                              <input
+                                type="checkbox"
+                                checked={progSendSms}
+                                onChange={(e) => setProgSendSms(e.target.checked)}
+                              />
+                              <span>SMS</span>
+                            </label>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={progBusy || rsvpCount === 0}
+                              onClick={async () => {
+                                if (!progAlertTitle.trim() || !progAlertMsg.trim()) return;
+                                setProgBusy(true);
+                                setProgMsg(null);
+                                try {
+                                  const recipients: NotificationRecipientInput[] = regs.map((r) => {
+                                    const matched =
+                                      users.find((u) => u.uid === r.userId) ||
+                                      users.find(
+                                        (u) =>
+                                          u.email.toLowerCase() === r.attendeeEmail.toLowerCase()
+                                      );
+                                    return {
+                                      uid: matched?.uid || r.userId,
+                                      email: matched?.email || r.attendeeEmail,
+                                      phone: matched?.phoneNumber,
+                                      name: matched?.displayName || r.attendeeName,
+                                      notifyEmail: matched?.notifyEmail !== false,
+                                      notifySms: matched?.notifySms !== false
+                                    };
+                                  });
+                                  const res = await batchCreateAndDispatchNotifications({
+                                    authUser: user,
+                                    recipients,
+                                    title: progAlertTitle.trim(),
+                                    message: progAlertMsg.trim(),
+                                    category: 'programme',
+                                    sendInApp: true,
+                                    sendEmail: progSendEmail,
+                                    sendSms: progSendSms
+                                  });
+                                  await onWriteAudit({
+                                    action: 'NOTIFY_PROGRAMME_REGISTRANTS',
+                                    targetCollection: 'notifications',
+                                    targetId: pr.id,
+                                    newState: `${recipients.length} notified`,
+                                    summary: `Sent reminder for ${pr.titleEn} to ${recipients.length} attendees`
+                                  });
+                                  setProgMsg(
+                                    `Notified ${recipients.length} registrants for ${pr.titleEn}: ${formatDispatchSummary(res)}`
+                                  );
+                                  setNotifyProgId(null);
+                                } finally {
+                                  setProgBusy(false);
+                                }
+                              }}
+                              className="px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg disabled:opacity-50"
+                            >
+                              {progBusy ? 'Sending...' : 'Send Programme Reminder'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setNotifyProgId(null)}
+                              className="px-3 py-2 text-sm border border-black/15 bg-white rounded-lg"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -889,18 +1256,18 @@ export function EducationAndCommsPanel({
               Event Registrations ({eventRegistrations.length})
             </h2>
             {eventRegistrations.length === 0 ? (
-              <p className="text-sm text-[#5D5D66]">No workshop RSVPs recorded yet.</p>
+              <p className="text-[15px] text-[#5D5D66]">No workshop RSVPs recorded yet.</p>
             ) : (
               <div className="divide-y divide-black/[0.06]">
                 {eventRegistrations.map((reg) => (
-                  <div key={reg.id} className="py-3 text-sm flex justify-between gap-2">
+                  <div key={reg.id} className="py-3 text-[15px] flex justify-between gap-2">
                     <div>
                       <p className="font-medium text-[#0D0D0F]">
                         {reg.attendeeName} ({reg.attendeeEmail})
                       </p>
                       <p className="text-[#5D5D66]">{reg.eventTitle}</p>
                     </div>
-                    <span className="font-mono text-[#0D7A5F]">
+                    <span className="text-sm font-medium text-[#0D7A5F] shrink-0">
                       {reg.attendanceMode} · {reg.status}
                     </span>
                   </div>
@@ -963,7 +1330,7 @@ export function EducationAndCommsPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-[15px]">
             {(
               [
                 ['problem', 'Problem Framing'],
@@ -983,7 +1350,7 @@ export function EducationAndCommsPanel({
                   onChange={(e) =>
                     setRubricWeights((prev) => ({ ...prev, [k]: Number(e.target.value) }))
                   }
-                  className="w-full px-2 py-1 text-sm font-mono border border-black/15 rounded"
+                  className="w-full px-2.5 py-1.5 text-[15px] tabular-nums border border-black/15 rounded"
                 />
               </div>
             ))}
@@ -995,11 +1362,11 @@ export function EducationAndCommsPanel({
                 max={100}
                 value={rubricPassThreshold}
                 onChange={(e) => setRubricPassThreshold(Number(e.target.value))}
-                className="w-full px-2 py-1 text-sm font-mono border border-black/15 rounded"
+                className="w-full px-2.5 py-1.5 text-[15px] tabular-nums border border-black/15 rounded"
               />
             </div>
           </div>
-          {rubricMsg && <p className="text-sm text-[#0D7A5F] font-medium">{rubricMsg}</p>}
+          {rubricMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{rubricMsg}</p>}
         </div>
 
         {submissions.length === 0 ? (
@@ -1015,14 +1382,14 @@ export function EducationAndCommsPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{sub.title}</h3>
-                  <p className="text-sm text-[#5D5D66]">
+                  <p className="text-[15px] text-[#5D5D66]">
                     {sub.userName} ({sub.userEmail}) · {sub.courseId} · {sub.toolsUsed.join(', ')}
                   </p>
                 </div>
-                <span className="text-sm font-mono uppercase text-[#0D7A5F]">{sub.status}</span>
+                <span className="text-sm font-medium uppercase text-[#0D7A5F]">{sub.status.replace('_', ' ')}</span>
               </div>
               <p className="text-[15px] text-[#5D5D66]">{sub.problemStatement}</p>
-              <p className="text-sm text-[#0D0D0F] bg-[#F9F9FB] p-3 rounded-lg">
+              <p className="text-[15px] text-[#0D0D0F] bg-[#F9F9FB] p-3.5 rounded-lg">
                 {sub.documentationSummary}
               </p>
               {sub.artifactUrl && (
@@ -1030,16 +1397,16 @@ export function EducationAndCommsPanel({
                   <button
                     type="button"
                     onClick={() => openProtectedFile(sub.artifactUrl!, user)}
-                    className="inline-flex items-center gap-1.5 text-sm font-mono text-[#0D7A5F] underline hover:text-[#0B664F]"
+                    className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#0D7A5F] underline hover:text-[#0B664F]"
                   >
-                    Download Attached Submission File ({sub.artifactUrl})
+                    Download Attached Submission File
                   </button>
                 ) : (
                   <a
                     href={sub.artifactUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-sm font-mono text-[#0D7A5F] underline"
+                    className="text-[15px] text-[#0D7A5F] underline break-all"
                   >
                     {sub.artifactUrl}
                   </a>
@@ -1054,7 +1421,7 @@ export function EducationAndCommsPanel({
                   onChange={(e) =>
                     setReviewScores((prev) => ({ ...prev, [sub.id]: Number(e.target.value) }))
                   }
-                  className="sm:col-span-2 px-3 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                  className="sm:col-span-2 px-3 py-2 text-[15px] tabular-nums border border-black/15 rounded-lg"
                 />
                 <input
                   type="text"
@@ -1068,14 +1435,14 @@ export function EducationAndCommsPanel({
                 <button
                   type="button"
                   onClick={() => handleGradeSubmission(sub, 'approved')}
-                  className="sm:col-span-2 px-3 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg"
+                  className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg"
                 >
                   Approve
                 </button>
                 <button
                   type="button"
                   onClick={() => handleGradeSubmission(sub, 'needs_revision')}
-                  className="sm:col-span-2 px-3 py-2 text-sm font-medium text-[#0D0D0F] border border-black/15 rounded-lg"
+                  className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg"
                 >
                   Needs Revision
                 </button>
@@ -1135,14 +1502,14 @@ export function EducationAndCommsPanel({
               <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
                 Live Certificate Eligibility Queue
               </h2>
-              <p className="text-sm text-[#5D5D66]">
+              <p className="text-[15px] text-[#5D5D66]">
                 Rules: 100% lessons completed · Quiz Avg ≥ {minQuizAvg}% · Approved Project ≥ {minProjScore}% (editable in Settings)
               </p>
             </div>
           </div>
 
           {eligibilityList.length === 0 ? (
-            <p className="text-sm text-[#5D5D66]">
+            <p className="text-[15px] text-[#5D5D66]">
               All active learners either already hold certificates or none are enrolled yet.
             </p>
           ) : (
@@ -1150,7 +1517,7 @@ export function EducationAndCommsPanel({
               {eligibilityList.slice(0, 8).map(({ enr, course, evalRes }) => (
                 <div
                   key={enr.id}
-                  className="bg-white border border-black/[0.08] rounded-xl p-4 flex items-center justify-between gap-3 text-sm"
+                  className="bg-white border border-black/[0.08] rounded-xl p-4 flex items-center justify-between gap-3 text-[15px]"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold text-[#0D0D0F] truncate">{enr.userName}</p>
@@ -1159,7 +1526,7 @@ export function EducationAndCommsPanel({
                       {evalRes.quizAvg}% · Project {evalRes.projectScore}%
                     </p>
                     {!evalRes.eligible && (
-                      <p className="text-[15px] font-mono text-[#D97706] mt-0.5">
+                      <p className="text-sm text-[#D97706] mt-0.5">
                         Pending: {evalRes.reasons.join(' · ')}
                       </p>
                     )}
@@ -1176,12 +1543,12 @@ export function EducationAndCommsPanel({
                           score: evalRes.weightedFinalScore
                         })
                       }
-                      className="px-3 py-1.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg shrink-0"
+                      className="px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg shrink-0"
                     >
                       Issue ({evalRes.weightedFinalScore}%)
                     </button>
                   ) : (
-                    <span className="font-mono text-[#5D5D66] shrink-0">In Progress</span>
+                    <span className="text-sm font-medium text-[#5D5D66] shrink-0">In Progress</span>
                   )}
                 </div>
               ))}
@@ -1252,7 +1619,7 @@ export function EducationAndCommsPanel({
                   className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
                 />
               </div>
-              {certMsg && <p className="text-sm text-[#0D7A5F] font-mono">{certMsg}</p>}
+              {certMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{certMsg}</p>}
               <button
                 type="submit"
                 disabled={certSaving}
@@ -1266,17 +1633,17 @@ export function EducationAndCommsPanel({
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
             <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">Issued Registry ({certificates.length})</h2>
             {certificates.length === 0 ? (
-              <p className="text-sm text-[#5D5D66]">No certificates issued in Firestore yet.</p>
+              <p className="text-[15px] text-[#5D5D66]">No certificates issued in Firestore yet.</p>
             ) : (
               certificates.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-3 py-3 border-b border-black/[0.06] last:border-none text-sm"
+                  className="flex items-center justify-between gap-3 py-3 border-b border-black/[0.06] last:border-none text-[15px]"
                 >
                   <div>
                     <p className="font-semibold text-[#0D0D0F]">{c.learnerName}</p>
-                    <p className="font-mono text-[#5D5D66]">
-                      {c.id} · {c.courseId} · Score {c.finalScore}% · {c.status}
+                    <p className="text-sm text-[#5D5D66]">
+                      <span className="font-mono">{c.id}</span> · {c.courseId} · Score {c.finalScore}% · {c.status}
                     </p>
                   </div>
                   <button
@@ -1326,12 +1693,209 @@ export function EducationAndCommsPanel({
   if (section === 'communication') {
     return (
       <div className="space-y-8">
+        {/* Course, Cohort & Platform Activity Broadcast (In-App + Email + SMS) */}
+        <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                Course, Cohort &amp; Activity Reminders (In-App + Email + SMS)
+              </h2>
+              <p className="text-[15px] text-[#5D5D66]">
+                Notify learners automatically via email and SMS when it is time for their course, cohort live session, or platform activity.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-sm font-medium">
+              <span className={integrations.emailActive ? 'text-[#0D7A5F]' : 'text-[#5D5D66]'}>
+                Email: {integrations.emailActive ? 'Active' : 'Configure in Integrations'}
+              </span>
+              <span className={integrations.smsActive ? 'text-[#0D7A5F]' : 'text-[#5D5D66]'}>
+                SMS: {integrations.smsActive ? 'Active' : 'Configure in Integrations'}
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleSendActivityBroadcast} className="space-y-4 text-[15px]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Target Audience</label>
+                <select
+                  value={castTarget}
+                  onChange={(e) => {
+                    const next = e.target.value as
+                      | 'all_learners'
+                      | 'course_enrollees'
+                      | 'cohort_group'
+                      | 'programme_registrants';
+                    setCastTarget(next);
+                    if (next === 'cohort_group') {
+                      setCastCat('cohort');
+                      const ch = cohorts.find((c) => c.id === castCohortId) || cohorts[0];
+                      if (ch) {
+                        setCastCohortId(ch.id);
+                        setCastTitle(`Cohort Session Starting Soon: ${ch.name}`);
+                        setCastBody(
+                          `Hello! Your cohort "${ch.name}" runs ${ch.startDate} to ${ch.endDate}. Log into AI Education Rwanda to join your session and complete today's task.`
+                        );
+                      }
+                    } else if (next === 'programme_registrants') {
+                      setCastCat('programme');
+                      const pr = programmes.find((p) => p.id === castProgId) || programmes[0];
+                      if (pr) {
+                        setCastProgId(pr.id);
+                        setCastTitle(`Live Event Reminder: ${pr.titleEn}`);
+                        setCastBody(
+                          `Reminder: "${pr.titleEn}" begins on ${pr.dateLabel} at ${pr.timeLabel} (${pr.timezone}). ${
+                            pr.meetingUrl ? `Join here: ${pr.meetingUrl}` : `Location: ${pr.locationEn}`
+                          }`
+                        );
+                      }
+                    } else if (next === 'course_enrollees') {
+                      setCastCat('cohort');
+                      const cr = catalog.find((c) => c.id === castCourseId);
+                      if (cr) {
+                        setCastTitle(`Course Activity Reminder: ${cr.title.en}`);
+                        setCastBody(
+                          `It is time for your ${cr.title.en} study session today. Sign in to continue your lessons and keep your streak going.`
+                        );
+                      }
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                >
+                  <option value="course_enrollees">Active Course Enrollees</option>
+                  <option value="cohort_group">Cohort Group</option>
+                  <option value="programme_registrants">Event / Programme Registrants</option>
+                  <option value="all_learners">All Registered Accounts</option>
+                </select>
+              </div>
+
+              {castTarget === 'course_enrollees' && (
+                <div>
+                  <label className="block text-sm font-medium mb-1">Course</label>
+                  <select
+                    value={castCourseId}
+                    onChange={(e) => setCastCourseId(e.target.value)}
+                    className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                  >
+                    {catalog.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} · {c.title.en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {castTarget === 'cohort_group' && (
+                <div>
+                  <label className="block text-sm font-medium mb-1">Cohort</label>
+                  <select
+                    value={castCohortId || cohorts[0]?.id || ''}
+                    onChange={(e) => setCastCohortId(e.target.value)}
+                    className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                  >
+                    {cohorts.length === 0 ? (
+                      <option value="">No cohorts configured yet</option>
+                    ) : (
+                      cohorts.map((ch) => (
+                        <option key={ch.id} value={ch.id}>
+                          {ch.name} ({ch.startDate})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              )}
+
+              {castTarget === 'programme_registrants' && (
+                <div>
+                  <label className="block text-sm font-medium mb-1">Programme / Event</label>
+                  <select
+                    value={castProgId || programmes[0]?.id || ''}
+                    onChange={(e) => setCastProgId(e.target.value)}
+                    className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                  >
+                    {programmes.length === 0 ? (
+                      <option value="">No programmes created yet</option>
+                    ) : (
+                      programmes.map((pr) => (
+                        <option key={pr.id} value={pr.id}>
+                          {pr.titleEn} ({pr.dateLabel})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Alert Category</label>
+                <select
+                  value={castCat}
+                  onChange={(e) => setCastCat(e.target.value as 'cohort' | 'programme' | 'system')}
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                >
+                  <option value="cohort">Course / Cohort Session</option>
+                  <option value="programme">Event / Programme Schedule</option>
+                  <option value="system">Platform Activity Notice</option>
+                </select>
+              </div>
+            </div>
+
+            <input
+              type="text"
+              required
+              value={castTitle}
+              onChange={(e) => setCastTitle(e.target.value)}
+              placeholder="Alert title (e.g. Live Cohort 2 Session Starts at 18:00 CAT)"
+              className="w-full px-3.5 py-2 border border-black/15 rounded-lg"
+            />
+            <textarea
+              rows={2}
+              required
+              value={castBody}
+              onChange={(e) => setCastBody(e.target.value)}
+              placeholder="Reminder details for learners (sent in-app + email + SMS)..."
+              className="w-full px-3.5 py-2 border border-black/15 rounded-lg"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-5 text-[#0D0D0F]">
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={castSendEmail}
+                    onChange={(e) => setCastSendEmail(e.target.checked)}
+                  />
+                  <span>Send Email (respects learner opt-in)</span>
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={castSendSms}
+                    onChange={(e) => setCastSendSms(e.target.checked)}
+                  />
+                  <span>Send SMS (respects learner opt-in)</span>
+                </label>
+              </div>
+              <button
+                type="submit"
+                disabled={castBusy}
+                className="px-5 py-2.5 font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F] disabled:opacity-50"
+              >
+                {castBusy ? 'Dispatching Alerts...' : 'Send Schedule Broadcast'}
+              </button>
+            </div>
+            {castMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{castMsg}</p>}
+          </form>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
               Publish Platform Announcement (EN / RW)
             </h2>
-            <form onSubmit={handlePublishAnnouncement} className="space-y-3">
+            <form onSubmit={handlePublishAnnouncement} className="space-y-3 text-[15px]">
               <div className="grid grid-cols-2 gap-3">
                 <input
                   type="text"
@@ -1339,14 +1903,14 @@ export function EducationAndCommsPanel({
                   value={annTitleEn}
                   onChange={(e) => setAnnTitleEn(e.target.value)}
                   placeholder="Title (English)"
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg"
+                  className="px-3 py-2 border border-black/15 rounded-lg"
                 />
                 <input
                   type="text"
                   value={annTitleRw}
                   onChange={(e) => setAnnTitleRw(e.target.value)}
                   placeholder="Title (Kinyarwanda)"
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg"
+                  className="px-3 py-2 border border-black/15 rounded-lg"
                 />
               </div>
               <textarea
@@ -1355,20 +1919,20 @@ export function EducationAndCommsPanel({
                 value={annBodyEn}
                 onChange={(e) => setAnnBodyEn(e.target.value)}
                 placeholder="Announcement body (English)..."
-                className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg"
               />
               <textarea
                 rows={2}
                 value={annBodyRw}
                 onChange={(e) => setAnnBodyRw(e.target.value)}
                 placeholder="Announcement body (Kinyarwanda)..."
-                className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg"
               />
               <div className="flex items-center justify-between gap-3">
                 <select
                   value={annAudience}
                   onChange={(e) => setAnnAudience(e.target.value as 'all' | 'learners' | 'staff')}
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                  className="px-3 py-2 border border-black/15 rounded-lg bg-white"
                 >
                   <option value="all">Audience: Everyone</option>
                   <option value="learners">Audience: Learners Only</option>
@@ -1377,21 +1941,21 @@ export function EducationAndCommsPanel({
                 <button
                   type="submit"
                   disabled={annBusy}
-                  className="px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  className="px-4 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
                 >
                   {annBusy ? 'Publishing...' : 'Publish Announcement'}
                 </button>
               </div>
             </form>
 
-            {annMsg && <p className="text-sm text-[#0D7A5F] font-medium">{annMsg}</p>}
+            {annMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{annMsg}</p>}
 
             <div className="pt-4 border-t border-black/[0.08] space-y-2">
               <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
                 Published Announcements ({announcements.length})
               </h3>
               {announcements.map((a) => (
-                <div key={a.id} className="bg-[#F9F9FB] rounded-xl p-3 text-sm">
+                <div key={a.id} className="bg-[#F9F9FB] rounded-xl p-3 text-[15px]">
                   <p className="font-semibold text-[#0D0D0F]">
                     {a.titleEn} ({a.audience})
                   </p>
@@ -1403,19 +1967,19 @@ export function EducationAndCommsPanel({
 
           <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
-              Send Direct In-Platform Notification
+              Send Direct Learner Notification
             </h2>
-            <form onSubmit={handleSendDirectNotification} className="space-y-3">
+            <form onSubmit={handleSendDirectNotification} className="space-y-3 text-[15px]">
               <select
                 required
                 value={notifUserId}
                 onChange={(e) => setNotifUserId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
               >
                 <option value="">-- Select recipient --</option>
                 {users.map((u) => (
                   <option key={u.uid} value={u.uid}>
-                    {u.displayName} ({u.email})
+                    {u.displayName} ({u.email}){u.phoneNumber ? ` · ${u.phoneNumber}` : ''}
                   </option>
                 ))}
               </select>
@@ -1428,12 +1992,16 @@ export function EducationAndCommsPanel({
                       | 'payment'
                       | 'assessment'
                       | 'certificate'
+                      | 'cohort'
+                      | 'programme'
                       | 'system'
                   )
                 }
-                className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
               >
                 <option value="system">System Alert</option>
+                <option value="cohort">Cohort / Course Schedule</option>
+                <option value="programme">Programme / Live Event</option>
                 <option value="enrollment">Enrollment Confirmation</option>
                 <option value="payment">Payment Update</option>
                 <option value="assessment">Assessment Feedback</option>
@@ -1445,7 +2013,7 @@ export function EducationAndCommsPanel({
                 value={notifTitle}
                 onChange={(e) => setNotifTitle(e.target.value)}
                 placeholder="Notification title"
-                className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg"
               />
               <textarea
                 rows={3}
@@ -1453,12 +2021,30 @@ export function EducationAndCommsPanel({
                 value={notifBody}
                 onChange={(e) => setNotifBody(e.target.value)}
                 placeholder="Notification message..."
-                className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg"
               />
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={notifSendEmail}
+                    onChange={(e) => setNotifSendEmail(e.target.checked)}
+                  />
+                  <span>Also send Email</span>
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={notifSendSms}
+                    onChange={(e) => setNotifSendSms(e.target.checked)}
+                  />
+                  <span>Also send SMS</span>
+                </label>
+              </div>
               <button
                 type="submit"
                 disabled={notifBusy}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-4 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
               >
                 {notifBusy ? 'Sending...' : 'Send Notification'}
               </button>
@@ -1473,7 +2059,7 @@ export function EducationAndCommsPanel({
               <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
                 Transactional Email Templates (EN / RW)
               </h2>
-              <p className="text-sm text-[#5D5D66]">
+              <p className="text-[15px] text-[#5D5D66]">
                 SMTP / Resend Gateway Status:{' '}
                 <strong className={integrations.emailActive ? 'text-[#0D7A5F]' : 'text-[#D97706]'}>
                   {integrations.emailActive ? 'Active' : 'Inactive (templates stored for launch readiness)'}
@@ -1483,7 +2069,7 @@ export function EducationAndCommsPanel({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <form onSubmit={handleSaveEmailTemplate} className="lg:col-span-7 space-y-3 text-sm">
+            <form onSubmit={handleSaveEmailTemplate} className="lg:col-span-7 space-y-3 text-[15px]">
               <div className="grid grid-cols-2 gap-3">
                 <select
                   value={tplKey}
@@ -1558,7 +2144,7 @@ export function EducationAndCommsPanel({
               </button>
             </form>
 
-            <div className="lg:col-span-5 space-y-2 text-sm">
+            <div className="lg:col-span-5 space-y-2 text-[15px]">
               <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
                 Saved Templates ({emailTemplates.length})
               </h3>
@@ -1567,7 +2153,7 @@ export function EducationAndCommsPanel({
               ) : (
                 emailTemplates.map((t) => (
                   <div key={t.id} className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3">
-                    <p className="font-mono font-semibold text-[#0D7A5F]">{t.templateKey}</p>
+                    <p className="font-mono text-sm font-semibold text-[#0D7A5F]">{t.templateKey}</p>
                     <p className="font-medium text-[#0D0D0F]">{t.subjectEn}</p>
                   </div>
                 ))
@@ -1599,7 +2185,7 @@ export function EducationAndCommsPanel({
                 key={s}
                 type="button"
                 onClick={() => setTicketFilter(s)}
-                className={`px-2.5 py-1 text-sm rounded-md capitalize ${
+                className={`px-3 py-1.5 text-sm rounded-md capitalize ${
                   ticketFilter === s ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
                 }`}
               >
@@ -1610,7 +2196,7 @@ export function EducationAndCommsPanel({
         </div>
 
         {filteredTickets.length === 0 ? (
-          <p className="text-sm text-[#5D5D66]">No support tickets in this view.</p>
+          <p className="text-[15px] text-[#5D5D66]">No support tickets in this view.</p>
         ) : (
           <div className="space-y-4">
             {filteredTickets.map((t) => {
@@ -1618,16 +2204,16 @@ export function EducationAndCommsPanel({
               return (
                 <div
                   key={t.id}
-                  className="border border-black/[0.08] rounded-xl p-4 space-y-3 text-sm"
+                  className="border border-black/[0.08] rounded-xl p-4 space-y-3 text-[15px]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-semibold text-[15px] text-[#0D0D0F]">{t.subject}</span>
+                      <span className="font-semibold text-base text-[#0D0D0F]">{t.subject}</span>
                       <p className="text-[#5D5D66]">
                         {t.userName} ({t.userEmail}) · {t.category} · Priority: {t.priority}
                       </p>
                     </div>
-                    <span className="font-mono uppercase text-[#0D7A5F]">
+                    <span className="text-sm font-medium uppercase text-[#0D7A5F]">
                       {t.status.replace('_', ' ')}
                     </span>
                   </div>
@@ -1637,9 +2223,9 @@ export function EducationAndCommsPanel({
                   {msgs.length > 0 && (
                     <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-lg p-3 space-y-2">
                       {msgs.map((m) => (
-                        <div key={m.id} className="text-sm">
+                        <div key={m.id} className="text-[15px]">
                           <span
-                            className={`font-mono font-semibold ${
+                            className={`font-semibold ${
                               m.senderRole === 'staff' ? 'text-[#0D7A5F]' : 'text-[#0D0D0F]'
                             }`}
                           >
@@ -1660,20 +2246,20 @@ export function EducationAndCommsPanel({
                         setTicketReplies((prev) => ({ ...prev, [t.id]: e.target.value }))
                       }
                       placeholder="Write a message reply to learner..."
-                      className="flex-1 min-w-[200px] px-3 py-1.5 border border-black/15 rounded-lg"
+                      className="flex-1 min-w-[200px] px-3 py-2 border border-black/15 rounded-lg"
                     />
                     <button
                       type="button"
                       disabled={replyBusyId === t.id}
                       onClick={() => handleSendTicketReply(t)}
-                      className="px-3 py-1.5 bg-[#0D0D0F] text-white rounded-lg"
+                      className="px-3.5 py-2 bg-[#0D0D0F] text-white rounded-lg"
                     >
                       {replyBusyId === t.id ? 'Sending...' : 'Send Reply'}
                     </button>
                   </div>
 
                   {/* Resolution status bar */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-black/[0.06]">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-black/[0.06]">
                     <input
                       type="text"
                       value={ticketNotes[t.id] ?? t.resolutionNote ?? ''}
@@ -1681,26 +2267,26 @@ export function EducationAndCommsPanel({
                         setTicketNotes((prev) => ({ ...prev, [t.id]: e.target.value }))
                       }
                       placeholder="Final resolution summary..."
-                      className="flex-1 min-w-[180px] px-3 py-1.5 border border-black/15 rounded-lg"
+                      className="flex-1 min-w-[180px] px-3 py-2 border border-black/15 rounded-lg"
                     />
                     <button
                       type="button"
                       onClick={() => handleUpdateTicket(t, 'in_progress')}
-                      className="px-3 py-1.5 border border-black/15 rounded-lg"
+                      className="px-3 py-2 border border-black/15 rounded-lg"
                     >
                       In Progress
                     </button>
                     <button
                       type="button"
                       onClick={() => handleUpdateTicket(t, 'resolved')}
-                      className="px-3 py-1.5 bg-[#0D7A5F] text-white rounded-lg"
+                      className="px-3 py-2 bg-[#0D7A5F] text-white rounded-lg"
                     >
                       Resolve
                     </button>
                     <button
                       type="button"
                       onClick={() => handleUpdateTicket(t, 'closed')}
-                      className="px-3 py-1.5 border border-black/15 rounded-lg"
+                      className="px-3 py-2 border border-black/15 rounded-lg"
                     >
                       Close
                     </button>
@@ -1728,18 +2314,18 @@ export function EducationAndCommsPanel({
 
       <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
         <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
-          Public Inquiries & Waitlists ({inquiries.length})
+          Public Inquiries &amp; Waitlists ({inquiries.length})
         </h2>
         {inquiries.length === 0 ? (
-          <p className="text-sm text-[#5D5D66]">No public inquiries submitted yet.</p>
+          <p className="text-[15px] text-[#5D5D66]">No public inquiries submitted yet.</p>
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {inquiries.map((inq) => (
-              <div key={inq.id} className="py-3 text-sm">
+              <div key={inq.id} className="py-3 text-[15px]">
                 <p className="font-semibold text-[#0D0D0F]">
                   {inq.name} · {inq.email}
                 </p>
-                <p className="text-[#0D7A5F] font-mono">
+                <p className="text-sm font-medium text-[#0D7A5F]">
                   {inq.type} · {inq.topic || inq.courseSlug}
                 </p>
                 {inq.message && <p className="text-[#5D5D66] mt-1">{inq.message}</p>}

@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type RequestHandler, type Res
 import crypto from 'crypto';
 import fs from 'fs';
 import http from 'http';
+import nodemailer from 'nodemailer';
 import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
@@ -531,6 +532,9 @@ async function resolveStaffRoleFromToken(
   decoded: VerifiedFirebaseToken,
   rawToken: string
 ): Promise<{ isStaff: boolean; isEducationStaff: boolean; role: string }> {
+  if (!decoded.emailVerified) {
+    return { isStaff: false, isEducationStaff: false, role: 'learner' };
+  }
   if (decoded.isSuperadmin) {
     return { isStaff: true, isEducationStaff: true, role: 'superadmin' };
   }
@@ -930,6 +934,213 @@ function maskPhone(localNineDigits: string): string {
   return `+250 ${localNineDigits.slice(0, 3)} *** ${localNineDigits.slice(-2)}`;
 }
 
+function normalizeInternationalPhoneForSms(rawPhone: string): string | null {
+  const rwandaLocal = normalizeRwandaPhone(rawPhone);
+  if (rwandaLocal) return `+250${rwandaLocal}`;
+  const cleaned = rawPhone.replace(/[\s\-().]/g, '');
+  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function sendEmailMessage(params: {
+  cfg: EffectiveGatewayConfig['email'];
+  to: string;
+  subject: string;
+  textBody: string;
+  htmlBody: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const { cfg, to, subject, textBody, htmlBody } = params;
+  const recipient = to.trim();
+  if (!recipient || !recipient.includes('@')) {
+    return { ok: false, error: 'Invalid email address.' };
+  }
+  const fromAddr = cfg.fromEmail || cfg.smtpUser || 'AI Education Rwanda <notifications@aieducation.rw>';
+
+  if (cfg.provider === 'resend') {
+    if (!cfg.apiKey) {
+      return { ok: false, error: 'Resend API key is not configured.' };
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cfg.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromAddr,
+          to: [recipient],
+          subject,
+          text: textBody,
+          html: htmlBody
+        }),
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        return { ok: false, error: `Resend HTTP ${res.status}: ${errText.slice(0, 140)}` };
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Resend request failed.' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  if (!cfg.smtpHost) {
+    return { ok: false, error: 'SMTP host is not configured.' };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: cfg.smtpHost,
+      port: cfg.smtpPort || 587,
+      secure: (cfg.smtpPort || 587) === 465,
+      ...(cfg.smtpUser
+        ? {
+            auth: {
+              user: cfg.smtpUser,
+              pass: cfg.smtpPass
+            }
+          }
+        : {})
+    });
+    await transporter.sendMail({
+      from: fromAddr,
+      to: recipient,
+      subject,
+      text: textBody,
+      html: htmlBody
+    });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'SMTP delivery failed.' };
+  }
+}
+
+async function sendSmsMessage(params: {
+  cfg: EffectiveGatewayConfig['sms'];
+  toPhone: string;
+  message: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const { cfg, toPhone, message } = params;
+  const normalizedPhone = normalizeInternationalPhoneForSms(toPhone);
+  if (!normalizedPhone) {
+    return { ok: false, error: `Invalid mobile number format: ${toPhone}` };
+  }
+  const cleanMsg = message.trim().slice(0, 480);
+  if (!cleanMsg) {
+    return { ok: false, error: 'SMS message body is empty.' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    if (cfg.provider === 'africastalking') {
+      if (!cfg.apiKey || !cfg.username) {
+        return { ok: false, error: "Africa's Talking username and API key are required." };
+      }
+      const form = new URLSearchParams({
+        username: cfg.username,
+        to: normalizedPhone,
+        message: cleanMsg
+      });
+      if (cfg.senderId) {
+        form.set('from', cfg.senderId);
+      }
+      const endpoint =
+        cfg.username.toLowerCase() === 'sandbox'
+          ? 'https://api.sandbox.africastalking.com/version1/messaging'
+          : 'https://api.africastalking.com/version1/messaging';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          apiKey: cfg.apiKey,
+          Accept: 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: form.toString(),
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        return { ok: false, error: `Africa's Talking HTTP ${res.status}: ${errText.slice(0, 140)}` };
+      }
+      return { ok: true };
+    }
+
+    if (cfg.provider === 'twilio') {
+      if (!cfg.username || !cfg.apiKey || !cfg.senderId) {
+        return { ok: false, error: 'Twilio Account SID, Auth Token, and Sender ID/From number are required.' };
+      }
+      const basic = Buffer.from(`${cfg.username}:${cfg.apiKey}`).toString('base64');
+      const form = new URLSearchParams({
+        To: normalizedPhone,
+        From: cfg.senderId,
+        Body: cleanMsg
+      });
+      const res = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(cfg.username)}/Messages.json`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${basic}`,
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: form.toString(),
+          signal: controller.signal
+        }
+      );
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        return { ok: false, error: `Twilio HTTP ${res.status}: ${errText.slice(0, 140)}` };
+      }
+      return { ok: true };
+    }
+
+    // Custom webhook SMS provider (username holds endpoint URL)
+    if (!cfg.username.startsWith('http://') && !cfg.username.startsWith('https://')) {
+      return { ok: false, error: 'Custom SMS provider requires an https:// endpoint URL in Username / URL field.' };
+    }
+    const res = await fetch(cfg.username, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(cfg.apiKey ? { Authorization: `Bearer ${cfg.apiKey}` } : {})
+      },
+      body: JSON.stringify({
+        to: normalizedPhone,
+        senderId: cfg.senderId || 'AI-EDU-RW',
+        message: cleanMsg
+      }),
+      signal: controller.signal
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      return { ok: false, error: `Custom SMS HTTP ${res.status}: ${errText.slice(0, 140)}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'SMS request failed.' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // =========================================================================
 // Express Server Setup
 // =========================================================================
@@ -1070,8 +1281,8 @@ async function startServer() {
         return;
       }
       const decoded = await verifyFirebaseIdToken(tokenStr);
-      if (!decoded || !decoded.emailVerified) {
-        res.status(401).json({ error: 'Verified account token required.' });
+      if (!decoded) {
+        res.status(401).json({ error: 'Valid account token required.' });
         return;
       }
 
@@ -1306,8 +1517,8 @@ async function startServer() {
         return;
       }
       const decoded = await verifyFirebaseIdToken(tokenStr);
-      if (!decoded || !decoded.emailVerified) {
-        res.status(401).json({ error: 'Verified account token required.' });
+      if (!decoded) {
+        res.status(401).json({ error: 'Valid account token required.' });
         return;
       }
 
@@ -1443,8 +1654,8 @@ async function startServer() {
         return;
       }
       const decoded = await verifyFirebaseIdToken(tokenStr);
-      if (!decoded || !decoded.emailVerified) {
-        res.status(401).json({ error: 'Verified account required.' });
+      if (!decoded) {
+        res.status(401).json({ error: 'Authentication required.' });
         return;
       }
       if (decoded.uid !== meta.ownerUid) {
@@ -1486,8 +1697,8 @@ async function startServer() {
           return;
         }
         const decoded = await verifyFirebaseIdToken(tokenStr);
-        if (!decoded || !decoded.emailVerified) {
-          res.status(401).json({ error: 'Verified account required.' });
+        if (!decoded) {
+          res.status(401).json({ error: 'Authentication required.' });
           return;
         }
         if (decoded.uid !== meta.ownerUid) {
@@ -1530,8 +1741,8 @@ async function startServer() {
       return;
     }
     const decoded = await verifyFirebaseIdToken(tokenStr);
-    if (!decoded || !decoded.emailVerified) {
-      res.status(401).json({ error: 'Verified account required.' });
+    if (!decoded) {
+      res.status(401).json({ error: 'Authentication required.' });
       return;
     }
     const fileId = String(req.params.fileId || '').trim();
@@ -1693,11 +1904,178 @@ async function startServer() {
   );
 
   app.post(
+    '/api/notifications/dispatch',
+    createRateLimiter('notifications_dispatch', 40, 60_000),
+    async (req, res) => {
+      const tokenStr = extractBearerToken(req);
+      if (!tokenStr) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+      const decoded = await verifyFirebaseIdToken(tokenStr);
+      if (!decoded) {
+        res.status(401).json({ error: 'Invalid authentication token.' });
+        return;
+      }
+
+      const staffInfo = await resolveStaffRoleFromToken(decoded, tokenStr);
+      const body = req.body as {
+        recipients?: Array<{
+          uid?: string;
+          email?: string;
+          phone?: string;
+          name?: string;
+          notifyEmail?: boolean;
+          notifySms?: boolean;
+        }>;
+        title?: string;
+        message?: string;
+        category?: string;
+        channels?: { email?: boolean; sms?: boolean };
+      };
+
+      const title = String(body.title || '').trim().slice(0, 160);
+      const message = String(body.message || '').trim().slice(0, 1000);
+      if (!title || !message) {
+        res.status(400).json({ error: 'Notification title and message are required.' });
+        return;
+      }
+
+      const rawRecipients = Array.isArray(body.recipients) ? body.recipients.slice(0, 100) : [];
+      if (rawRecipients.length === 0) {
+        res.status(400).json({ error: 'At least one recipient is required.' });
+        return;
+      }
+
+      if (!staffInfo.isStaff) {
+        const allSelf = rawRecipients.every(
+          (r) =>
+            (r.uid && r.uid === decoded.uid) ||
+            (!r.uid && r.email && r.email.trim().toLowerCase() === decoded.email)
+        );
+        if (!allSelf) {
+          res.status(403).json({
+            error: 'Staff privileges are required to dispatch email or SMS alerts to other users.'
+          });
+          return;
+        }
+      }
+
+      const eff = getEffectiveGatewayConfig();
+      const wantEmail = body.channels?.email !== false;
+      const wantSms = body.channels?.sms !== false;
+      const emailReady = eff.email.enabled && eff.email.configured;
+      const smsReady = eff.sms.enabled && eff.sms.configured;
+
+      const emailSkippedReason = !wantEmail
+        ? 'Email channel deselected.'
+        : !eff.email.enabled
+          ? 'Email gateway is disabled in Superadmin Settings.'
+          : !eff.email.configured
+            ? 'Email credentials are not configured yet.'
+            : null;
+      const smsSkippedReason = !wantSms
+        ? 'SMS channel deselected.'
+        : !eff.sms.enabled
+          ? 'SMS gateway is disabled in Superadmin Settings.'
+          : !eff.sms.configured
+            ? 'SMS credentials are not configured yet.'
+            : null;
+
+      let emailSent = 0;
+      let smsSent = 0;
+      const errors: string[] = [];
+      const seenEmails = new Set<string>();
+      const seenPhones = new Set<string>();
+
+      const cleanCategory = String(body.category || 'system').replace(/_/g, ' ');
+      const textBody = `${title}\n\n${message}\n\n— AI Education Rwanda (${cleanCategory})`;
+      const htmlBody = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; color: #0D0D0F;">
+          <p style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0D7A5F; margin: 0 0 8px;">AI Education Rwanda · ${escapeHtml(cleanCategory)}</p>
+          <h2 style="font-size: 20px; line-height: 1.3; margin: 0 0 12px; color: #0D0D0F;">${escapeHtml(title)}</h2>
+          <p style="font-size: 15px; line-height: 1.6; color: #3F3F46; white-space: pre-line; margin: 0 0 20px;">${escapeHtml(message)}</p>
+          <hr style="border: 0; border-top: 1px solid #E4E4E7; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #71717A; margin: 0;">You received this notification based on your AI Education Rwanda course, cohort, or platform activity settings.</p>
+        </div>
+      `;
+      const smsText = `AI Education Rwanda: ${title} - ${message}`.slice(0, 320);
+
+      for (let i = 0; i < rawRecipients.length; i += 8) {
+        const chunk = rawRecipients.slice(i, i + 8);
+        await Promise.all(
+          chunk.map(async (rec) => {
+            const targetEmail = (rec.email || '').trim().toLowerCase();
+            if (
+              wantEmail &&
+              emailReady &&
+              rec.notifyEmail !== false &&
+              targetEmail &&
+              targetEmail.includes('@') &&
+              !seenEmails.has(targetEmail)
+            ) {
+              seenEmails.add(targetEmail);
+              const eRes = await sendEmailMessage({
+                cfg: eff.email,
+                to: targetEmail,
+                subject: `${title} · AI Education Rwanda`,
+                textBody,
+                htmlBody
+              });
+              if (eRes.ok) {
+                emailSent += 1;
+              } else if (eRes.error && errors.length < 5) {
+                errors.push(`Email (${targetEmail}): ${eRes.error}`);
+              }
+            }
+
+            const rawPhone = (rec.phone || '').trim();
+            const normPhone = rawPhone ? normalizeInternationalPhoneForSms(rawPhone) : null;
+            if (
+              wantSms &&
+              smsReady &&
+              rec.notifySms !== false &&
+              normPhone &&
+              !seenPhones.has(normPhone)
+            ) {
+              seenPhones.add(normPhone);
+              const sRes = await sendSmsMessage({
+                cfg: eff.sms,
+                toPhone: normPhone,
+                message: smsText
+              });
+              if (sRes.ok) {
+                smsSent += 1;
+              } else if (sRes.error && errors.length < 5) {
+                errors.push(`SMS (${normPhone}): ${sRes.error}`);
+              }
+            }
+          })
+        );
+      }
+
+      res.json({
+        ok: true,
+        emailActive: emailReady,
+        smsActive: smsReady,
+        emailSent,
+        smsSent,
+        emailSkippedReason,
+        smsSkippedReason,
+        errors
+      });
+    }
+  );
+
+  app.post(
     '/api/admin/integrations/test',
     createRateLimiter('admin_api', 20, 60_000),
     requireSuperadmin,
     async (req, res) => {
-      const { target } = req.body as { target?: 'momo' | 'airtel' | 'email' | 'sms' };
+      const { target, testRecipient } = req.body as {
+        target?: 'momo' | 'airtel' | 'email' | 'sms';
+        testRecipient?: string;
+      };
       const eff = getEffectiveGatewayConfig();
       if (target === 'momo') {
         if (!eff.momo.configured) {
@@ -1733,21 +2111,62 @@ async function startServer() {
       }
 
       if (target === 'email') {
+        if (!eff.email.configured) {
+          res.json({
+            ok: false,
+            message: 'Email provider credentials not configured yet.'
+          });
+          return;
+        }
+        if (testRecipient && testRecipient.includes('@')) {
+          const sendRes = await sendEmailMessage({
+            cfg: eff.email,
+            to: testRecipient.trim(),
+            subject: 'Test Alert · AI Education Rwanda',
+            textBody: 'Your AI Education Rwanda email notification gateway is connected and delivering alerts.',
+            htmlBody:
+              '<p><strong>AI Education Rwanda:</strong> Your email notification gateway is connected and delivering course/cohort alerts.</p>'
+          });
+          res.json({
+            ok: sendRes.ok,
+            message: sendRes.ok
+              ? `Live test email delivered to ${testRecipient.trim()} via ${eff.email.provider}.`
+              : `Email delivery test failed: ${sendRes.error || 'Unknown error'}`
+          });
+          return;
+        }
         res.json({
-          ok: eff.email.configured,
-          message: eff.email.configured
-            ? `Email (${eff.email.provider}) configuration saved for ${eff.email.fromEmail}.`
-            : 'Email provider credentials not configured yet.'
+          ok: true,
+          message: `Email (${eff.email.provider}) configuration saved for ${eff.email.fromEmail}. Enter a test email address to send a live test.`
         });
         return;
       }
 
       if (target === 'sms') {
+        if (!eff.sms.configured) {
+          res.json({
+            ok: false,
+            message: 'SMS gateway API key not configured yet.'
+          });
+          return;
+        }
+        if (testRecipient && testRecipient.trim()) {
+          const sendRes = await sendSmsMessage({
+            cfg: eff.sms,
+            toPhone: testRecipient.trim(),
+            message: 'AI Education Rwanda: Your SMS notification gateway test succeeded.'
+          });
+          res.json({
+            ok: sendRes.ok,
+            message: sendRes.ok
+              ? `Live test SMS sent to ${testRecipient.trim()} via ${eff.sms.provider}.`
+              : `SMS delivery test failed: ${sendRes.error || 'Unknown error'}`
+          });
+          return;
+        }
         res.json({
-          ok: eff.sms.configured,
-          message: eff.sms.configured
-            ? `SMS gateway (${eff.sms.provider}) credentials saved.`
-            : 'SMS gateway API key not configured yet.'
+          ok: true,
+          message: `SMS gateway (${eff.sms.provider}) credentials saved. Enter a phone number to send a live test.`
         });
         return;
       }

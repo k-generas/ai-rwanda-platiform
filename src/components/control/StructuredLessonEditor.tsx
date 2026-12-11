@@ -501,7 +501,7 @@ export function StructuredLessonEditor({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div>
-              <label className="block text-[15px] font-mono text-[#5D5D66] mb-1">COURSE</label>
+              <label className="block text-sm font-medium text-[#5D5D66] mb-1">Course</label>
               <select
                 value={selectedCourseId}
                 onChange={(e) => {
@@ -509,7 +509,7 @@ export function StructuredLessonEditor({
                   setSelectedLessonId('');
                   setDraft(null);
                 }}
-                className="px-3 py-2 text-sm border border-black/15 rounded-lg bg-white min-w-[200px]"
+                className="px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white min-w-[200px]"
               >
                 {catalog.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -520,8 +520,8 @@ export function StructuredLessonEditor({
             </div>
 
             <div>
-              <label className="block text-[15px] font-mono text-[#5D5D66] mb-1">
-                LESSON ({courseLessons.length} in Firestore)
+              <label className="block text-sm font-medium text-[#5D5D66] mb-1">
+                Lesson ({courseLessons.length} in catalog)
               </label>
               <select
                 value={draft?.id || selectedLessonId}
@@ -532,7 +532,7 @@ export function StructuredLessonEditor({
                     loadDraftFromLesson(found);
                   }
                 }}
-                className="px-3 py-2 text-sm border border-black/15 rounded-lg bg-white min-w-[240px]"
+                className="px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white min-w-[240px]"
               >
                 {courseLessons.length === 0 ? (
                   <option value="">No Firestore lessons yet (click + New Lesson)</option>
@@ -551,9 +551,9 @@ export function StructuredLessonEditor({
             <button
               type="button"
               onClick={handleCreateLesson}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>New Lesson</span>
             </button>
 
@@ -562,13 +562,13 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={() => setPreviewMode((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium rounded-lg border ${
                     previewMode
                       ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
                       : 'bg-white text-[#0D0D0F] border-black/15 hover:border-black/35'
                   }`}
                 >
-                  <Eye className="w-3.5 h-3.5" />
+                  <Eye className="w-4 h-4" />
                   <span>{previewMode ? 'Exit Preview' : 'Learner Preview'}</span>
                 </button>
 
@@ -579,9 +579,9 @@ export function StructuredLessonEditor({
                     setHistoryOpen(next);
                     if (next) loadVersions(draft.id);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
                 >
-                  <History className="w-3.5 h-3.5" />
+                  <History className="w-4 h-4" />
                   <span>Versions</span>
                 </button>
 
@@ -589,9 +589,9 @@ export function StructuredLessonEditor({
                   type="button"
                   onClick={() => persistLesson(draft, blocksEn, blocksRw, true)}
                   disabled={saveState === 'saving'}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-4 h-4" />
                   <span>{saveState === 'saving' ? 'Saving...' : 'Save Lesson'}</span>
                 </button>
               </>
@@ -600,16 +600,16 @@ export function StructuredLessonEditor({
         </div>
 
         {/* Status Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-black/[0.06] text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-black/[0.06] text-[15px]">
           <div className="flex items-center gap-3 text-[#5D5D66]">
-            {draft && <span className="font-mono">ID: {draft.id}</span>}
+            {draft && <span className="font-mono text-sm">ID: {draft.id}</span>}
             {saveState === 'dirty' && <span className="text-[#D97706]">Unsaved changes (autosaving...)</span>}
             {saveState === 'saving' && <span className="text-[#0D7A5F]">Saving to Firestore...</span>}
             {statusMessage && <span className="text-[#0D7A5F]">{statusMessage}</span>}
           </div>
 
           {completeness && (
-            <div className="flex items-center gap-2 font-mono tabular-nums">
+            <div className="flex items-center gap-2 text-sm font-medium tabular-nums">
               <span className="text-[#5D5D66]">
                 EN {completeness.enBlockCount} blocks · RW {completeness.rwBlockCount} blocks
               </span>
@@ -627,33 +627,33 @@ export function StructuredLessonEditor({
 
       {/* Workspace Split: Left Outline Rail + Right Lesson Editor */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-4 xl:col-span-3 bg-white border border-black/[0.08] rounded-2xl p-4 space-y-3 lg:sticky lg:top-20">
+        <aside className="lg:col-span-4 xl:col-span-3 bg-white border border-black/[0.08] rounded-2xl p-4 space-y-3 lg:sticky lg:top-0">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display font-mono uppercase tracking-wider text-[#0D0D0F]">
+            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
               Outline ({courseLessons.length})
             </h3>
             <button
               type="button"
               onClick={handleCreateLesson}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-md"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-md"
             >
-              <Plus className="w-3 h-3" />
+              <Plus className="w-3.5 h-3.5" />
               <span>New</span>
             </button>
           </div>
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#5D5D66] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#5D5D66] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={railSearch}
               onChange={(e) => setRailSearch(e.target.value)}
               placeholder="Jump to day or title..."
-              className="w-full pl-8 pr-2.5 py-1.5 text-sm bg-[#F9F9FB] border border-black/10 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+              className="w-full pl-9 pr-3 py-2 text-[15px] bg-[#F9F9FB] border border-black/10 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
             />
           </div>
-          <div className="space-y-1 max-h-[60vh] overflow-y-auto pr-1">
+          <div className="space-y-1.5 max-h-[60vh] overflow-y-auto admin-scroll pr-1">
             {filteredRailLessons.length === 0 ? (
-              <p className="text-sm text-[#5D5D66] py-4 text-center">No matching lessons.</p>
+              <p className="text-[15px] text-[#5D5D66] py-4 text-center">No matching lessons.</p>
             ) : (
               filteredRailLessons.map((les) => {
                 const isSelected = (draft?.id || selectedLessonId) === les.id;
@@ -667,15 +667,15 @@ export function StructuredLessonEditor({
                       setSelectedLessonId(les.id);
                       loadDraftFromLesson(les);
                     }}
-                    className={`w-full text-left px-3 py-2 rounded-xl border transition-colors text-sm ${
+                    className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors text-[15px] ${
                       isSelected
                         ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
                         : 'bg-white text-[#0D0D0F] border-black/[0.06] hover:border-black/25'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 font-mono text-[15px]">
+                    <div className="flex items-center justify-between gap-2 text-sm font-medium tabular-nums">
                       <span className={isSelected ? 'text-[#34D399]' : 'text-[#0D7A5F]'}>
-                        DAY {les.dayNumber}
+                        Day {les.dayNumber}
                       </span>
                       <span className={isSelected ? 'text-white/70' : 'text-[#5D5D66]'}>
                         {enB}/{rwB} blk{les.isSample ? ' · Sample' : ''}
@@ -793,8 +793,8 @@ export function StructuredLessonEditor({
                 Preview Kinyarwanda
               </button>
             </div>
-            <span className="text-sm font-mono text-[#0D7A5F]">
-              LIVE LEARNER PREVIEW · Day {draft.dayNumber} · {draft.estimatedMinutes || 15} min
+            <span className="text-sm font-medium text-[#0D7A5F]">
+              Live Learner Preview · Day {draft.dayNumber} · {draft.estimatedMinutes || 15} min
             </span>
           </div>
 
@@ -816,13 +816,13 @@ export function StructuredLessonEditor({
         /* STRUCTURED 14-BLOCK EDITOR */
         <div className="space-y-6">
           {/* Lesson Identity & Settings */}
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5 grid grid-cols-2 sm:grid-cols-6 gap-3 text-sm">
+          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5 grid grid-cols-2 sm:grid-cols-6 gap-3 text-[15px]">
             <div>
-              <label className="block text-[#5D5D66] mb-1">Module</label>
+              <label className="block text-sm text-[#5D5D66] mb-1">Module</label>
               <select
                 value={draft.moduleId || ''}
                 onChange={(e) => setDraft({ ...draft, moduleId: e.target.value })}
-                className="w-full px-2.5 py-1.5 bg-white border border-black/15 rounded-lg"
+                className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg"
               >
                 <option value="">Unassigned</option>
                 {courseModules.map((m) => (
@@ -833,42 +833,42 @@ export function StructuredLessonEditor({
               </select>
             </div>
             <div>
-              <label className="block text-[#5D5D66] mb-1">Day #</label>
+              <label className="block text-sm text-[#5D5D66] mb-1">Day #</label>
               <input
                 type="number"
                 min={1}
                 max={365}
                 value={draft.dayNumber}
                 onChange={(e) => setDraft({ ...draft, dayNumber: Number(e.target.value) })}
-                className="w-full px-2.5 py-1.5 bg-white border border-black/15 rounded-lg font-mono"
+                className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[#5D5D66] mb-1">Est. Minutes</label>
+              <label className="block text-sm text-[#5D5D66] mb-1">Est. Minutes</label>
               <input
                 type="number"
                 min={1}
                 max={600}
                 value={draft.estimatedMinutes || 15}
                 onChange={(e) => setDraft({ ...draft, estimatedMinutes: Number(e.target.value) })}
-                className="w-full px-2.5 py-1.5 bg-white border border-black/15 rounded-lg font-mono"
+                className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[#5D5D66] mb-1">EN Publish State</label>
+              <label className="block text-sm text-[#5D5D66] mb-1">EN Publish State</label>
               <select
                 value={draft.enStatus || 'draft'}
                 onChange={(e) =>
                   setDraft({ ...draft, enStatus: e.target.value as 'draft' | 'published' })
                 }
-                className="w-full px-2.5 py-1.5 bg-white border border-black/15 rounded-lg"
+                className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg"
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
               </select>
             </div>
             <div>
-              <label className="block text-[#5D5D66] mb-1">RW Publish State</label>
+              <label className="block text-sm text-[#5D5D66] mb-1">RW Publish State</label>
               <select
                 value={draft.rwStatus || 'draft'}
                 onChange={(e) =>
@@ -877,7 +877,7 @@ export function StructuredLessonEditor({
                     rwStatus: e.target.value as 'draft' | 'translation_needed' | 'published'
                   })
                 }
-                className="w-full px-2.5 py-1.5 bg-white border border-black/15 rounded-lg"
+                className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg"
               >
                 <option value="draft">Draft</option>
                 <option value="translation_needed">Translation Needed</option>
@@ -885,7 +885,7 @@ export function StructuredLessonEditor({
               </select>
             </div>
             <div className="flex flex-col justify-end gap-1.5">
-              <label className="inline-flex items-center gap-1.5 text-[#0D0D0F]">
+              <label className="inline-flex items-center gap-2 text-[#0D0D0F]">
                 <input
                   type="checkbox"
                   checked={draft.isSample}
@@ -893,7 +893,7 @@ export function StructuredLessonEditor({
                 />
                 <span>Free Sample</span>
               </label>
-              <label className="inline-flex items-center gap-1.5 text-[#0D0D0F]">
+              <label className="inline-flex items-center gap-2 text-[#0D0D0F]">
                 <input
                   type="checkbox"
                   checked={draft.isRequired !== false}
@@ -911,7 +911,7 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={() => setActiveLang('en')}
-                  className={`px-3.5 py-1.5 text-sm font-medium rounded-lg ${
+                  className={`px-3.5 py-2 text-[15px] font-medium rounded-lg ${
                     activeLang === 'en' ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
                   }`}
                 >
@@ -920,7 +920,7 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={() => setActiveLang('rw')}
-                  className={`px-3.5 py-1.5 text-sm font-medium rounded-lg ${
+                  className={`px-3.5 py-2 text-[15px] font-medium rounded-lg ${
                     activeLang === 'rw' ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
                   }`}
                 >
@@ -932,9 +932,9 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={handleCopyEnToRwDraft}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg hover:border-[#0D7A5F]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-[#0D7A5F]"
                 >
-                  <Languages className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                  <Languages className="w-4 h-4 text-[#0D7A5F]" />
                   <span>Copy EN Structure → RW Draft</span>
                 </button>
 
@@ -942,7 +942,7 @@ export function StructuredLessonEditor({
                   <button
                     type="button"
                     onClick={() => handleLoadStaticBlueprintDay(draft.dayNumber)}
-                    className="px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg hover:border-black/35"
+                    className="px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35"
                   >
                     Load Day {draft.dayNumber} Static Content
                   </button>
@@ -952,9 +952,9 @@ export function StructuredLessonEditor({
                   <button
                     type="button"
                     onClick={handleDeleteLesson}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm text-[#DC2626] border border-[#DC2626]/25 rounded-lg hover:bg-[#FEF2F2]"
+                    className="inline-flex items-center gap-1 px-3 py-2 text-[15px] text-[#DC2626] border border-[#DC2626]/25 rounded-lg hover:bg-[#FEF2F2]"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                     <span>Delete</span>
                   </button>
                 )}
@@ -1067,7 +1067,7 @@ export function StructuredLessonEditor({
                         : { ...draft, objectivesRw: lines }
                     );
                   }}
-                  className="w-full px-3.5 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                  className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
                 />
               </div>
             </div>
@@ -1078,7 +1078,7 @@ export function StructuredLessonEditor({
                 <select
                   value={newBlockType}
                   onChange={(e) => setNewBlockType(e.target.value as LessonBlockType)}
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                  className="px-3 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                 >
                   {BLOCK_TYPE_META.map((meta) => (
                     <option key={meta.type} value={meta.type}>
@@ -1091,9 +1091,9 @@ export function StructuredLessonEditor({
                   onClick={() =>
                     setActiveBlocks((prev) => [...prev, createDefaultBlock(newBlockType)])
                   }
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                   <span>Add Block</span>
                 </button>
               </div>
@@ -1108,9 +1108,9 @@ export function StructuredLessonEditor({
                       setStatusMessage(`Inserted 16-Section Lesson Standard blocks into ${activeLang.toUpperCase()}.`);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8]"
                 >
-                  <BookOpen className="w-3.5 h-3.5" />
+                  <BookOpen className="w-4 h-4" />
                   <span>Apply Blueprint 16-Section Standard</span>
                 </button>
 
@@ -1123,7 +1123,7 @@ export function StructuredLessonEditor({
                       e.target.value = '';
                     }
                   }}
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg bg-white"
+                  className="px-3 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                 >
                   <option value="" disabled>
                     + Insert Reusable Lesson Template...
@@ -1140,7 +1140,7 @@ export function StructuredLessonEditor({
             {/* Blocks Stack */}
             <div className="space-y-4">
               {activeBlocks.length === 0 ? (
-                <div className="p-8 text-center border border-dashed border-black/15 rounded-xl text-sm text-[#5D5D66]">
+                <div className="p-8 text-center border border-dashed border-black/15 rounded-xl text-[15px] text-[#5D5D66]">
                   No blocks in {activeLang.toUpperCase()} yet. Use &ldquo;Add Block&rdquo; or insert a starter template above.
                 </div>
               ) : (
@@ -1152,8 +1152,8 @@ export function StructuredLessonEditor({
                       className="border border-black/[0.1] rounded-xl p-4 bg-white space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="font-mono text-[#0D7A5F] tabular-nums">
+                        <div className="flex items-center gap-2 text-[15px]">
+                          <span className="font-mono font-semibold text-[#0D7A5F] tabular-nums">
                             #{idx + 1}
                           </span>
                           <span className="font-semibold text-[#0D0D0F]">
@@ -1208,20 +1208,20 @@ export function StructuredLessonEditor({
                       </div>
 
                       {/* Common Title Field */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[15px]">
                         <div>
-                          <label className="block text-[#5D5D66] mb-1">Block Heading / Title</label>
+                          <label className="block text-sm text-[#5D5D66] mb-1">Block Heading / Title</label>
                           <input
                             type="text"
                             value={block.title || ''}
                             onChange={(e) => updateBlock(idx, { title: e.target.value })}
-                            className="w-full px-3 py-1.5 border border-black/15 rounded-lg"
+                            className="w-full px-3 py-2 border border-black/15 rounded-lg"
                           />
                         </div>
 
                         {block.type === 'callout' && (
                           <div>
-                            <label className="block text-[#5D5D66] mb-1">Callout Style</label>
+                            <label className="block text-sm text-[#5D5D66] mb-1">Callout Style</label>
                             <select
                               value={block.variant || 'note'}
                               onChange={(e) =>
@@ -1229,7 +1229,7 @@ export function StructuredLessonEditor({
                                   variant: e.target.value as LessonBlock['variant']
                                 })
                               }
-                              className="w-full px-3 py-1.5 border border-black/15 rounded-lg bg-white"
+                              className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
                             >
                               <option value="rwanda_context">Rwanda Context</option>
                               <option value="tip">Practical Tip</option>
@@ -1241,12 +1241,12 @@ export function StructuredLessonEditor({
 
                         {block.type === 'code' && (
                           <div>
-                            <label className="block text-[#5D5D66] mb-1">Language / Format</label>
+                            <label className="block text-sm text-[#5D5D66] mb-1">Language / Format</label>
                             <input
                               type="text"
                               value={block.language || 'prompt'}
                               onChange={(e) => updateBlock(idx, { language: e.target.value })}
-                              className="w-full px-3 py-1.5 border border-black/15 rounded-lg font-mono"
+                              className="w-full px-3 py-2 border border-black/15 rounded-lg font-mono"
                             />
                           </div>
                         )}
@@ -1262,7 +1262,7 @@ export function StructuredLessonEditor({
                           value={block.body || ''}
                           onChange={(e) => updateBlock(idx, { body: e.target.value })}
                           placeholder="Write instructional content..."
-                          className="w-full px-3 py-2 text-sm border border-black/15 rounded-lg"
+                          className="w-full px-3 py-2.5 text-[15px] border border-black/15 rounded-lg"
                         />
                       )}
 

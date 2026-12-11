@@ -940,8 +940,8 @@ export function CourseBuilderPanel({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div>
-              <label className="block text-[15px] font-mono text-[#5D5D66] mb-1">
-                ACTIVE COURSE WORKSPACE
+              <label className="block text-sm font-medium text-[#5D5D66] mb-1">
+                Active Course Workspace
               </label>
               <select
                 value={activeCourse.id}
@@ -950,7 +950,7 @@ export function CourseBuilderPanel({
                   setPreviewLessonId('');
                   setBusyMsg(null);
                 }}
-                className="px-3.5 py-2 text-sm font-medium border border-black/15 rounded-lg bg-white min-w-[260px]"
+                className="px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg bg-white min-w-[260px]"
               >
                 {catalog.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -959,7 +959,7 @@ export function CourseBuilderPanel({
                 ))}
               </select>
             </div>
-            <div className="text-sm text-[#5D5D66] pt-4 font-mono tabular-nums">
+            <div className="text-[15px] text-[#5D5D66] pt-4 tabular-nums">
               {courseModules.length} modules · {courseLessons.length} structured lessons
             </div>
           </div>
@@ -968,18 +968,18 @@ export function CourseBuilderPanel({
             <button
               type="button"
               onClick={() => setNewCourseOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>New Course</span>
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={handleDuplicateCourse}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="w-4 h-4" />
               <span>Duplicate Course</span>
             </button>
           </div>
@@ -1001,7 +1001,7 @@ export function CourseBuilderPanel({
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+              className={`px-3.5 py-2 text-[15px] font-medium rounded-lg transition-colors whitespace-nowrap ${
                 tab === id ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66] hover:text-[#0D0D0F]'
               }`}
             >
@@ -1010,14 +1010,14 @@ export function CourseBuilderPanel({
           ))}
         </div>
 
-        {busyMsg && <p className="text-sm text-[#0D7A5F] font-medium">{busyMsg}</p>}
+        {busyMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{busyMsg}</p>}
       </div>
 
       {/* TAB 1: OVERVIEW & SETTINGS */}
       {tab === 'overview' && (
         <form
           onSubmit={handleSaveCourseMetadata}
-          className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-6 text-sm"
+          className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-6 text-[15px]"
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -1063,7 +1063,7 @@ export function CourseBuilderPanel({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-3">
-              <p className="font-mono text-[#0D7A5F]">ENGLISH CATALOG METADATA</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">English Catalog Metadata</p>
               <input
                 type="text"
                 required
@@ -1146,7 +1146,7 @@ export function CourseBuilderPanel({
             </div>
 
             <div className="space-y-3">
-              <p className="font-mono text-[#0D7A5F]">KINYARWANDA CATALOG METADATA</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">Kinyarwanda Catalog Metadata</p>
               <input
                 type="text"
                 required
@@ -1488,7 +1488,7 @@ export function CourseBuilderPanel({
                 <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
                   Course Modules &amp; 16-Part Lessons Hierarchy
                 </h3>
-                <p className="text-sm text-[#5D5D66]">
+                <p className="text-[15px] text-[#5D5D66]">
                   Generate weekly modules and bilingual lessons for any course, bulk-publish, duplicate, reorder, or schedule release dates.
                 </p>
               </div>
@@ -1497,7 +1497,7 @@ export function CourseBuilderPanel({
                   type="button"
                   disabled={busy}
                   onClick={handleImport28DayBlueprint}
-                  className="px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
                 >
                   {busy ? 'Importing...' : 'Import 28-Day Blueprint Structure'}
                 </button>
@@ -1505,9 +1505,9 @@ export function CourseBuilderPanel({
             </div>
 
             {/* Universal Curriculum Scaffold Generator for ANY course */}
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-[15px]">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="font-mono text-[#0D7A5F] font-semibold">AUTO-SCAFFOLD</span>
+                <span className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">Auto-Scaffold</span>
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-[#5D5D66]">Weeks:</span>
                   <input
@@ -1516,7 +1516,7 @@ export function CourseBuilderPanel({
                     max={24}
                     value={scaffoldWeeks}
                     onChange={(e) => setScaffoldWeeks(Number(e.target.value))}
-                    className="w-16 px-2 py-1 bg-white border border-black/15 rounded-lg font-mono"
+                    className="w-16 px-2.5 py-1.5 bg-white border border-black/15 rounded-lg tabular-nums"
                   />
                 </label>
                 <label className="inline-flex items-center gap-1.5">
@@ -1527,7 +1527,7 @@ export function CourseBuilderPanel({
                     max={180}
                     value={scaffoldDays}
                     onChange={(e) => setScaffoldDays(Number(e.target.value))}
-                    className="w-16 px-2 py-1 bg-white border border-black/15 rounded-lg font-mono"
+                    className="w-16 px-2.5 py-1.5 bg-white border border-black/15 rounded-lg tabular-nums"
                   />
                 </label>
               </div>
@@ -1535,7 +1535,7 @@ export function CourseBuilderPanel({
                 type="button"
                 disabled={busy}
                 onClick={handleGenerateGenericScaffold}
-                className="px-3.5 py-1.5 text-sm font-medium text-white bg-[#0D0D0F] hover:bg-[#232329] rounded-lg"
+                className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] hover:bg-[#232329] rounded-lg"
               >
                 {busy ? 'Scaffolding...' : `Generate ${scaffoldWeeks}w / ${scaffoldDays}d 16-Part Scaffold`}
               </button>
@@ -1544,23 +1544,23 @@ export function CourseBuilderPanel({
 
           {/* Search, Filter & Bulk Actions Bar */}
           {courseLessons.length > 0 && (
-            <div className="bg-white border border-black/[0.08] rounded-2xl p-4 space-y-3 text-sm">
+            <div className="bg-white border border-black/[0.08] rounded-2xl p-4 space-y-3 text-[15px]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
                   <div className="relative flex-1 min-w-[180px] max-w-xs">
-                    <Search className="w-3.5 h-3.5 text-[#5D5D66] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[#5D5D66] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="search"
                       value={curriculumSearch}
                       onChange={(e) => setCurriculumSearch(e.target.value)}
                       placeholder="Filter lessons by title or day..."
-                      className="w-full pl-8 pr-3 py-1.5 border border-black/15 rounded-lg"
+                      className="w-full pl-9 pr-3 py-2 border border-black/15 rounded-lg"
                     />
                   </div>
                   <select
                     value={curriculumModuleFilter}
                     onChange={(e) => setCurriculumModuleFilter(e.target.value)}
-                    className="px-3 py-1.5 border border-black/15 rounded-lg bg-white"
+                    className="px-3 py-2 border border-black/15 rounded-lg bg-white"
                   >
                     <option value="all">All Modules ({courseLessons.length})</option>
                     {courseModules.map((m, idx) => (
@@ -1580,7 +1580,7 @@ export function CourseBuilderPanel({
                       const allSelected = ids.length > 0 && ids.every((id) => selectedLessonIds.includes(id));
                       setSelectedLessonIds(allSelected ? [] : ids);
                     }}
-                    className="px-2.5 py-1.5 border border-black/15 rounded-lg hover:border-black/35"
+                    className="px-3 py-2 border border-black/15 rounded-lg hover:border-black/35"
                   >
                     {filteredCourseLessons.length > 0 &&
                     filteredCourseLessons.every((l) => selectedLessonIds.includes(l.id))
@@ -1592,8 +1592,8 @@ export function CourseBuilderPanel({
 
               {selectedLessonIds.length > 0 && (
                 <div className="pt-3 border-t border-black/[0.06] flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[#0D7A5F] font-semibold mr-1">
-                    {selectedLessonIds.length} SELECTED:
+                  <span className="text-sm font-semibold text-[#0D7A5F] mr-1">
+                    {selectedLessonIds.length} selected:
                   </span>
                   <button
                     type="button"
@@ -1716,12 +1716,12 @@ export function CourseBuilderPanel({
                     >
                       <div className="bg-[#F9F9FB] px-5 py-4 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="text-[15px] font-mono text-[#0D7A5F]">
-                            MODULE {mIdx + 1} · {mod.isPublished ? 'PUBLISHED' : 'DRAFT'}
-                            {mod.releaseAt ? ` · UNLOCKS ${formatReleaseDateLabel(mod.releaseAt, mod.releaseAtMs)}` : ''}
+                          <p className="text-sm font-semibold text-[#0D7A5F]">
+                            Module {mIdx + 1} · {mod.isPublished ? 'Published' : 'Draft'}
+                            {mod.releaseAt ? ` · Unlocks ${formatReleaseDateLabel(mod.releaseAt, mod.releaseAtMs)}` : ''}
                           </p>
-                          <h4 className="text-[15px] font-semibold text-[#0D0D0F]">{mod.titleEn}</h4>
-                          <p className="text-sm text-[#5D5D66]">{mod.titleRw}</p>
+                          <h4 className="text-base font-semibold text-[#0D0D0F]">{mod.titleEn}</h4>
+                          <p className="text-[15px] text-[#5D5D66]">{mod.titleRw}</p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5 text-sm">
@@ -1809,7 +1809,7 @@ export function CourseBuilderPanel({
                             return (
                               <div
                                 key={les.id}
-                                className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+                                className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[15px]"
                               >
                                 <div className="flex items-start gap-2.5 min-w-0">
                                   <input
@@ -1827,13 +1827,13 @@ export function CourseBuilderPanel({
                                   />
                                   <div className="min-w-0">
                                     <p className="font-medium text-[#0D0D0F]">
-                                      <span className="font-mono text-[#0D7A5F] mr-2">
+                                      <span className="font-semibold text-[#0D7A5F] mr-2">
                                         Day {les.dayNumber}
                                       </span>
                                       {les.titleEn}
                                     </p>
-                                    <p className="text-[#5D5D66] font-mono tabular-nums mt-0.5">
-                                      {les.estimatedMinutes || 15} min · EN:{les.enStatus || 'draft'} ({enCount} blocks) · RW:{les.rwStatus || 'draft'} ({rwCount} blocks) ·{' '}
+                                    <p className="text-sm text-[#5D5D66] tabular-nums mt-0.5">
+                                      {les.estimatedMinutes || 15} min · EN: {les.enStatus || 'draft'} ({enCount} blocks) · RW: {les.rwStatus || 'draft'} ({rwCount} blocks) ·{' '}
                                       {les.isSample ? 'Free Sample' : 'Enrolled Only'}
                                       {les.releaseAt ? ` · Unlocks ${les.releaseAt}` : ''}
                                     </p>
@@ -1923,30 +1923,30 @@ export function CourseBuilderPanel({
                 </p>
               </div>
               <span
-                className={`text-sm font-mono font-semibold ${
+                className={`text-sm font-semibold ${
                   checklist.readyToPublish ? 'text-[#0D7A5F]' : 'text-[#D97706]'
                 }`}
               >
-                {checklist.readyToPublish ? 'READY TO PUBLISH' : 'ITEMS PENDING'}
+                {checklist.readyToPublish ? 'Ready to publish' : 'Items pending'}
               </span>
             </div>
 
             <div className="divide-y divide-black/[0.06]">
               {checklist.items.map((item) => (
-                <div key={item.id} className="py-3 flex items-start gap-3 text-sm">
+                <div key={item.id} className="py-3 flex items-start gap-3 text-[15px]">
                   {item.passed ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-1" />
                   ) : (
-                    <XCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+                    <XCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-1" />
                   )}
                   <div>
                     <p className="font-medium text-[#0D0D0F]">
                       {item.label}{' '}
-                      <span className="font-mono text-[15px] text-[#5D5D66]">
-                        ({item.required ? 'REQUIRED' : 'RECOMMENDED'})
+                      <span className="text-sm text-[#5D5D66]">
+                        ({item.required ? 'Required' : 'Recommended'})
                       </span>
                     </p>
-                    <p className="text-[#5D5D66] mt-0.5">{item.detail}</p>
+                    <p className="text-sm text-[#5D5D66] mt-0.5">{item.detail}</p>
                   </div>
                 </div>
               ))}
@@ -1955,10 +1955,10 @@ export function CourseBuilderPanel({
 
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">Publication Lifecycle</h3>
-            <p className="text-sm text-[#5D5D66]">
-              Current status: <strong className="font-mono uppercase">{courseDraft.status}</strong>
+            <p className="text-[15px] text-[#5D5D66]">
+              Current status: <strong className="uppercase text-[#0D0D0F]">{courseDraft.status}</strong>
             </p>
-            <div className="grid grid-cols-1 gap-2 text-sm">
+            <div className="grid grid-cols-1 gap-2 text-[15px]">
               {(
                 [
                   ['draft', 'Draft (Internal Only)'],
@@ -1974,7 +1974,7 @@ export function CourseBuilderPanel({
                   type="button"
                   disabled={!canPublish || (statusKey === 'active' && !checklist.readyToPublish)}
                   onClick={() => handleUpdateCourseStatus(statusKey)}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-lg border transition-colors disabled:opacity-45 ${
+                  className={`w-full text-left px-4 py-2.5 rounded-lg border transition-colors disabled:opacity-45 ${
                     courseDraft.status === statusKey
                       ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
                       : 'bg-white text-[#0D0D0F] border-black/15 hover:border-black/35'
@@ -1986,7 +1986,7 @@ export function CourseBuilderPanel({
             </div>
             {!checklist.readyToPublish && (
               <p className="text-[15px] text-[#D97706]">
-                Complete all REQUIRED checklist items before setting status to Active (Published).
+                Complete all required checklist items before setting status to Active (Published).
               </p>
             )}
           </div>
@@ -1996,7 +1996,7 @@ export function CourseBuilderPanel({
       {/* TAB 4: GUIDED LEARNING PATHS */}
       {tab === 'paths' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4 text-sm">
+          <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4 text-[15px]">
             <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
               {editingPathId ? 'Edit Learning Path' : 'Create Guided Learning Path'}
             </h3>
@@ -2039,7 +2039,7 @@ export function CourseBuilderPanel({
                     return (
                       <div
                         key={`${cid}_${idx}`}
-                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[#F9F9FB] rounded-lg"
+                        className="flex items-center justify-between gap-2 px-3 py-2 bg-[#F9F9FB] rounded-lg"
                       >
                         <span className="truncate">
                           {idx + 1}. {c ? `${c.code} — ${c.title.en}` : cid}
@@ -2049,7 +2049,7 @@ export function CourseBuilderPanel({
                           onClick={() =>
                             setPathCourseIds((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="text-[#DC2626]"
+                          className="text-sm text-[#DC2626]"
                         >
                           Remove
                         </button>
@@ -2103,33 +2103,33 @@ export function CourseBuilderPanel({
                 type="button"
                 disabled={busy}
                 onClick={handleImportIndustryPathPresets}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4" />
                 <span>{busy ? 'Syncing...' : 'Import 8 Industry Path Presets'}</span>
               </button>
             </div>
             {learningPaths.length === 0 ? (
-              <p className="text-sm text-[#5D5D66]">No learning paths created yet. Create one on the left or import the 8 Rwanda industry tracks.</p>
+              <p className="text-[15px] text-[#5D5D66]">No learning paths created yet. Create one on the left or import the 8 Rwanda industry tracks.</p>
             ) : (
               <div className="space-y-3">
                 {learningPaths.map((p) => (
                   <div
                     key={p.id}
-                    className="border border-black/[0.08] rounded-xl p-4 text-sm space-y-2"
+                    className="border border-black/[0.08] rounded-xl p-4 text-[15px] space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-[15px] text-[#0D0D0F]">{p.titleEn}</p>
+                        <p className="font-semibold text-base text-[#0D0D0F]">{p.titleEn}</p>
                         <p className="text-[#5D5D66]">{p.titleRw}</p>
                       </div>
-                      <span className="font-mono text-[#0D7A5F]">
-                        {p.isPublished ? 'PUBLISHED' : 'DRAFT'}
+                      <span className="text-sm font-semibold text-[#0D7A5F]">
+                        {p.isPublished ? 'Published' : 'Draft'}
                       </span>
                     </div>
                     <p className="text-[#5D5D66]">{p.descriptionEn}</p>
-                    <p className="font-mono text-[#0D0D0F]">
-                      Sequence: {p.courseIds.join(' → ')}
+                    <p className="text-sm text-[#0D0D0F]">
+                      Sequence: <span className="font-mono">{p.courseIds.join(' → ')}</span>
                     </p>
                     <div className="flex items-center gap-2 pt-1">
                       <button
@@ -2143,7 +2143,7 @@ export function CourseBuilderPanel({
                           setPathCourseIds(p.courseIds || []);
                           setPathPublished(p.isPublished);
                         }}
-                        className="px-3 py-1 border border-black/15 rounded-lg"
+                        className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
                       >
                         Edit
                       </button>
@@ -2160,15 +2160,15 @@ export function CourseBuilderPanel({
       {tab === 'preview' && (
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08]">
-            <div className="flex items-center gap-2 text-sm text-[#0D7A5F] font-mono">
+            <div className="flex items-center gap-2 text-[15px] font-medium text-[#0D7A5F]">
               <Eye className="w-4 h-4" />
-              <span>FULL COURSE LEARNER PREVIEW</span>
+              <span>Full Course Learner Preview</span>
             </div>
             <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
               <button
                 type="button"
                 onClick={() => setPreviewLang('en')}
-                className={`px-3 py-1 text-sm rounded-md ${
+                className={`px-3 py-1.5 text-sm rounded-md ${
                   previewLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
                 }`}
               >
@@ -2177,7 +2177,7 @@ export function CourseBuilderPanel({
               <button
                 type="button"
                 onClick={() => setPreviewLang('rw')}
-                className={`px-3 py-1 text-sm rounded-md ${
+                className={`px-3 py-1.5 text-sm rounded-md ${
                   previewLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
                 }`}
               >
@@ -2188,28 +2188,28 @@ export function CourseBuilderPanel({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-4 space-y-3 border border-black/[0.08] rounded-xl p-4 bg-[#F9F9FB]">
-              <h4 className="text-sm font-semibold text-[#0D0D0F] flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#0D7A5F]" />
+              <h4 className="text-[15px] font-semibold text-[#0D0D0F] flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-[#0D7A5F]" />
                 <span>Curriculum Outline</span>
               </h4>
               {courseLessons.length === 0 ? (
-                <p className="text-sm text-[#5D5D66]">
+                <p className="text-[15px] text-[#5D5D66]">
                   No structured Firestore lessons yet. Use Tab 2 to add lessons or import the 28-Day Blueprint.
                 </p>
               ) : (
-                <div className="space-y-1 max-h-[420px] overflow-y-auto">
+                <div className="space-y-1.5 max-h-[420px] overflow-y-auto admin-scroll pr-1">
                   {courseLessons.map((les) => (
                     <button
                       key={les.id}
                       type="button"
                       onClick={() => setPreviewLessonId(les.id)}
-                      className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-lg text-[15px] transition-colors ${
                         (previewLessonId || courseLessons[0].id) === les.id
                           ? 'bg-[#0D0D0F] text-white'
                           : 'bg-white text-[#0D0D0F] hover:bg-black/5'
                       }`}
                     >
-                      <span className="font-mono mr-1.5">D{les.dayNumber}</span>
+                      <span className="font-mono text-sm mr-1.5">D{les.dayNumber}</span>
                       <span>{previewLang === 'en' ? les.titleEn : les.titleRw}</span>
                     </button>
                   ))}
@@ -2281,11 +2281,11 @@ export function CourseBuilderPanel({
           <div className="space-y-6">
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-mono text-[#0D7A5F]">ACADEMIC &amp; PRODUCT MASTER BLUEPRINT v1.0</p>
+                <p className="text-sm font-semibold text-[#0D7A5F]">Academic &amp; Product Master Blueprint v1.0</p>
                 <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mt-1">
                   Production Inventory &amp; Assessment Specification ({verifiedCount}/{allItems.length} Ready)
                 </h3>
-                <p className="text-sm text-[#5D5D66] mt-1">
+                <p className="text-[15px] text-[#5D5D66] mt-1">
                   Product 01 ({courseDraft.code}) · 7 Learning Levels · 6 Practical Projects · 16-Part Lesson Standard · 62 Deliverables
                 </p>
               </div>
@@ -2293,27 +2293,27 @@ export function CourseBuilderPanel({
                 href="/assets/aistudio/first_28_day_AI_COURSE_f519e752.pdf"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText className="w-4 h-4" />
                 <span>Open Master Blueprint PDF</span>
               </a>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3">
-                <h4 className="text-[15px] font-semibold text-[#0D0D0F] flex items-center gap-1.5">
+                <h4 className="text-base font-semibold text-[#0D0D0F] flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4 text-[#0D7A5F]" />
                   <span>Section 6 Grading Weights (100%)</span>
                 </h4>
-                <div className="divide-y divide-black/[0.06] text-sm">
+                <div className="divide-y divide-black/[0.06] text-[15px]">
                   {BLUEPRINT_GRADING_BREAKDOWN.map((w) => (
                     <div key={w.id} className="py-2.5 flex items-center justify-between gap-4">
                       <div>
                         <p className="font-medium text-[#0D0D0F]">{w.label.en}</p>
-                        <p className="text-[#5D5D66]">{w.requirement.en}</p>
+                        <p className="text-sm text-[#5D5D66]">{w.requirement.en}</p>
                       </div>
-                      <span className="font-mono font-semibold text-[#0D7A5F] tabular-nums shrink-0">
+                      <span className="font-semibold text-[#0D7A5F] tabular-nums shrink-0">
                         {w.weightPct}%
                       </span>
                     </div>
@@ -2322,17 +2322,17 @@ export function CourseBuilderPanel({
               </div>
 
               <div className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3">
-                <h4 className="text-[15px] font-semibold text-[#0D0D0F]">
+                <h4 className="text-base font-semibold text-[#0D0D0F]">
                   7-Criterion Final Project Rubric (100% of 30% Capstone)
                 </h4>
-                <div className="divide-y divide-black/[0.06] text-sm">
+                <div className="divide-y divide-black/[0.06] text-[15px]">
                   {FINAL_PROJECT_RUBRIC_7.map((c) => (
                     <div key={c.id} className="py-2 flex items-center justify-between gap-4">
                       <div>
                         <p className="font-medium text-[#0D0D0F]">{c.criterion.en}</p>
-                        <p className="text-[#5D5D66]">{c.description.en}</p>
+                        <p className="text-sm text-[#5D5D66]">{c.description.en}</p>
                       </div>
-                      <span className="font-mono font-semibold text-[#0D0D0F] tabular-nums shrink-0">
+                      <span className="font-semibold text-[#0D0D0F] tabular-nums shrink-0">
                         {c.weightPct}%
                       </span>
                     </div>
@@ -2344,14 +2344,14 @@ export function CourseBuilderPanel({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {PRODUCTION_INVENTORY_SECTIONS.map((sec) => (
                 <div key={sec.id} className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3">
-                  <h4 className="text-[15px] font-semibold text-[#0D0D0F]">{sec.title.en}</h4>
-                  <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                  <h4 className="text-base font-semibold text-[#0D0D0F]">{sec.title.en}</h4>
+                  <div className="space-y-1.5 max-h-64 overflow-y-auto admin-scroll pr-1">
                     {sec.items.map((item) => {
                       const isDone = inventoryChecks[item.id] ?? autoItemStatus(item.id);
                       return (
                         <label
                           key={item.id}
-                          className="flex items-center gap-2.5 text-sm py-1 px-2 rounded-lg hover:bg-[#F9F9FB] cursor-pointer"
+                          className="flex items-center gap-2.5 text-[15px] py-1 px-2 rounded-lg hover:bg-[#F9F9FB] cursor-pointer"
                         >
                           <input
                             type="checkbox"
@@ -2375,7 +2375,7 @@ export function CourseBuilderPanel({
       {/* NEW COURSE MODAL */}
       {newCourseOpen && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
-          <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-7 space-y-4">
+          <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto admin-scroll p-5 sm:p-7 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
                 Create New Course (Draft)
@@ -2383,12 +2383,12 @@ export function CourseBuilderPanel({
               <button
                 type="button"
                 onClick={() => setNewCourseOpen(false)}
-                className="text-sm text-[#5D5D66]"
+                className="text-[15px] text-[#5D5D66]"
               >
                 Close
               </button>
             </div>
-            <form onSubmit={handleCreateNewCourse} className="space-y-3 text-sm">
+            <form onSubmit={handleCreateNewCourse} className="space-y-3 text-[15px]">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium mb-1">Course Code</label>

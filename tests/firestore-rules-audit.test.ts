@@ -43,7 +43,7 @@ test('firestore.rules supports verified learner, staffRoles, admins, and superad
   assert.ok(rules.includes('match /users/{userId}'));
   assert.ok(rules.includes('get(/databases/$(database)/documents/staffRoles/$(request.auth.uid)).data.role'));
   assert.ok(rules.includes('exists(/databases/$(database)/documents/admins/$(request.auth.uid))'));
-  assert.ok(rules.includes("incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'displayName', 'email', 'preferredLanguage', 'role', 'accountStatus', 'marketingOptIn', 'privacyConsentAcceptedAt', 'createdAt', 'updatedAt'])"));
+  assert.ok(rules.includes("incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'displayName', 'email', 'phoneNumber', 'notifyEmail', 'notifySms', 'preferredLanguage', 'role', 'accountStatus', 'marketingOptIn', 'privacyConsentAcceptedAt', 'createdAt', 'updatedAt'])"));
 });
 
 test('firestore.rules and firebase-blueprint.json synchronize Blueprint v1.0 course, lesson, and 6th project fields', () => {

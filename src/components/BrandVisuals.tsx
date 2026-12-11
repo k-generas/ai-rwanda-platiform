@@ -2,6 +2,35 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import type { Language } from '../types';
 
+export function BrandLogoMark({ className = 'w-8 h-8' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle
+        cx="50"
+        cy="50"
+        r="38"
+        fill="none"
+        stroke="#009ADE"
+        strokeWidth="9"
+      />
+      <circle
+        cx="50"
+        cy="50"
+        r="18"
+        fill="none"
+        stroke="#009E49"
+        strokeWidth="9"
+      />
+      <rect x="45.5" y="7.5" width="9" height="22" fill="#FAD201" />
+      <rect x="45.5" y="70.5" width="9" height="22" fill="#14191F" />
+    </svg>
+  );
+}
+
 export type LuminousCoverVariant =
   | 'emerald'
   | 'amber'

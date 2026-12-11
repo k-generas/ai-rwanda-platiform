@@ -91,10 +91,13 @@ service cloud.firestore {
     // Entity validation blueprints
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'preferredLanguage', 'role', 'accountStatus', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'preferredLanguage', 'role', 'accountStatus', 'suspensionReason', 'privacyConsentAcceptedAt', 'marketingOptIn', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'phoneNumber', 'notifyEmail', 'notifySms', 'preferredLanguage', 'role', 'accountStatus', 'suspensionReason', 'privacyConsentAcceptedAt', 'marketingOptIn', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 32))
+        && (!('notifyEmail' in data) || data.notifyEmail is bool)
+        && (!('notifySms' in data) || data.notifySms is bool)
         && data.preferredLanguage in ['en', 'rw']
         && data.role in ['superadmin', 'admin', 'course_manager', 'instructor', 'reviewer', 'support_staff', 'learner']
         && data.accountStatus in ['active', 'suspended']
@@ -394,7 +397,7 @@ service cloud.firestore {
         && isValidId(data.userId)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.message is string && data.message.size() >= 2 && data.message.size() <= 600
-        && data.category in ['enrollment', 'payment', 'assessment', 'certificate', 'referral', 'system']
+        && data.category in ['enrollment', 'payment', 'assessment', 'certificate', 'referral', 'cohort', 'programme', 'system']
         && data.isRead is bool
         && data.createdAt is timestamp;
     }
@@ -737,7 +740,7 @@ service cloud.firestore {
       allow get: if isValidId(userId) && (isOwner(userId) || isSuperadmin() || isAdmin() || isSupportStaff());
       allow list: if isSuperadmin() || isAdmin() || isSupportStaff();
       allow create: if isValidId(userId)
-        && isVerified()
+        && isSignedIn()
         && isOwner(userId)
         && isValidUser(incoming())
         && incoming().uid == request.auth.uid
@@ -745,16 +748,18 @@ service cloud.firestore {
         && (
           incoming().role == 'learner' ||
           isSuperadmin() ||
-          (exists(/databases/$(database)/documents/staffRoles/$(request.auth.uid))
+          (isVerified()
+            && exists(/databases/$(database)/documents/staffRoles/$(request.auth.uid))
             && get(/databases/$(database)/documents/staffRoles/$(request.auth.uid)).data.status == 'active'
             && incoming().role == get(/databases/$(database)/documents/staffRoles/$(request.auth.uid)).data.role) ||
-          (exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          (isVerified()
+            && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
             && incoming().role == 'admin')
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
-        && isVerified()
+        && isSignedIn()
         && isValidUser(incoming())
         && incoming().uid == userId
         && (!('uid' in existing()) || incoming().uid == existing().uid)
@@ -769,13 +774,15 @@ service cloud.firestore {
             && (!('email' in existing()) || incoming().email == existing().email)
             && (
               (('role' in existing()) && incoming().role == existing().role) ||
-              (exists(/databases/$(database)/documents/staffRoles/$(request.auth.uid))
+              (isVerified()
+                && exists(/databases/$(database)/documents/staffRoles/$(request.auth.uid))
                 && get(/databases/$(database)/documents/staffRoles/$(request.auth.uid)).data.status == 'active'
                 && incoming().role == get(/databases/$(database)/documents/staffRoles/$(request.auth.uid)).data.role) ||
-              (exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+              (isVerified()
+                && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
                 && incoming().role == 'admin')
             )
-            && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'displayName', 'email', 'preferredLanguage', 'role', 'accountStatus', 'marketingOptIn', 'privacyConsentAcceptedAt', 'createdAt', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'displayName', 'email', 'phoneNumber', 'notifyEmail', 'notifySms', 'preferredLanguage', 'role', 'accountStatus', 'marketingOptIn', 'privacyConsentAcceptedAt', 'createdAt', 'updatedAt']))
         );
       allow delete: if isValidId(userId) && isSuperadmin();
     }
@@ -856,7 +863,7 @@ service cloud.firestore {
       allow get: if isValidId(paymentId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidId(paymentId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidPayment(incoming())
         && incoming().id == paymentId
@@ -882,7 +889,7 @@ service cloud.firestore {
       allow get: if isValidCompositeId(enrollmentId) && (isSuperadmin() || isAdmin() || isSupportStaff() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isSuperadmin() || isAdmin() || isSupportStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidCompositeId(enrollmentId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidEnrollment(incoming())
         && incoming().id == enrollmentId
@@ -905,7 +912,7 @@ service cloud.firestore {
               || get(/databases/$(database)/documents/courses/$(incoming().courseId)).data.priceRwf == 0))
         );
       allow update: if isValidCompositeId(enrollmentId)
-        && isVerified()
+        && isSignedIn()
         && isValidEnrollment(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
@@ -928,7 +935,7 @@ service cloud.firestore {
       allow get: if isValidId(attemptId) && (isReviewStaff() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isReviewStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidId(attemptId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidQuizAttempt(incoming())
         && incoming().id == attemptId
@@ -942,7 +949,7 @@ service cloud.firestore {
       allow get: if isValidId(submissionId) && (isReviewStaff() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isReviewStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidId(submissionId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidSubmission(incoming())
         && incoming().id == submissionId
@@ -953,7 +960,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(submissionId)
-        && isVerified()
+        && isSignedIn()
         && isValidSubmission(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
@@ -985,7 +992,7 @@ service cloud.firestore {
       allow get: if isValidCompositeId(regId) && (isSuperadmin() || isAdmin() || isEducationStaff() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isSuperadmin() || isAdmin() || isEducationStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidCompositeId(regId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidEventReg(incoming())
         && incoming().id == regId
@@ -995,7 +1002,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidCompositeId(regId)
-        && isVerified()
+        && isSignedIn()
         && isValidEventReg(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
@@ -1035,7 +1042,7 @@ service cloud.firestore {
       allow list: if isSuperadmin() || isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidId(notificationId) && isAnyStaff() && isValidNotification(incoming()) && incoming().createdAt == request.time;
       allow update: if isValidId(notificationId)
-        && isVerified()
+        && isSignedIn()
         && isValidNotification(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
@@ -1052,7 +1059,7 @@ service cloud.firestore {
       allow get: if isValidId(ticketId) && (isSupportStaff() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isSupportStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidId(ticketId)
-        && isVerified()
+        && isSignedIn()
         && isValidSupportTicket(incoming())
         && incoming().id == ticketId
         && incoming().userId == request.auth.uid
@@ -1060,7 +1067,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(ticketId)
-        && isVerified()
+        && isSignedIn()
         && isValidSupportTicket(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
@@ -1093,7 +1100,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isEducationStaff() ||
-          (isVerified()
+          (isSignedIn()
             && isAccountActive()
             && existing().status in ['enrolling', 'active']
             && incoming().diff(existing()).affectedKeys().hasOnly(['enrolledCount', 'updatedAt'])
@@ -1107,7 +1114,7 @@ service cloud.firestore {
 
     // Promotional coupons (learners may get exact uppercase coupon ID & atomically increment usedCount +1 during checkout)
     match /coupons/{couponId} {
-      allow get: if isValidId(couponId) && (isAdmin() || (isVerified() && existing().isActive == true));
+      allow get: if isValidId(couponId) && (isAdmin() || (isSignedIn() && existing().isActive == true));
       allow list: if isAdmin();
       allow create: if isValidId(couponId) && isAdmin() && isValidCoupon(incoming()) && incoming().updatedAt == request.time;
       allow update: if isValidId(couponId)
@@ -1115,7 +1122,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isAdmin() ||
-          (isVerified()
+          (isSignedIn()
             && isAccountActive()
             && existing().isActive == true
             && (existing().maxUses == 0 || existing().usedCount < existing().maxUses)
@@ -1135,7 +1142,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isEducationStaff() ||
-          (isVerified()
+          (isSignedIn()
             && isAccountActive()
             && existing().status in ['upcoming', 'registration_open', 'in_progress']
             && incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount', 'updatedAt'])
@@ -1171,14 +1178,14 @@ service cloud.firestore {
       allow get: if isValidCompositeId(noteId) && isSignedIn() && existing().userId == request.auth.uid;
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isValidCompositeId(noteId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidLearnerNote(incoming())
         && incoming().id == noteId
         && incoming().userId == request.auth.uid
         && incoming().updatedAt == request.time;
       allow update: if isValidCompositeId(noteId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidLearnerNote(incoming())
         && existing().userId == request.auth.uid
@@ -1195,7 +1202,7 @@ service cloud.firestore {
       allow get: if isValidId(msgId) && (isSupportStaff() || (isSignedIn() && existing().ticketOwnerUid == request.auth.uid));
       allow list: if isSupportStaff() || (isSignedIn() && resource.data.ticketOwnerUid == request.auth.uid);
       allow create: if isValidId(msgId)
-        && isVerified()
+        && isSignedIn()
         && isValidTicketMessage(incoming())
         && incoming().id == msgId
         && incoming().senderUid == request.auth.uid
@@ -1245,7 +1252,7 @@ service cloud.firestore {
         && (isAdmin() || existing().isActive == true || (isSignedIn() && existing().ownerUid == request.auth.uid));
       allow list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
       allow create: if isValidReferralCode(referralCode)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidReferralProfile(incoming())
         && incoming().code == referralCode
@@ -1265,7 +1272,7 @@ service cloud.firestore {
             && incoming().redeemedRwf == 0)
         );
       allow update: if isValidReferralCode(referralCode)
-        && isVerified()
+        && isSignedIn()
         && isValidReferralProfile(incoming())
         && incoming().code == existing().code
         && incoming().ownerUid == existing().ownerUid
@@ -1287,7 +1294,7 @@ service cloud.firestore {
       allow list: if isAdmin()
         || (isSignedIn() && (resource.data.referrerUid == request.auth.uid || resource.data.referredUid == request.auth.uid));
       allow create: if isValidId(referralId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidReferralRecord(incoming())
         && incoming().id == referralId
@@ -1316,7 +1323,7 @@ service cloud.firestore {
             ))
         );
       allow update: if isValidId(referralId)
-        && isVerified()
+        && isSignedIn()
         && isValidReferralRecord(incoming())
         && incoming().id == existing().id
         && incoming().referralCode == existing().referralCode
@@ -1346,7 +1353,7 @@ service cloud.firestore {
       allow get: if isValidId(payoutId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidId(payoutId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidReferralPayout(incoming())
         && incoming().id == payoutId
@@ -1376,14 +1383,14 @@ service cloud.firestore {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isValidId(userId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isOwner(userId)
         && isValidLearningStreak(incoming())
         && incoming().userId == request.auth.uid
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
-        && isVerified()
+        && isSignedIn()
         && isAccountActive()
         && isValidLearningStreak(incoming())
         && incoming().userId == existing().userId

@@ -310,6 +310,9 @@ export interface UserProfile {
   uid: string;
   displayName: string;
   email: string;
+  phoneNumber?: string;
+  notifyEmail?: boolean;
+  notifySms?: boolean;
   preferredLanguage: Language;
   role: StaffRole;
   accountStatus: 'active' | 'suspended';
@@ -629,7 +632,15 @@ export interface NotificationRecord {
   userId: string;
   title: string;
   message: string;
-  category: 'enrollment' | 'payment' | 'assessment' | 'certificate' | 'referral' | 'system';
+  category:
+    | 'enrollment'
+    | 'payment'
+    | 'assessment'
+    | 'certificate'
+    | 'referral'
+    | 'cohort'
+    | 'programme'
+    | 'system';
   isRead: boolean;
   createdAt?: unknown;
 }
