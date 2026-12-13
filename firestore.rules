@@ -127,7 +127,7 @@ service cloud.firestore {
 
     function isValidCourse(data) {
       return data.keys().hasAll(['id', 'slug', 'code', 'status', 'priceRwf', 'durationDays', 'titleEn', 'titleRw', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'slug', 'code', 'status', 'category', 'visibility', 'isFree', 'priceRwf', 'durationDays', 'capacity', 'enrolledCount', 'certificateEligible', 'levelRange', 'ownerUid', 'startDate', 'endDate', 'coverImageUrl', 'promoVideoUrl', 'prerequisitesText', 'seoTitle', 'seoDescription', 'titleEn', 'titleRw', 'subtitleEn', 'subtitleRw', 'descriptionEn', 'descriptionRw', 'outcomesEn', 'outcomesRw', 'audienceEn', 'audienceRw', 'deviceNoteEn', 'deviceNoteRw', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slug', 'code', 'status', 'category', 'visibility', 'isFree', 'priceRwf', 'durationDays', 'capacity', 'enrolledCount', 'certificateEligible', 'levelRange', 'ownerUid', 'startDate', 'endDate', 'coverImageUrl', 'promoVideoUrl', 'prerequisitesText', 'seoTitle', 'seoDescription', 'ogTitle', 'ogDescription', 'ogImageUrl', 'seoKeywords', 'noIndex', 'titleEn', 'titleRw', 'subtitleEn', 'subtitleRw', 'descriptionEn', 'descriptionRw', 'outcomesEn', 'outcomesRw', 'audienceEn', 'audienceRw', 'deviceNoteEn', 'deviceNoteRw', 'updatedAt'])
         && isValidId(data.id)
         && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 128
         && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
@@ -151,6 +151,11 @@ service cloud.firestore {
         && (!('prerequisitesText' in data) || (data.prerequisitesText is string && data.prerequisitesText.size() <= 500))
         && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 160))
         && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+        && (!('ogTitle' in data) || (data.ogTitle is string && data.ogTitle.size() <= 160))
+        && (!('ogDescription' in data) || (data.ogDescription is string && data.ogDescription.size() <= 320))
+        && (!('ogImageUrl' in data) || (data.ogImageUrl is string && data.ogImageUrl.size() <= 500))
+        && (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 300))
+        && (!('noIndex' in data) || data.noIndex is bool)
         && (!('subtitleEn' in data) || (data.subtitleEn is string && data.subtitleEn.size() <= 260))
         && (!('subtitleRw' in data) || (data.subtitleRw is string && data.subtitleRw.size() <= 260))
         && (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 2000))
@@ -422,7 +427,7 @@ service cloud.firestore {
 
     function isValidPlatformSettings(data) {
       return data.keys().hasAll(['id', 'platformName', 'defaultLanguage', 'allowSelfRegistration', 'maintenanceMode', 'momoIntegrationActive', 'airtelIntegrationActive', 'emailProviderActive', 'smsProviderActive', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'platformName', 'defaultLanguage', 'allowSelfRegistration', 'maintenanceMode', 'momoIntegrationActive', 'airtelIntegrationActive', 'emailProviderActive', 'smsProviderActive', 'enablePublicVerify', 'enableWaitlists', 'enableSupportTickets', 'enableCoupons', 'enableReferrals', 'referralDiscountPercent', 'referralRewardRwf', 'certificateOrgName', 'certificateSignatoryName', 'certificateSignatoryTitle', 'certificateMinQuizAvg', 'certificateMinProjectScore', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'platformName', 'defaultLanguage', 'allowSelfRegistration', 'maintenanceMode', 'momoIntegrationActive', 'airtelIntegrationActive', 'emailProviderActive', 'smsProviderActive', 'enablePublicVerify', 'enableWaitlists', 'enableSupportTickets', 'enableCoupons', 'enableReferrals', 'referralDiscountPercent', 'referralRewardRwf', 'certificateOrgName', 'certificateSignatoryName', 'certificateSignatoryTitle', 'certificateMinQuizAvg', 'certificateMinProjectScore', 'siteBaseUrl', 'sitemapEnabled', 'sitemapIncludeCourses', 'sitemapIncludePaths', 'sitemapIncludeProgrammes', 'sitemapIncludeBilingual', 'robotsAllowIndexing', 'robotsDisallowPaths', 'robotsCustomRules', 'updatedBy', 'updatedAt'])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
         && data.platformName is string && data.platformName.size() >= 2 && data.platformName.size() <= 120
         && data.defaultLanguage in ['en', 'rw']
@@ -444,6 +449,34 @@ service cloud.firestore {
         && (!('certificateSignatoryTitle' in data) || (data.certificateSignatoryTitle is string && data.certificateSignatoryTitle.size() <= 140))
         && (!('certificateMinQuizAvg' in data) || (data.certificateMinQuizAvg is number && data.certificateMinQuizAvg >= 0 && data.certificateMinQuizAvg <= 100))
         && (!('certificateMinProjectScore' in data) || (data.certificateMinProjectScore is number && data.certificateMinProjectScore >= 0 && data.certificateMinProjectScore <= 100))
+        && (!('siteBaseUrl' in data) || (data.siteBaseUrl is string && data.siteBaseUrl.size() <= 240))
+        && (!('sitemapEnabled' in data) || data.sitemapEnabled is bool)
+        && (!('sitemapIncludeCourses' in data) || data.sitemapIncludeCourses is bool)
+        && (!('sitemapIncludePaths' in data) || data.sitemapIncludePaths is bool)
+        && (!('sitemapIncludeProgrammes' in data) || data.sitemapIncludeProgrammes is bool)
+        && (!('sitemapIncludeBilingual' in data) || data.sitemapIncludeBilingual is bool)
+        && (!('robotsAllowIndexing' in data) || data.robotsAllowIndexing is bool)
+        && (!('robotsDisallowPaths' in data) || (data.robotsDisallowPaths is string && data.robotsDisallowPaths.size() <= 1000))
+        && (!('robotsCustomRules' in data) || (data.robotsCustomRules is string && data.robotsCustomRules.size() <= 1500))
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeoPage(data) {
+      return data.keys().hasAll(['id', 'pageKey', 'path', 'metaTitleEn', 'metaTitleRw', 'metaDescriptionEn', 'metaDescriptionRw', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'pageKey', 'path', 'metaTitleEn', 'metaTitleRw', 'metaDescriptionEn', 'metaDescriptionRw', 'ogTitle', 'ogDescription', 'ogImageUrl', 'keywords', 'noIndex', 'updatedBy', 'updatedAt'])
+        && data.id in ['home', 'courses', 'events', 'projects', 'about', 'verify']
+        && data.pageKey == data.id
+        && data.path is string && data.path.size() >= 1 && data.path.size() <= 80
+        && data.metaTitleEn is string && data.metaTitleEn.size() >= 1 && data.metaTitleEn.size() <= 160
+        && data.metaTitleRw is string && data.metaTitleRw.size() >= 1 && data.metaTitleRw.size() <= 160
+        && data.metaDescriptionEn is string && data.metaDescriptionEn.size() >= 1 && data.metaDescriptionEn.size() <= 320
+        && data.metaDescriptionRw is string && data.metaDescriptionRw.size() >= 1 && data.metaDescriptionRw.size() <= 320
+        && (!('ogTitle' in data) || (data.ogTitle is string && data.ogTitle.size() <= 160))
+        && (!('ogDescription' in data) || (data.ogDescription is string && data.ogDescription.size() <= 320))
+        && (!('ogImageUrl' in data) || (data.ogImageUrl is string && data.ogImageUrl.size() <= 500))
+        && (!('keywords' in data) || (data.keywords is string && data.keywords.size() <= 300))
+        && (!('noIndex' in data) || data.noIndex is bool)
         && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
         && data.updatedAt is timestamp;
     }
@@ -1401,6 +1434,19 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['currentStreak', 'longestStreak', 'lastPracticeDate', 'totalPracticeDays', 'recentActiveDates', 'updatedAt']))
         );
       allow delete: if isValidId(userId) && isSuperadmin();
+    }
+
+    // Public SEO & OpenGraph overrides per landing page (readable by public/crawlers, managed by Education Staff)
+    match /seoPages/{pageId} {
+      allow get: if isValidId(pageId);
+      allow list: if true;
+      allow create, update: if isValidId(pageId)
+        && isEducationStaff()
+        && isValidSeoPage(incoming())
+        && incoming().id == pageId
+        && incoming().pageKey == pageId
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(pageId) && isSuperadmin();
     }
   }
 }

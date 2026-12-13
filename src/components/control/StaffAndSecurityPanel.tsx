@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Copy, Download, ExternalLink, Globe, RefreshCw, Save } from 'lucide-react';
 import { doc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import {
@@ -23,6 +24,12 @@ import {
   ROLE_DISPLAY
 } from '../../lib/permissions';
 import { downloadCsv, downloadJson } from '../../lib/csvExport';
+import {
+  buildRobotsTxt,
+  buildSitemapEntries,
+  buildXmlSitemap,
+  resolveCanonicalBaseUrl
+} from '../../lib/seo';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
 
 interface StaffAndSecurityPanelProps {
@@ -87,9 +94,130 @@ export function StaffAndSecurityPanel({
   );
   const [certMinQuiz, setCertMinQuiz] = useState(settings?.certificateMinQuizAvg ?? 70);
   const [certMinProj, setCertMinProj] = useState(settings?.certificateMinProjectScore ?? 70);
+  const [siteBaseUrl, setSiteBaseUrl] = useState(
+    settings?.siteBaseUrl ??
+      (typeof window !== 'undefined' ? window.location.origin : 'https://ai.education.rw')
+  );
+  const [sitemapEnabled, setSitemapEnabled] = useState(settings?.sitemapEnabled ?? true);
+  const [sitemapIncludeCourses, setSitemapIncludeCourses] = useState(
+    settings?.sitemapIncludeCourses ?? true
+  );
+  const [sitemapIncludePaths, setSitemapIncludePaths] = useState(
+    settings?.sitemapIncludePaths ?? true
+  );
+  const [sitemapIncludeProgrammes, setSitemapIncludeProgrammes] = useState(
+    settings?.sitemapIncludeProgrammes ?? true
+  );
+  const [sitemapIncludeBilingual, setSitemapIncludeBilingual] = useState(
+    settings?.sitemapIncludeBilingual ?? true
+  );
+  const [robotsAllowIndexing, setRobotsAllowIndexing] = useState(
+    settings?.robotsAllowIndexing ?? true
+  );
+  const [robotsDisallowPaths, setRobotsDisallowPaths] = useState(
+    settings?.robotsDisallowPaths ?? '/admin\n/dashboard\n/api/'
+  );
+  const [robotsCustomRules, setRobotsCustomRules] = useState(settings?.robotsCustomRules ?? '');
+  const [crawlerPreviewTab, setCrawlerPreviewTab] = useState<'sitemap' | 'robots'>('sitemap');
+  const [crawlerFeedback, setCrawlerFeedback] = useState<string | null>(null);
   const [settingsReason, setSettingsReason] = useState('');
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!settings) return;
+    if (settings.siteBaseUrl) setSiteBaseUrl(settings.siteBaseUrl);
+    if (typeof settings.sitemapEnabled === 'boolean') setSitemapEnabled(settings.sitemapEnabled);
+    if (typeof settings.sitemapIncludeCourses === 'boolean') {
+      setSitemapIncludeCourses(settings.sitemapIncludeCourses);
+    }
+    if (typeof settings.sitemapIncludePaths === 'boolean') {
+      setSitemapIncludePaths(settings.sitemapIncludePaths);
+    }
+    if (typeof settings.sitemapIncludeProgrammes === 'boolean') {
+      setSitemapIncludeProgrammes(settings.sitemapIncludeProgrammes);
+    }
+    if (typeof settings.sitemapIncludeBilingual === 'boolean') {
+      setSitemapIncludeBilingual(settings.sitemapIncludeBilingual);
+    }
+    if (typeof settings.robotsAllowIndexing === 'boolean') {
+      setRobotsAllowIndexing(settings.robotsAllowIndexing);
+    }
+    if (typeof settings.robotsDisallowPaths === 'string') {
+      setRobotsDisallowPaths(settings.robotsDisallowPaths);
+    }
+    if (typeof settings.robotsCustomRules === 'string') {
+      setRobotsCustomRules(settings.robotsCustomRules);
+    }
+  }, [settings]);
+
+  const draftCrawlerSettings = useMemo<Partial<PlatformSettings>>(
+    () => ({
+      ...(settings ?? {}),
+      enablePublicVerify,
+      siteBaseUrl: siteBaseUrl.trim() || undefined,
+      sitemapEnabled,
+      sitemapIncludeCourses,
+      sitemapIncludePaths,
+      sitemapIncludeProgrammes,
+      sitemapIncludeBilingual,
+      robotsAllowIndexing,
+      robotsDisallowPaths,
+      robotsCustomRules
+    }),
+    [
+      settings,
+      enablePublicVerify,
+      siteBaseUrl,
+      sitemapEnabled,
+      sitemapIncludeCourses,
+      sitemapIncludePaths,
+      sitemapIncludeProgrammes,
+      sitemapIncludeBilingual,
+      robotsAllowIndexing,
+      robotsDisallowPaths,
+      robotsCustomRules
+    ]
+  );
+
+  const runtimeOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://ai.education.rw';
+  const normalizedBaseUrl = resolveCanonicalBaseUrl(siteBaseUrl, runtimeOrigin);
+
+  const sitemapEntries = useMemo(
+    () =>
+      buildSitemapEntries({
+        baseUrl: normalizedBaseUrl,
+        settings: draftCrawlerSettings,
+        courses,
+        learningPaths: data.learningPaths,
+        programmes: data.programmes,
+        seoPages: data.seoPages
+      }),
+    [normalizedBaseUrl, draftCrawlerSettings, courses, data.learningPaths, data.programmes, data.seoPages]
+  );
+
+  const generatedXmlSitemap = useMemo(
+    () =>
+      buildXmlSitemap({
+        baseUrl: normalizedBaseUrl,
+        settings: draftCrawlerSettings,
+        courses,
+        learningPaths: data.learningPaths,
+        programmes: data.programmes,
+        seoPages: data.seoPages
+      }),
+    [normalizedBaseUrl, draftCrawlerSettings, courses, data.learningPaths, data.programmes, data.seoPages]
+  );
+
+  const generatedRobotsTxt = useMemo(
+    () =>
+      buildRobotsTxt({
+        baseUrl: normalizedBaseUrl,
+        settings: draftCrawlerSettings
+      }),
+    [normalizedBaseUrl, draftCrawlerSettings]
+  );
 
   // Superadmin Encrypted Gateway Vault + Performance Metrics state
   const [gatewayMasked, setGatewayMasked] = useState<MaskedGatewayConfig | null>(null);
@@ -422,13 +550,14 @@ export function StaffAndSecurityPanel({
     }
   };
 
-  const handleSavePlatformSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const savePlatformSettingsToFirestore = async (reasonOverride?: string) => {
     if (!access.isSuperadmin) return;
     setSettingsBusy(true);
     setSettingsMsg(null);
+    setCrawlerFeedback(null);
 
     try {
+      const cleanBaseUrl = resolveCanonicalBaseUrl(siteBaseUrl, runtimeOrigin).slice(0, 240);
       const payload: PlatformSettings = {
         id: 'public',
         platformName: platformName.trim() || 'AI Education Rwanda',
@@ -451,6 +580,15 @@ export function StaffAndSecurityPanel({
         certificateSignatoryTitle: certSigTitle.trim() || 'Director of AI Education',
         certificateMinQuizAvg: Number(certMinQuiz),
         certificateMinProjectScore: Number(certMinProj),
+        siteBaseUrl: cleanBaseUrl,
+        sitemapEnabled,
+        sitemapIncludeCourses,
+        sitemapIncludePaths,
+        sitemapIncludeProgrammes,
+        sitemapIncludeBilingual,
+        robotsAllowIndexing,
+        robotsDisallowPaths: robotsDisallowPaths.trim().slice(0, 1000),
+        robotsCustomRules: robotsCustomRules.trim().slice(0, 1500),
         updatedBy: user.email || user.uid
       };
 
@@ -464,21 +602,27 @@ export function StaffAndSecurityPanel({
         targetCollection: 'platformSettings',
         targetId: 'public',
         previousState: settings
-          ? `lang=${settings.defaultLanguage}, selfReg=${settings.allowSelfRegistration}, maint=${settings.maintenanceMode}`
+          ? `lang=${settings.defaultLanguage}, sitemap=${settings.sitemapEnabled !== false}, index=${settings.robotsAllowIndexing !== false}`
           : 'default',
-        newState: `lang=${defaultLanguage}, selfReg=${allowSelfReg}, maint=${maintenanceMode}`,
-        reason: settingsReason.trim() || 'Platform configuration update',
-        summary: `Updated platform settings (${platformName})`
+        newState: `lang=${defaultLanguage}, sitemap=${sitemapEnabled}, index=${robotsAllowIndexing}`,
+        reason: reasonOverride || settingsReason.trim() || 'Platform & SEO crawler configuration update',
+        summary: `Updated platform settings & crawler config (${platformName})`
       });
 
       setSettingsReason('');
       setSettingsMsg('Platform settings saved to Firestore.');
+      setCrawlerFeedback('Sitemap & robots.txt configuration saved. Live endpoints updated.');
       await onRefreshData();
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'platformSettings/public');
     } finally {
       setSettingsBusy(false);
     }
+  };
+
+  const handleSavePlatformSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await savePlatformSettingsToFirestore();
   };
 
   if (section === 'staff') {
@@ -1700,6 +1844,306 @@ export function StaffAndSecurityPanel({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+
+        {/* AUTOMATED XML SITEMAP & ROBOTS.TXT GENERATOR */}
+        <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold tracking-wide text-[#0D7A5F] uppercase flex items-center gap-1.5">
+                <Globe className="w-4 h-4" />
+                <span>Search Engine Indexing &amp; Bilingual Crawler Policy</span>
+              </p>
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mt-0.5">
+                Automated XML Sitemap &amp; robots.txt Generator
+              </h2>
+              <p className="text-[15px] text-[#5D5D66] mt-1 max-w-3xl">
+                Automatically indexes all public courses, learning paths, programmes, and bilingual English/Kinyarwanda landing pages at{' '}
+                <code className="font-mono text-[#0D0D0F]">/sitemap.xml</code> and{' '}
+                <code className="font-mono text-[#0D0D0F]">/robots.txt</code>.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/sitemap.xml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#0D0D0F]"
+              >
+                <span>Open /sitemap.xml</span>
+                <ExternalLink className="w-4 h-4 text-[#5D5D66]" />
+              </a>
+              <a
+                href="/robots.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#0D0D0F]"
+              >
+                <span>Open /robots.txt</span>
+                <ExternalLink className="w-4 h-4 text-[#5D5D66]" />
+              </a>
+            </div>
+          </div>
+
+          {/* Summary Index Metrics */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+              <p className="text-sm text-[#5D5D66]">Total Indexed URLs</p>
+              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+                {sitemapEntries.length}
+              </p>
+            </div>
+            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+              <p className="text-sm text-[#5D5D66]">Public Landing</p>
+              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+                {sitemapEntries.filter((e) => e.category === 'landing').length}
+              </p>
+            </div>
+            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+              <p className="text-sm text-[#5D5D66]">Courses</p>
+              <p className="text-xl font-display font-bold tabular-nums text-[#0D7A5F] mt-0.5">
+                {sitemapEntries.filter((e) => e.category === 'course').length}
+              </p>
+            </div>
+            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+              <p className="text-sm text-[#5D5D66]">Learning Paths</p>
+              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+                {sitemapEntries.filter((e) => e.category === 'learning_path').length}
+              </p>
+            </div>
+            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+              <p className="text-sm text-[#5D5D66]">Events &amp; Cohorts</p>
+              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+                {sitemapEntries.filter((e) => e.category === 'programme').length}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Crawler Settings Controls */}
+            <div className="lg:col-span-5 space-y-4">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-[15px] font-medium text-[#0D0D0F]">
+                    Canonical Base Domain URL
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSiteBaseUrl(runtimeOrigin)}
+                    className="inline-flex items-center gap-1 text-sm font-medium text-[#0D7A5F] hover:underline"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Use Current Host</span>
+                  </button>
+                </div>
+                <input
+                  type="url"
+                  disabled={!access.isSuperadmin}
+                  value={siteBaseUrl}
+                  onChange={(e) => setSiteBaseUrl(e.target.value)}
+                  placeholder="https://ai.education.rw"
+                  className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                />
+              </div>
+
+              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-2.5">
+                <p className="text-sm font-semibold uppercase tracking-wide text-[#5D5D66]">
+                  XML Sitemap Inclusion Rules
+                </p>
+                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin}
+                    checked={sitemapEnabled}
+                    onChange={(e) => setSitemapEnabled(e.target.checked)}
+                  />
+                  <span className="font-medium">Serve automated /sitemap.xml endpoint</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin || !sitemapEnabled}
+                    checked={sitemapIncludeCourses}
+                    onChange={(e) => setSitemapIncludeCourses(e.target.checked)}
+                  />
+                  <span>Include all public courses (/courses/&lt;slug&gt;)</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin || !sitemapEnabled}
+                    checked={sitemapIncludePaths}
+                    onChange={(e) => setSitemapIncludePaths(e.target.checked)}
+                  />
+                  <span>Include guided learning paths &amp; sector tracks</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin || !sitemapEnabled}
+                    checked={sitemapIncludeProgrammes}
+                    onChange={(e) => setSitemapIncludeProgrammes(e.target.checked)}
+                  />
+                  <span>Include workshops, bootcamps &amp; programmes</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin || !sitemapEnabled}
+                    checked={sitemapIncludeBilingual}
+                    onChange={(e) => setSitemapIncludeBilingual(e.target.checked)}
+                  />
+                  <span>Generate bilingual EN &amp; RW hreflang alternates</span>
+                </label>
+              </div>
+
+              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-3">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin}
+                    checked={robotsAllowIndexing}
+                    onChange={(e) => setRobotsAllowIndexing(e.target.checked)}
+                  />
+                  <span className="font-medium">Allow Google &amp; search engines to index site</span>
+                </label>
+                {!robotsAllowIndexing && (
+                  <p className="text-sm text-[#DC2626] font-medium">
+                    Search engine indexing is currently blocked (`Disallow: /`).
+                  </p>
+                )}
+
+                <div>
+                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    Disallow Paths (one path per line)
+                  </label>
+                  <textarea
+                    rows={3}
+                    maxLength={1000}
+                    disabled={!access.isSuperadmin || !robotsAllowIndexing}
+                    value={robotsDisallowPaths}
+                    onChange={(e) => setRobotsDisallowPaths(e.target.value)}
+                    placeholder={'/admin\n/dashboard\n/api/'}
+                    className="w-full px-3 py-2 text-[15px] font-mono bg-white border border-black/15 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    Custom robots.txt Rules (optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={1500}
+                    disabled={!access.isSuperadmin}
+                    value={robotsCustomRules}
+                    onChange={(e) => setRobotsCustomRules(e.target.value)}
+                    placeholder={'User-agent: Googlebot\nAllow: /courses/'}
+                    className="w-full px-3 py-2 text-[15px] font-mono bg-white border border-black/15 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {crawlerFeedback && (
+                <p className="text-[15px] font-medium text-[#0D7A5F]">{crawlerFeedback}</p>
+              )}
+
+              {access.isSuperadmin && (
+                <button
+                  type="button"
+                  disabled={settingsBusy}
+                  onClick={() =>
+                    savePlatformSettingsToFirestore('Updated automated XML sitemap & robots.txt configuration')
+                  }
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-60"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{settingsBusy ? 'Saving...' : 'Save Sitemap & Crawler Rules'}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Live Generator Preview & Export */}
+            <div className="lg:col-span-7 flex flex-col border border-black/[0.08] rounded-2xl overflow-hidden bg-[#FAFAFA]">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-white border-b border-black/[0.08]">
+                <div className="inline-flex bg-[#F4F5F7] p-1 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setCrawlerPreviewTab('sitemap')}
+                    className={`px-3.5 py-1.5 text-[15px] font-medium rounded-md transition-colors ${
+                      crawlerPreviewTab === 'sitemap'
+                        ? 'bg-white text-[#0D0D0F] shadow-2xs'
+                        : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                    }`}
+                  >
+                    sitemap.xml ({sitemapEntries.length} URLs)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCrawlerPreviewTab('robots')}
+                    className={`px-3.5 py-1.5 text-[15px] font-medium rounded-md transition-colors ${
+                      crawlerPreviewTab === 'robots'
+                        ? 'bg-white text-[#0D0D0F] shadow-2xs'
+                        : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                    }`}
+                  >
+                    robots.txt
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const content =
+                        crawlerPreviewTab === 'sitemap' ? generatedXmlSitemap : generatedRobotsTxt;
+                      try {
+                        await navigator.clipboard.writeText(content);
+                        setCrawlerFeedback(
+                          `Copied ${crawlerPreviewTab === 'sitemap' ? 'sitemap.xml' : 'robots.txt'} to clipboard.`
+                        );
+                      } catch {
+                        setCrawlerFeedback('Could not copy to clipboard.');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[15px] font-medium border border-black/15 rounded-lg bg-white hover:border-black/35"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const content =
+                        crawlerPreviewTab === 'sitemap' ? generatedXmlSitemap : generatedRobotsTxt;
+                      const filename =
+                        crawlerPreviewTab === 'sitemap' ? 'sitemap.xml' : 'robots.txt';
+                      const mime =
+                        crawlerPreviewTab === 'sitemap' ? 'application/xml' : 'text/plain';
+                      const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = filename;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[15px] font-medium bg-[#0D0D0F] text-white rounded-lg hover:bg-[#232329]"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download {crawlerPreviewTab === 'sitemap' ? 'XML' : 'TXT'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <pre className="p-4 text-[13px] font-mono leading-relaxed text-[#0D0D0F] overflow-auto max-h-[520px] admin-scroll whitespace-pre-wrap break-all">
+                {crawlerPreviewTab === 'sitemap' ? generatedXmlSitemap : generatedRobotsTxt}
+              </pre>
+            </div>
           </div>
         </div>
       </div>

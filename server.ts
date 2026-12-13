@@ -7,6 +7,22 @@ import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
+import type {
+  Course,
+  Language,
+  LearningPath,
+  PageRoute,
+  PlatformSettings,
+  ProgrammeRecord,
+  SeoPageConfig
+} from './src/types.ts';
+import { COURSES } from './src/data/curriculum.ts';
+import {
+  buildRobotsTxt,
+  buildXmlSitemap,
+  escapeHtmlAttr,
+  resolveSeoForRoute
+} from './src/lib/seo.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -70,6 +86,207 @@ function loadFirebaseConfig(): FirebaseAppletConfig {
 const FIREBASE_CONFIG = loadFirebaseConfig();
 const FIREBASE_PROJECT_ID = FIREBASE_CONFIG.projectId;
 const FIRESTORE_DB_ID = FIREBASE_CONFIG.firestoreDatabaseId || '(default)';
+
+type FirestoreRestValue = {
+  stringValue?: string;
+  booleanValue?: boolean;
+  integerValue?: string;
+  doubleValue?: number;
+  timestampValue?: string;
+  nullValue?: null;
+  arrayValue?: { values?: FirestoreRestValue[] };
+  mapValue?: { fields?: Record<string, FirestoreRestValue> };
+};
+
+function decodeFirestoreRestValue(val?: FirestoreRestValue): unknown {
+  if (!val) return undefined;
+  if (val.stringValue !== undefined) return val.stringValue;
+  if (val.booleanValue !== undefined) return val.booleanValue;
+  if (val.integerValue !== undefined) return Number(val.integerValue);
+  if (val.doubleValue !== undefined) return Number(val.doubleValue);
+  if (val.timestampValue !== undefined) return val.timestampValue;
+  if (val.nullValue !== undefined) return null;
+  if (val.arrayValue) {
+    return (val.arrayValue.values || []).map((v) => decodeFirestoreRestValue(v));
+  }
+  if (val.mapValue) {
+    const out: Record<string, unknown> = {};
+    const fields = val.mapValue.fields || {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = decodeFirestoreRestValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+function decodeFirestoreDoc(docJson: { fields?: Record<string, FirestoreRestValue> }): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const fields = docJson.fields || {};
+  for (const [k, v] of Object.entries(fields)) {
+    out[k] = decodeFirestoreRestValue(v);
+  }
+  return out;
+}
+
+async function fetchPublicFirestoreDoc(
+  collectionPath: string,
+  docId: string
+): Promise<Record<string, unknown> | null> {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    FIREBASE_PROJECT_ID
+  )}/databases/${encodeURIComponent(
+    FIRESTORE_DB_ID
+  )}/documents/${encodeURIComponent(collectionPath)}/${encodeURIComponent(docId)}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { fields?: Record<string, FirestoreRestValue> };
+    return decodeFirestoreDoc(json);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchPublicFirestoreList(
+  collectionPath: string,
+  pageSize = 200
+): Promise<Record<string, unknown>[]> {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    FIREBASE_PROJECT_ID
+  )}/databases/${encodeURIComponent(
+    FIRESTORE_DB_ID
+  )}/documents/${encodeURIComponent(collectionPath)}?pageSize=${pageSize}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      documents?: Array<{ fields?: Record<string, FirestoreRestValue> }>;
+    };
+    return (json.documents || []).map((d) => decodeFirestoreDoc(d));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function mapRawCourseDoc(raw: Record<string, unknown>): Course {
+  const fallback = COURSES.find((c) => c.id === raw.id) ?? COURSES[0];
+  return {
+    ...fallback,
+    id: String(raw.id || fallback.id),
+    slug: String(raw.slug || fallback.slug),
+    code: String(raw.code || fallback.code),
+    status: (raw.status as Course['status']) || fallback.status,
+    category: (raw.category as Course['category']) || fallback.category,
+    visibility: (raw.visibility as Course['visibility']) || 'public',
+    isFree: Boolean(raw.isFree),
+    priceRwf: Number(raw.priceRwf ?? fallback.priceRwf),
+    durationDays: Number(raw.durationDays ?? fallback.durationDays),
+    capacity: raw.capacity !== undefined ? Number(raw.capacity) : 0,
+    certificateEligible: raw.certificateEligible !== false,
+    levelRange: String(raw.levelRange || fallback.levelRange),
+    startDate: raw.startDate ? String(raw.startDate) : undefined,
+    endDate: raw.endDate ? String(raw.endDate) : undefined,
+    coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
+    promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
+    prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
+    seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
+    seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
+    ogTitle: raw.ogTitle ? String(raw.ogTitle) : undefined,
+    ogDescription: raw.ogDescription ? String(raw.ogDescription) : undefined,
+    ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
+    seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
+    noIndex: raw.noIndex === true,
+    title: {
+      en: String(raw.titleEn || fallback.title.en),
+      rw: String(raw.titleRw || fallback.title.rw)
+    },
+    subtitle: {
+      en: String(raw.subtitleEn || fallback.subtitle.en),
+      rw: String(raw.subtitleRw || fallback.subtitle.rw)
+    },
+    description: {
+      en: String(raw.descriptionEn || fallback.description.en),
+      rw: String(raw.descriptionRw || fallback.description.rw)
+    },
+    outcomes: {
+      en: Array.isArray(raw.outcomesEn) ? (raw.outcomesEn as string[]) : fallback.outcomes.en,
+      rw: Array.isArray(raw.outcomesRw) ? (raw.outcomesRw as string[]) : fallback.outcomes.rw
+    },
+    audience: {
+      en: Array.isArray(raw.audienceEn) ? (raw.audienceEn as string[]) : fallback.audience.en,
+      rw: Array.isArray(raw.audienceRw) ? (raw.audienceRw as string[]) : fallback.audience.rw
+    },
+    deviceNote: {
+      en: typeof raw.deviceNoteEn === 'string' && raw.deviceNoteEn.trim() ? raw.deviceNoteEn : fallback.deviceNote.en,
+      rw: typeof raw.deviceNoteRw === 'string' && raw.deviceNoteRw.trim() ? raw.deviceNoteRw : fallback.deviceNote.rw
+    }
+  };
+}
+
+interface PublicSeoSnapshot {
+  fetchedAt: number;
+  settings: Partial<PlatformSettings> | null;
+  courses: Course[];
+  learningPaths: LearningPath[];
+  programmes: ProgrammeRecord[];
+  seoPages: SeoPageConfig[];
+}
+
+let cachedSeoSnapshot: PublicSeoSnapshot | null = null;
+
+async function getPublicSeoSnapshot(): Promise<PublicSeoSnapshot> {
+  const now = Date.now();
+  if (cachedSeoSnapshot && now - cachedSeoSnapshot.fetchedAt < 30_000) {
+    return cachedSeoSnapshot;
+  }
+
+  const [settingsRaw, coursesRaw, pathsRaw, programmesRaw, seoPagesRaw] =
+    await Promise.all([
+      fetchPublicFirestoreDoc('platformSettings', 'public'),
+      fetchPublicFirestoreList('courses', 100),
+      fetchPublicFirestoreList('learningPaths', 100),
+      fetchPublicFirestoreList('programmes', 100),
+      fetchPublicFirestoreList('seoPages', 20)
+    ]);
+
+  const courses =
+    coursesRaw.length > 0 ? coursesRaw.map(mapRawCourseDoc) : COURSES;
+  const learningPaths = pathsRaw
+    .filter((p) => p.isPublished === true)
+    .map((p) => p as unknown as LearningPath);
+  const programmes = programmesRaw
+    .filter((p) => p.status !== 'draft' && p.status !== 'cancelled')
+    .map((p) => p as unknown as ProgrammeRecord);
+  const seoPages = seoPagesRaw.map((p) => p as unknown as SeoPageConfig);
+
+  cachedSeoSnapshot = {
+    fetchedAt: now,
+    settings: settingsRaw ? (settingsRaw as unknown as Partial<PlatformSettings>) : null,
+    courses,
+    learningPaths,
+    programmes,
+    seoPages
+  };
+  return cachedSeoSnapshot;
+}
+
+function resolveRequestOrigin(req: Request): string {
+  const configured = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  const host = req.get('x-forwarded-host') || req.get('host');
+  if (!host) return `http://localhost:${PORT}`;
+  const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
+  return `${proto.split(',')[0].trim()}://${host.split(',')[0].trim()}`;
+}
 
 const DATA_DIR = process.env.AER_DATA_DIR ? path.resolve(process.env.AER_DATA_DIR) : __dirname;
 const VAULT_FILE = path.resolve(DATA_DIR, '.gateway-vault.json');
@@ -2249,6 +2466,47 @@ async function startServer() {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
+  // Automated SEO endpoints (available in both development and production)
+  app.get('/robots.txt', async (req, res) => {
+    try {
+      const snapshot = await getPublicSeoSnapshot();
+      const baseUrl = resolveRequestOrigin(req);
+      const content = buildRobotsTxt({
+        baseUrl,
+        settings: snapshot.settings
+      });
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.type('text/plain; charset=utf-8').send(content);
+    } catch {
+      const fallback = buildRobotsTxt({ baseUrl: resolveRequestOrigin(req) });
+      res.type('text/plain; charset=utf-8').send(fallback);
+    }
+  });
+
+  app.get('/sitemap.xml', async (req, res) => {
+    try {
+      const snapshot = await getPublicSeoSnapshot();
+      if (snapshot.settings?.sitemapEnabled === false) {
+        res.status(404).type('text/plain').send('XML Sitemap is disabled in Platform Settings.');
+        return;
+      }
+      const baseUrl = resolveRequestOrigin(req);
+      const xml = buildXmlSitemap({
+        baseUrl,
+        settings: snapshot.settings,
+        courses: snapshot.courses,
+        learningPaths: snapshot.learningPaths,
+        programmes: snapshot.programmes,
+        seoPages: snapshot.seoPages
+      });
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.type('application/xml; charset=utf-8').send(xml);
+    } catch {
+      const fallbackXml = buildXmlSitemap({ baseUrl: resolveRequestOrigin(req) });
+      res.type('application/xml; charset=utf-8').send(fallbackXml);
+    }
+  });
+
   const httpServer = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {
@@ -2286,14 +2544,6 @@ async function startServer() {
     });
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    const resolveBaseOrigin = (req: Request): string => {
-      const configured = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
-      if (configured) return configured;
-      const host = req.get('x-forwarded-host') || req.get('host');
-      if (!host) return '';
-      const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
-      return `${proto.split(',')[0].trim()}://${host.split(',')[0].trim()}`;
-    };
 
     app.use(
       '/assets',
@@ -2308,31 +2558,100 @@ async function startServer() {
         maxAge: '10m'
       })
     );
-    app.get('*', (req, res) => {
+    app.get('*', async (req, res) => {
       const indexFile = path.join(distPath, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.setHeader('Cache-Control', 'no-cache');
-        const origin = resolveBaseOrigin(req);
-        if (!origin) {
-          res.sendFile(indexFile);
-          return;
-        }
+        const origin = resolveRequestOrigin(req);
         const rawHtml = fs.readFileSync(indexFile, 'utf8');
-        const safeOrigin = origin.replace(/"/g, '&quot;');
-        const pagePath = req.path && req.path !== '/' ? req.path.split('?')[0] : '/';
-        const canonicalUrl = `${safeOrigin}${pagePath === '/' ? '' : pagePath}`;
-        const shareTags = `\n    <link rel="canonical" href="${canonicalUrl}" />\n    <meta property="og:url" content="${canonicalUrl}" />`;
-        const resolvedHtml = rawHtml
-          .replace(
-            /(content=")\/assets\/aistudio\/image_c238768e\.png(")/g,
-            `$1${safeOrigin}/assets/aistudio/image_c238768e.png$2`
-          )
-          .replace(
-            /("image":\s*")\/assets\/aistudio\/image_c238768e\.png(")/g,
-            `$1${safeOrigin}/assets/aistudio/image_c238768e.png$2`
-          )
-          .replace('<meta property="og:type" content="website" />', `<meta property="og:type" content="website" />${shareTags}`);
-        res.type('html').send(resolvedHtml);
+        const safeOrigin = escapeHtmlAttr(origin);
+        const langParam: Language = req.query.lang === 'rw' ? 'rw' : 'en';
+        const cleanPath = (req.path || '/').replace(/\/+$/, '') || '/';
+        const courseQuery = typeof req.query.course === 'string' ? req.query.course.trim() : '';
+
+        try {
+          const snapshot = await getPublicSeoSnapshot();
+          let resolvedRoute: PageRoute = 'home';
+          let selectedCourse: Course | null = null;
+
+          if (cleanPath.startsWith('/courses/')) {
+            const slugOrId = decodeURIComponent(cleanPath.slice('/courses/'.length)).trim();
+            selectedCourse =
+              snapshot.courses.find((c) => c.slug === slugOrId || c.id === slugOrId) || null;
+            resolvedRoute = selectedCourse ? 'course-detail' : 'courses';
+          } else if (courseQuery) {
+            selectedCourse =
+              snapshot.courses.find((c) => c.slug === courseQuery || c.id === courseQuery) || null;
+            resolvedRoute = selectedCourse ? 'course-detail' : 'courses';
+          } else if (cleanPath === '/courses') {
+            resolvedRoute = 'courses';
+          } else if (cleanPath === '/events') {
+            resolvedRoute = 'events';
+          } else if (cleanPath === '/projects') {
+            resolvedRoute = 'projects';
+          } else if (cleanPath === '/about') {
+            resolvedRoute = 'about';
+          } else if (cleanPath === '/verify' || typeof req.query.verify === 'string') {
+            resolvedRoute = 'verify';
+          }
+
+          const meta = resolveSeoForRoute({
+            route: resolvedRoute,
+            lang: langParam,
+            baseUrl: origin,
+            selectedCourse,
+            seoPages: snapshot.seoPages,
+            settings: snapshot.settings
+          });
+
+          const headTags = [
+            `<title>${escapeHtmlAttr(meta.title)}</title>`,
+            `<meta name="description" content="${escapeHtmlAttr(meta.description)}" />`,
+            meta.keywords
+              ? `<meta name="keywords" content="${escapeHtmlAttr(meta.keywords)}" />`
+              : '',
+            `<meta name="robots" content="${meta.noIndex ? 'noindex, nofollow' : 'index, follow'}" />`,
+            `<link rel="canonical" href="${escapeHtmlAttr(meta.canonicalUrl)}" />`,
+            !meta.noIndex
+              ? `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(meta.canonicalUrl)}" />`
+              : '',
+            !meta.noIndex
+              ? `<link rel="alternate" hreflang="en" href="${escapeHtmlAttr(meta.alternateEnUrl)}" />`
+              : '',
+            !meta.noIndex
+              ? `<link rel="alternate" hreflang="rw" href="${escapeHtmlAttr(meta.alternateRwUrl)}" />`
+              : '',
+            `<meta property="og:type" content="website" />`,
+            `<meta property="og:site_name" content="${escapeHtmlAttr(snapshot.settings?.platformName || 'AI Education Rwanda')}" />`,
+            `<meta property="og:title" content="${escapeHtmlAttr(meta.ogTitle)}" />`,
+            `<meta property="og:description" content="${escapeHtmlAttr(meta.ogDescription)}" />`,
+            `<meta property="og:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
+            `<meta property="og:url" content="${escapeHtmlAttr(meta.canonicalUrl)}" />`,
+            `<meta name="twitter:card" content="summary_large_image" />`,
+            `<meta name="twitter:title" content="${escapeHtmlAttr(meta.ogTitle)}" />`,
+            `<meta name="twitter:description" content="${escapeHtmlAttr(meta.ogDescription)}" />`,
+            `<meta name="twitter:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
+            `<script type="application/ld+json">${JSON.stringify(meta.jsonLd)}</script>`
+          ]
+            .filter(Boolean)
+            .join('\n    ');
+
+          const strippedHtml = rawHtml
+            .replace(/<html lang="[^"]*"/, `<html lang="${langParam}"`)
+            .replace(/<title>[\s\S]*?<\/title>/i, '')
+            .replace(/<meta\s+name="(?:description|keywords|robots|twitter:[^"]+)"[\s\S]*?\/>/gi, '')
+            .replace(/<meta\s+property="og:[^"]+"[\s\S]*?\/>/gi, '')
+            .replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, '')
+            .replace('</head>', `    ${headTags}\n  </head>`)
+            .replace(
+              /href="\/assets\/aistudio\/image_b14937d6\.png"/g,
+              `href="${safeOrigin}/assets/aistudio/image_b14937d6.png"`
+            );
+
+          res.type('html').send(strippedHtml);
+        } catch {
+          res.sendFile(indexFile);
+        }
       } else {
         res.status(404).send('Application build not found.');
       }

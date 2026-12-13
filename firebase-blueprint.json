@@ -66,6 +66,11 @@
         "prerequisitesText": { "type": "string", "maxLength": 500 },
         "seoTitle": { "type": "string", "maxLength": 160 },
         "seoDescription": { "type": "string", "maxLength": 320 },
+        "ogTitle": { "type": "string", "maxLength": 160 },
+        "ogDescription": { "type": "string", "maxLength": 320 },
+        "ogImageUrl": { "type": "string", "maxLength": 500 },
+        "seoKeywords": { "type": "string", "maxLength": 300 },
+        "noIndex": { "type": "boolean" },
         "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
         "titleRw": { "type": "string", "minLength": 1, "maxLength": 160 },
         "subtitleEn": { "type": "string", "maxLength": 260 },
@@ -408,10 +413,41 @@
         "certificateSignatoryTitle": { "type": "string", "maxLength": 140 },
         "certificateMinQuizAvg": { "type": "number" },
         "certificateMinProjectScore": { "type": "number" },
+        "siteBaseUrl": { "type": "string", "maxLength": 240 },
+        "sitemapEnabled": { "type": "boolean" },
+        "sitemapIncludeCourses": { "type": "boolean" },
+        "sitemapIncludePaths": { "type": "boolean" },
+        "sitemapIncludeProgrammes": { "type": "boolean" },
+        "sitemapIncludeBilingual": { "type": "boolean" },
+        "robotsAllowIndexing": { "type": "boolean" },
+        "robotsDisallowPaths": { "type": "string", "maxLength": 1000 },
+        "robotsCustomRules": { "type": "string", "maxLength": 1500 },
         "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "platformName", "defaultLanguage", "allowSelfRegistration", "maintenanceMode", "momoIntegrationActive", "airtelIntegrationActive", "emailProviderActive", "smsProviderActive", "updatedBy", "updatedAt"]
+    },
+    "SeoPageConfig": {
+      "title": "SeoPageConfig",
+      "description": "Custom bilingual SEO and OpenGraph metadata configuration for a public landing page.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["home", "courses", "events", "projects", "about", "verify"] },
+        "pageKey": { "type": "string", "enum": ["home", "courses", "events", "projects", "about", "verify"] },
+        "path": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "metaTitleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "metaTitleRw": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "metaDescriptionEn": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "metaDescriptionRw": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "ogTitle": { "type": "string", "maxLength": 160 },
+        "ogDescription": { "type": "string", "maxLength": 320 },
+        "ogImageUrl": { "type": "string", "maxLength": 500 },
+        "keywords": { "type": "string", "maxLength": 300 },
+        "noIndex": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "pageKey", "path", "metaTitleEn", "metaTitleRw", "metaDescriptionEn", "metaDescriptionRw", "updatedBy", "updatedAt"]
     },
     "Cohort": {
       "title": "Cohort",
@@ -831,6 +867,10 @@
     "/learningStreaks/{userId}": {
       "schema": { "$ref": "#/entities/LearningStreak" },
       "description": "Daily learning practice streak and active calendar dates keyed by userId."
+    },
+    "/seoPages/{pageId}": {
+      "schema": { "$ref": "#/entities/SeoPageConfig" },
+      "description": "Custom SEO and OpenGraph metadata overrides for public landing pages."
     }
   }
 }

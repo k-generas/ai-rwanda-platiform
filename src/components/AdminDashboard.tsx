@@ -43,6 +43,7 @@ import type {
   RefundRecord,
   ResourceItem,
   RubricConfig,
+  SeoPageConfig,
   StaffRoleRecord,
   StructuredLessonRecord,
   SupportTicket,
@@ -67,6 +68,7 @@ import { CourseBuilderPanel } from './control/CourseBuilderPanel';
 import { StructuredLessonEditor } from './control/StructuredLessonEditor';
 import { OperationsAndQuizzesPanel } from './control/OperationsAndQuizzesPanel';
 import { ReferralsAdminPanel } from './control/ReferralsAdminPanel';
+import { SeoManagementPanel } from './control/SeoManagementPanel';
 
 interface AdminDashboardProps {
   lang: Language;
@@ -85,6 +87,7 @@ const NAV_ITEMS: ControlNavItem[] = [
   { id: 'paths', group: 'EDUCATION', label: 'Guided Learning Paths', requiresPermission: 'manage_courses' },
   { id: 'programmes', group: 'EDUCATION', label: 'Programmes & Events', requiresPermission: 'manage_courses' },
   { id: 'resources', group: 'EDUCATION', label: 'Resource Library', requiresPermission: 'manage_lessons' },
+  { id: 'seo', group: 'EDUCATION', label: 'SEO & OpenGraph', requiresPermission: 'manage_lessons' },
   { id: 'learners', group: 'LEARNERS', label: 'All Learners', requiresPermission: 'manage_learners' },
   { id: 'cohorts', group: 'LEARNERS', label: 'Cohorts & Groups', requiresPermission: 'manage_courses' },
   { id: 'access', group: 'LEARNERS', label: 'Enrollments & Access', requiresPermission: 'manage_access' },
@@ -201,6 +204,7 @@ export function AdminDashboard({
     quizzes: [],
     rubrics: [],
     resources: [],
+    seoPages: [],
     enrollments: [],
     payments: [],
     refunds: [],
@@ -325,6 +329,13 @@ export function AdminDashboard({
           onRun: () => setActiveSection('communication')
         },
         {
+          id: 'edit_seo_metadata',
+          label: 'Edit SEO & OpenGraph Tags',
+          hint: 'Search snippets, OG cards & course meta tags',
+          section: 'seo' as ControlSectionId,
+          onRun: () => setActiveSection('seo')
+        },
+        {
           id: 'blueprint_inventory',
           label: 'Blueprint PDF & 62-Item Inventory',
           hint: 'Master academic checklist & weights',
@@ -409,6 +420,7 @@ export function AdminDashboard({
         refProfilesSnap,
         referralsSnap,
         refPayoutsSnap,
+        seoPagesSnap,
         integrationsRes
       ] = await Promise.all([
         canViewLearners ? getDocs(query(collection(db, 'users'), limit(PAGE_SIZE))) : Promise.resolve(null),
@@ -444,6 +456,7 @@ export function AdminDashboard({
         access.isAdmin ? getDocs(query(collection(db, 'referralProfiles'), limit(100))) : Promise.resolve(null),
         access.isAdmin ? getDocs(query(collection(db, 'referrals'), limit(100))) : Promise.resolve(null),
         access.isAdmin ? getDocs(query(collection(db, 'referralPayouts'), limit(100))) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'seoPages'), limit(20))).catch(() => null) : Promise.resolve(null),
         fetch('/api/integrations/status')
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
@@ -499,6 +512,11 @@ export function AdminDashboard({
               prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
               seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
               seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
+              ogTitle: raw.ogTitle ? String(raw.ogTitle) : undefined,
+              ogDescription: raw.ogDescription ? String(raw.ogDescription) : undefined,
+              ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
+              seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
+              noIndex: typeof raw.noIndex === 'boolean' ? raw.noIndex : undefined,
               title: {
                 en: String(raw.titleEn || fallback.title.en),
                 rw: String(raw.titleRw || fallback.title.rw)
@@ -539,6 +557,7 @@ export function AdminDashboard({
         quizzes: quizzesSnap ? quizzesSnap.docs.map((d) => d.data() as DynamicQuiz) : [],
         rubrics: rubricsSnap ? rubricsSnap.docs.map((d) => d.data() as RubricConfig) : [],
         resources: resourcesSnap ? resourcesSnap.docs.map((d) => d.data() as ResourceItem) : [],
+        seoPages: seoPagesSnap ? seoPagesSnap.docs.map((d) => d.data() as SeoPageConfig) : [],
         enrollments: enrSnap ? enrSnap.docs.map((d) => d.data() as Enrollment) : [],
         payments: paySnap ? paySnap.docs.map((d) => d.data() as PaymentRecord) : [],
         refunds: refSnap ? refSnap.docs.map((d) => d.data() as RefundRecord) : [],
@@ -894,6 +913,14 @@ export function AdminDashboard({
               initialCourseId={editorTarget?.courseId}
               initialLessonId={editorTarget?.lessonId}
               quickCreateNonce={newLessonTriggerNonce}
+              onWriteAudit={writeAudit}
+              onRefreshData={loadControlData}
+              onRefreshPublic={onRefreshPublic}
+            />
+          ) : activeSection === 'seo' ? (
+            <SeoManagementPanel
+              user={user}
+              data={enrichedData}
               onWriteAudit={writeAudit}
               onRefreshData={loadControlData}
               onRefreshPublic={onRefreshPublic}

@@ -24,6 +24,7 @@ import type {
   RefundRecord,
   ResourceItem,
   RubricConfig,
+  SeoPageConfig,
   StaffRoleRecord,
   StructuredLessonRecord,
   SupportTicket,
@@ -41,6 +42,7 @@ export type ControlSectionId =
   | 'paths'
   | 'programmes'
   | 'resources'
+  | 'seo'
   | 'learners'
   | 'cohorts'
   | 'access'
@@ -97,6 +99,7 @@ export interface ControlCenterData {
   quizzes: DynamicQuiz[];
   rubrics: RubricConfig[];
   resources: ResourceItem[];
+  seoPages: SeoPageConfig[];
   enrollments: Enrollment[];
   payments: PaymentRecord[];
   refunds: RefundRecord[];

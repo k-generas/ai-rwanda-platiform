@@ -24,6 +24,7 @@
 13. **Self-Referral Abuse**: User creating `/referrals/{uid}` with `referrerUid == request.auth.uid`.
 14. **Referral Reward Forgery**: Learner creating `/referrals/{uid}` with `status: "verified"` or inflated `rewardRwf`, or claiming `referralProfiles/{code}` as `ambassador`.
 15. **Referral Payout Forgery**: Learner creating `/referralPayouts/{id}` with `status: "approved"` or for another `userId`.
+16. **Unauthorized SEO Metadata Tampering**: Non-staff learner attempting to create or overwrite `/seoPages/home` to inject malicious redirects or `noIndex: true`.
 
 ## 3. Referral Integrity Invariants
 - **Single Attribution per Account**: `/referrals/{referralId}` must use `referralId == request.auth.uid`, blocking duplicate referral attribution.

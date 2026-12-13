@@ -263,8 +263,13 @@ export function CourseBuilderPanel({
     ...(c.coverImageUrl ? { coverImageUrl: c.coverImageUrl } : {}),
     ...(c.promoVideoUrl ? { promoVideoUrl: c.promoVideoUrl } : {}),
     ...(c.prerequisitesText ? { prerequisitesText: c.prerequisitesText } : {}),
-    ...(c.seoTitle ? { seoTitle: c.seoTitle } : {}),
-    ...(c.seoDescription ? { seoDescription: c.seoDescription } : {}),
+    ...(c.seoTitle ? { seoTitle: c.seoTitle.trim().slice(0, 160) } : {}),
+    ...(c.seoDescription ? { seoDescription: c.seoDescription.trim().slice(0, 320) } : {}),
+    ...(c.ogTitle ? { ogTitle: c.ogTitle.trim().slice(0, 160) } : {}),
+    ...(c.ogDescription ? { ogDescription: c.ogDescription.trim().slice(0, 320) } : {}),
+    ...(c.ogImageUrl ? { ogImageUrl: c.ogImageUrl.trim().slice(0, 500) } : {}),
+    ...(c.seoKeywords ? { seoKeywords: c.seoKeywords.trim().slice(0, 300) } : {}),
+    ...(typeof c.noIndex === 'boolean' ? { noIndex: c.noIndex } : {}),
     titleEn: c.title.en.trim().slice(0, 160),
     titleRw: (c.title.rw.trim() || c.title.en.trim()).slice(0, 160),
     subtitleEn: c.subtitle.en.trim().slice(0, 260),
@@ -1423,11 +1428,30 @@ export function CourseBuilderPanel({
               <label className="block font-medium mb-1">SEO Meta Title</label>
               <input
                 type="text"
+                maxLength={160}
                 value={courseDraft.seoTitle || ''}
                 onChange={(e) => setCourseDraft({ ...courseDraft, seoTitle: e.target.value })}
+                placeholder="Custom Google Search title (<= 60 chars recommended)"
                 className="w-full px-3 py-2 border border-black/15 rounded-lg"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block font-medium mb-1">
+              SEO Meta Description{' '}
+              <span className="font-normal text-[#5D5D66]">
+                (OpenGraph images, keywords &amp; live snippets can be edited in Education → SEO &amp; OpenGraph)
+              </span>
+            </label>
+            <textarea
+              rows={2}
+              maxLength={320}
+              value={courseDraft.seoDescription || ''}
+              onChange={(e) => setCourseDraft({ ...courseDraft, seoDescription: e.target.value })}
+              placeholder="Concise search snippet summary shown on Google and social cards..."
+              className="w-full px-3 py-2 border border-black/15 rounded-lg"
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-black/[0.06]">

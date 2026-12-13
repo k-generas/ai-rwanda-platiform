@@ -51,6 +51,7 @@ import type {
   ReferralRecord,
   ResourceItem,
   RubricConfig,
+  SeoPageConfig,
   StaffRoleRecord,
   StructuredLessonRecord,
   SupportTicket,
@@ -65,6 +66,7 @@ import {
   sanitizeReferralCode,
   savePendingRefCode
 } from './lib/referrals';
+import { applyDocumentSeo, resolveSeoForRoute } from './lib/seo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
@@ -131,6 +133,8 @@ function PlatformShell() {
   const [allowStaffLearnerPreview, setAllowStaffLearnerPreview] = useState(false);
   const syncInFlightRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
   const pendingWorkspaceRedirectRef = useRef(false);
+  const explicitUrlLangRef = useRef(false);
+  const pendingCourseSlugRef = useRef<string | null>(null);
 
   const [courses, setCourses] = useState<Course[]>(COURSES);
   const [modules, setModules] = useState<CourseModule[]>([]);
@@ -138,6 +142,7 @@ function PlatformShell() {
   const [programmes, setProgrammes] = useState<ProgrammeRecord[]>([]);
   const [quizzes, setQuizzes] = useState<DynamicQuiz[]>([]);
   const [resources, setResources] = useState<ResourceItem[]>([]);
+  const [seoPages, setSeoPages] = useState<SeoPageConfig[]>([]);
   const [rubrics, setRubrics] = useState<RubricConfig[]>([]);
   const [learningPaths, setLearningPaths] = useState<LearningPath[]>([]);
   const [structuredLessons, setStructuredLessons] = useState<StructuredLessonRecord[]>([]);
@@ -173,6 +178,7 @@ function PlatformShell() {
         quizSnap,
         resSnap,
         annSnap,
+        seoPagesSnap,
         settingsSnap
       ] = await Promise.all([
         getDocs(collection(db, 'courses')).catch(() => null),
@@ -206,6 +212,7 @@ function PlatformShell() {
         getDocs(query(collection(db, 'quizzes'), where('isPublished', '==', true))).catch(() => null),
         getDocs(query(collection(db, 'resources'), where('isPublished', '==', true))).catch(() => null),
         getDocs(query(collection(db, 'announcements'), where('isPublished', '==', true))).catch(() => null),
+        getDocs(collection(db, 'seoPages')).catch(() => null),
         getDoc(doc(db, 'platformSettings', 'public')).catch(() => null)
       ]);
 
@@ -234,6 +241,11 @@ function PlatformShell() {
             prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
             seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
             seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
+            ogTitle: raw.ogTitle ? String(raw.ogTitle) : undefined,
+            ogDescription: raw.ogDescription ? String(raw.ogDescription) : undefined,
+            ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
+            seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
+            noIndex: typeof raw.noIndex === 'boolean' ? raw.noIndex : undefined,
             title: {
               en: String(raw.titleEn || fallback.title.en),
               rw: String(raw.titleRw || fallback.title.rw)
@@ -301,10 +313,18 @@ function PlatformShell() {
         setAnnouncements(annSnap.docs.map((d) => d.data() as Announcement));
       }
 
+      if (seoPagesSnap) {
+        setSeoPages(seoPagesSnap.docs.map((d) => d.data() as SeoPageConfig));
+      }
+
       if (settingsSnap && settingsSnap.exists()) {
         const ps = settingsSnap.data() as PlatformSettings;
         setPlatformSettings(ps);
-        if (!auth.currentUser && (ps.defaultLanguage === 'en' || ps.defaultLanguage === 'rw')) {
+        if (
+          !auth.currentUser &&
+          !explicitUrlLangRef.current &&
+          (ps.defaultLanguage === 'en' || ps.defaultLanguage === 'rw')
+        ) {
           setLang(ps.defaultLanguage);
         }
       }
@@ -714,8 +734,14 @@ function PlatformShell() {
     [lang, loadLearnerData]
   );
 
-  useEffect(() => {
+  const applyUrlLocationState = useCallback((catalogList: Course[]) => {
     const params = new URLSearchParams(window.location.search);
+    const langParam = params.get('lang');
+    if (langParam === 'en' || langParam === 'rw') {
+      explicitUrlLangRef.current = true;
+      setLang(langParam);
+    }
+
     const verifyParam = params.get('verify');
     const courseParam = params.get('course');
     const dayParam = params.get('day');
@@ -727,15 +753,63 @@ function PlatformShell() {
     if (verifyParam) {
       setVerifyCertId(verifyParam);
       setRoute('verify');
-    } else if (courseParam) {
+      return;
+    }
+    if (courseParam) {
       setSelectedCourseId(courseParam);
       if (dayParam && Number.isFinite(Number(dayParam)) && Number(dayParam) >= 1) {
         setSelectedDay(Math.floor(Number(dayParam)));
       }
       setRoute('course-detail');
+      return;
     }
+
+    const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (cleanPath.startsWith('/courses/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/courses/'.length));
+      pendingCourseSlugRef.current = slug;
+      const matched = catalogList.find((c) => c.slug === slug || c.id === slug);
+      setSelectedCourseId(matched ? matched.id : slug);
+      setRoute('course-detail');
+    } else if (cleanPath === '/courses') {
+      setSelectedCourseId(null);
+      setSelectedDay(null);
+      setRoute('courses');
+    } else if (cleanPath === '/events') {
+      setRoute('events');
+    } else if (cleanPath === '/projects') {
+      setRoute('projects');
+    } else if (cleanPath === '/about') {
+      setRoute('about');
+    } else if (cleanPath === '/verify') {
+      setRoute('verify');
+    } else {
+      setRoute('home');
+    }
+  }, []);
+
+  useEffect(() => {
+    applyUrlLocationState(COURSES);
     loadPublicCatalog();
-  }, [loadPublicCatalog]);
+  }, [applyUrlLocationState, loadPublicCatalog]);
+
+  useEffect(() => {
+    const slug = pendingCourseSlugRef.current;
+    if (!slug) return;
+    const matched = courses.find((c) => c.slug === slug || c.id === slug);
+    if (matched) {
+      setSelectedCourseId(matched.id);
+      pendingCourseSlugRef.current = null;
+    }
+  }, [courses]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      applyUrlLocationState(courses);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlLocationState, courses]);
 
   useEffect(() => {
     if (!pendingRefCode) {
@@ -780,6 +854,32 @@ function PlatformShell() {
     }
   };
 
+  const syncBrowserUrl = useCallback(
+    (nextRoute: PageRoute, nextCourseId: string | null) => {
+      if (typeof window === 'undefined' || !window.history?.pushState) return;
+      let targetPath = '/';
+      if (nextRoute === 'courses') {
+        targetPath = '/courses';
+      } else if (nextRoute === 'course-detail' && nextCourseId) {
+        const matched = courses.find((c) => c.id === nextCourseId || c.slug === nextCourseId);
+        const slug = encodeURIComponent(matched?.slug || nextCourseId);
+        targetPath = `/courses/${slug}`;
+      } else if (nextRoute === 'events') {
+        targetPath = '/events';
+      } else if (nextRoute === 'projects') {
+        targetPath = '/projects';
+      } else if (nextRoute === 'about') {
+        targetPath = '/about';
+      } else if (nextRoute === 'verify') {
+        targetPath = '/verify';
+      }
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    },
+    [courses]
+  );
+
   const handleNavigate = (nextRoute: PageRoute) => {
     if (nextRoute === 'dashboard' && access.isStaff && !allowStaffLearnerPreview) {
       setAllowStaffLearnerPreview(false);
@@ -789,13 +889,16 @@ function PlatformShell() {
       setSelectedCourseId(null);
       setSelectedDay(null);
     }
+    syncBrowserUrl(nextRoute, nextRoute === 'course-detail' ? selectedCourseId : null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectCourse = (courseId: string | null) => {
     setSelectedCourseId(courseId);
     setSelectedDay(null);
-    setRoute(courseId ? 'course-detail' : 'courses');
+    const nextRoute: PageRoute = courseId ? 'course-detail' : 'courses';
+    setRoute(nextRoute);
+    syncBrowserUrl(nextRoute, courseId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -803,8 +906,27 @@ function PlatformShell() {
     setSelectedCourseId('challenge-28');
     setSelectedDay(dayNumber);
     setRoute('course-detail');
+    syncBrowserUrl('course-detail', 'challenge-28');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const activeSeoCourse =
+    selectedCourseId
+      ? courses.find((c) => c.id === selectedCourseId || c.slug === selectedCourseId) ?? null
+      : null;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const resolvedSeo = resolveSeoForRoute({
+      route,
+      lang,
+      baseUrl: window.location.origin,
+      selectedCourse: activeSeoCourse,
+      seoPages,
+      settings: platformSettings
+    });
+    applyDocumentSeo(resolvedSeo, lang);
+  }, [route, lang, activeSeoCourse, seoPages, platformSettings]);
 
   const handleSubmitWaitlist = async (courseSlug: string, name: string, email: string) => {
     const id = `wl_${Date.now()}`;

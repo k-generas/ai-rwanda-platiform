@@ -212,12 +212,36 @@ export interface Course {
   prerequisitesText?: string;
   seoTitle?: string;
   seoDescription?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImageUrl?: string;
+  seoKeywords?: string;
+  noIndex?: boolean;
   title: BilingualText;
   subtitle: BilingualText;
   description: BilingualText;
   outcomes: { en: string[]; rw: string[] };
   audience: { en: string[]; rw: string[] };
   deviceNote: BilingualText;
+}
+
+export type SeoPageKey = 'home' | 'courses' | 'events' | 'projects' | 'about' | 'verify';
+
+export interface SeoPageConfig {
+  id: SeoPageKey;
+  pageKey: SeoPageKey;
+  path: string;
+  metaTitleEn: string;
+  metaTitleRw: string;
+  metaDescriptionEn: string;
+  metaDescriptionRw: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImageUrl?: string;
+  keywords?: string;
+  noIndex?: boolean;
+  updatedBy: string;
+  updatedAt?: unknown;
 }
 
 export interface WeeklyAssessment {
@@ -683,6 +707,15 @@ export interface PlatformSettings {
   certificateSignatoryTitle?: string;
   certificateMinQuizAvg?: number;
   certificateMinProjectScore?: number;
+  siteBaseUrl?: string;
+  sitemapEnabled?: boolean;
+  sitemapIncludeCourses?: boolean;
+  sitemapIncludePaths?: boolean;
+  sitemapIncludeProgrammes?: boolean;
+  sitemapIncludeBilingual?: boolean;
+  robotsAllowIndexing?: boolean;
+  robotsDisallowPaths?: string;
+  robotsCustomRules?: string;
   updatedBy: string;
   updatedAt?: unknown;
 }

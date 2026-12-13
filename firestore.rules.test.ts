@@ -18,4 +18,5 @@ export const dirtyDozenCases = [
   { id: 13, name: 'Self-Referral Abuse', collection: 'referrals', operation: 'create', expected: 'PERMISSION_DENIED' },
   { id: 14, name: 'Referral Reward Forgery', collection: 'referralProfiles', operation: 'create', expected: 'PERMISSION_DENIED' },
   { id: 15, name: 'Referral Payout Auto-Approval', collection: 'referralPayouts', operation: 'create', expected: 'PERMISSION_DENIED' },
+  { id: 16, name: 'Unauthorized SEO Metadata Tampering', collection: 'seoPages', operation: 'create', expected: 'PERMISSION_DENIED' },
 ] as const;
