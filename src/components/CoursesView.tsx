@@ -46,6 +46,7 @@ import type {
   PlatformSettings,
   ReferralProfile,
   ReferralRecord,
+  SeoArticle,
   StructuredLessonRecord
 } from '../types';
 import {
@@ -72,6 +73,9 @@ import {
 import { CourseArtwork, LuminousCover, type LuminousCoverVariant } from './BrandVisuals';
 import { Day2LessonView } from './Day2LessonView';
 import { LessonBlocksRenderer } from './LessonBlocksRenderer';
+import { VideoStreamPlayer } from './VideoStreamPlayer';
+import { getCategoryLabel } from '../lib/seoContent';
+import { trackEvent } from '../lib/analytics';
 
 interface CoursesViewProps {
   lang: Language;
@@ -93,6 +97,9 @@ interface CoursesViewProps {
   myReferralAttribution?: ReferralRecord | null;
   pendingRefCode?: string;
   onOpenReferAndEarn?: () => void;
+  articles?: SeoArticle[];
+  onOpenGuide?: (slug: string, articleLang?: Language) => void;
+  onOpenTopic?: (slug: string) => void;
   onSelectCourse: (courseId: string | null) => void;
   onSelectDay: (day: number | null) => void;
   onSignIn: () => void;
@@ -130,6 +137,9 @@ export function CoursesView({
   myReferralAttribution,
   pendingRefCode = '',
   onOpenReferAndEarn,
+  articles = [],
+  onOpenGuide,
+  onOpenTopic,
   onSelectCourse,
   onSelectDay,
   onSignIn,
@@ -432,6 +442,7 @@ export function CoursesView({
           updatedAt: serverTimestamp()
         });
       });
+      trackEvent('enrollment_submit', { course_id: activeCourse.id, access_type: 'free' });
       onEnrollmentSuccess();
     } catch (err) {
       if (err instanceof Error && !err.message.includes('permission')) {
@@ -812,6 +823,11 @@ export function CoursesView({
         handleFirestoreError(err, OperationType.WRITE, `enrollments/${enrollmentId}`);
       }
 
+      trackEvent('enrollment_submit', {
+        course_id: activeCourse.id,
+        access_type: 'paid',
+        provider
+      });
       setPaySuccessInfo({
         transactionRef: paymentResult.transactionRef,
         status: paymentResult.status,
@@ -1338,7 +1354,11 @@ export function CoursesView({
             )}
 
             {useStructuredReader ? (
-              <LessonBlocksRenderer lang={lang} blocks={effectiveBlocks} />
+              <LessonBlocksRenderer
+                lang={lang}
+                blocks={effectiveBlocks}
+                courseId={activeCourse.id}
+              />
             ) : (
               <>
                 {/* Simple vs Technical Explanation */}
@@ -1877,6 +1897,21 @@ export function CoursesView({
               ) : (
                 <CourseArtwork category={activeCourse.category} code={activeCourse.code} />
               )}
+              {activeCourse.promoVideoUrl && (
+                <div className="p-4 border-b border-black/[0.08] bg-[#F9F9FB] space-y-2">
+                  <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                    {lang === 'en' ? 'Course Intro Video' : 'Amashusho atangira isomo'}
+                  </p>
+                  <VideoStreamPlayer
+                    url={activeCourse.promoVideoUrl}
+                    title={activeCourse.title[lang]}
+                    posterUrl={activeCourse.coverImageUrl}
+                    accessLevel="sample_public"
+                    lang={lang}
+                    compact
+                  />
+                </div>
+              )}
               <div className="p-6 space-y-5">
                 <div className="flex items-baseline justify-between">
                   <div>
@@ -1987,6 +2022,7 @@ export function CoursesView({
                       <button
                         type="button"
                         onClick={() => {
+                          trackEvent('enrollment_start', { course_id: activeCourse.id });
                           if (!user) {
                             onSignIn();
                           } else {
@@ -2005,7 +2041,10 @@ export function CoursesView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onSelectDay(1)}
+                        onClick={() => {
+                          trackEvent('sample_lesson_click', { course_id: activeCourse.id, day: 1 });
+                          onSelectDay(1);
+                        }}
                         className="w-full px-4 py-2.5 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/30 transition-colors"
                       >
                         {lang === 'en' ? 'Read Free Sample Lesson (Day 1)' : 'Soma Isomo rya 1 ku Buntu'}
@@ -2641,6 +2680,69 @@ export function CoursesView({
           );
         })()}
 
+        {/* Related Bilingual Guides & Topic Hubs */}
+        {(() => {
+          const courseGuides = articles
+            .filter(
+              (a) =>
+                a.status === 'published' &&
+                !a.noIndex &&
+                ((a.relatedCourseIds || []).includes(activeCourse.id) || a.language === lang)
+            )
+            .slice(0, 3);
+          if (courseGuides.length === 0) return null;
+          return (
+            <section className="mt-10 pt-8 border-t border-black/[0.08] space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                    {lang === 'rw' ? 'Inyandiko Zifasha Isomo' : 'Related Practical Guides'}
+                  </p>
+                  <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#0D0D0F]">
+                    {lang === 'rw' ? 'Soma ibijyanye n’iri somo' : 'Further Reading for Learners in Rwanda'}
+                  </h2>
+                </div>
+                {onNavigate && (
+                  <div className="flex items-center gap-4 text-sm font-semibold">
+                    <button type="button" onClick={() => onNavigate('guides')} className="text-[#0D7A5F] hover:underline">
+                      {lang === 'rw' ? 'Inyandiko zose' : 'All Guides'}
+                    </button>
+                    {onOpenTopic && (
+                      <button type="button" onClick={() => onNavigate('topics')} className="text-[#0D7A5F] hover:underline">
+                        {lang === 'rw' ? 'Ibyiciro' : 'Topic Hubs'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {courseGuides.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => (onOpenGuide ? onOpenGuide(g.slug, g.language) : onNavigate?.('guides'))}
+                    className="bg-white border border-black/[0.08] hover:border-[#0D7A5F] rounded-xl p-5 text-left flex flex-col justify-between gap-3 transition-colors"
+                  >
+                    <div>
+                      <p className="text-xs font-mono text-[#0D7A5F] mb-1">
+                        {getCategoryLabel(g.category, g.language)} · {g.language.toUpperCase()}
+                      </p>
+                      <h3 className="text-[17px] font-display font-bold text-[#0D0D0F] leading-snug mb-1.5">
+                        {g.title}
+                      </h3>
+                      <p className="text-sm text-[#5D5D66] line-clamp-2">{g.excerpt}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#0D7A5F]">
+                      <span>{g.language === 'rw' ? 'Soma' : 'Read guide'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
+
         {/* Mobile Money Checkout Modal (Responsive Mobile / Tablet / Laptop) */}
         {checkoutOpen && (
           <div
@@ -3071,6 +3173,8 @@ export function CoursesView({
                       <img
                         src={course.coverImageUrl}
                         alt={course.title[lang]}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-36 object-cover"
                       />
@@ -3369,6 +3473,7 @@ export function CoursesView({
                   e.preventDefault();
                   setWaitlistBusy(true);
                   await onSubmitWaitlist(waitlistCourse.slug, waitlistName, waitlistEmail);
+                  trackEvent('waitlist_submit', { course_id: waitlistCourse.id });
                   setWaitlistBusy(false);
                   setWaitlistDone(true);
                 }}

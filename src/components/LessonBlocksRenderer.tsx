@@ -8,30 +8,12 @@ import {
   Square
 } from 'lucide-react';
 import type { Language, LessonBlock } from '../types';
+import { VideoStreamPlayer } from './VideoStreamPlayer';
 
 interface LessonBlocksRendererProps {
   lang: Language;
   blocks: LessonBlock[];
-}
-
-function getYouTubeEmbedUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes('youtube.com') && u.searchParams.get('v')) {
-      return `https://www.youtube.com/embed/${u.searchParams.get('v')}`;
-    }
-    if (u.hostname === 'youtu.be') {
-      const id = u.pathname.replace('/', '');
-      return id ? `https://www.youtube.com/embed/${id}` : null;
-    }
-    if (u.hostname.includes('vimeo.com')) {
-      const id = u.pathname.split('/').filter(Boolean).pop();
-      return id ? `https://player.vimeo.com/video/${id}` : null;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  courseId?: string;
 }
 
 export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps) {
@@ -203,7 +185,6 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
         }
 
         if (block.type === 'video') {
-          const embedUrl = block.url ? getYouTubeEmbedUrl(block.url) : null;
           return (
             <section
               key={block.id}
@@ -212,17 +193,17 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               {block.title && (
                 <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">{block.title}</h2>
               )}
-              {embedUrl ? (
-                <div className="aspect-video w-full rounded-xl overflow-hidden bg-black">
-                  <iframe
-                    src={embedUrl}
-                    title={block.title || 'Lesson video'}
-                    className="w-full h-full"
-                    allowFullScreen
-                  />
-                </div>
-              ) : block.url ? (
-                <video src={block.url} controls className="w-full rounded-xl bg-black max-h-[420px]" />
+              {block.url ? (
+                <VideoStreamPlayer
+                  url={block.url}
+                  title={block.title || 'Lesson video'}
+                  posterUrl={block.posterUrl}
+                  captionsUrl={block.captionsUrl}
+                  resolutionLabel={block.resolutionLabel}
+                  durationSeconds={block.durationSeconds}
+                  accessLevel={block.accessLevel}
+                  lang={lang}
+                />
               ) : (
                 <div className="py-10 text-center text-sm text-[#5D5D66] border border-dashed border-black/15 rounded-xl bg-[#F9F9FB]">
                   {lang === 'en' ? 'Video URL not attached yet' : 'Amashusho ntabwo arashyirwaho'}

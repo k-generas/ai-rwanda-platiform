@@ -11,6 +11,7 @@ import {
   Edit3,
   FileText,
   Gift,
+  ListChecks,
   MessageSquare,
   Printer,
   Share2,
@@ -19,8 +20,19 @@ import {
   X
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { DEFAULT_ACCESS } from '../lib/permissions';
+import {
+  acknowledgeAllNotifications,
+  acknowledgeNotificationItem,
+  buildNotificationFeed,
+  readNotificationAckState,
+  type NotificationAckState,
+  type NotificationFeedItem,
+  type NotificationSectionId
+} from '../lib/notificationFeed';
+import { EmptyInboxIllustration } from './NotificationCenterPopover';
 import type {
   Announcement,
   Certificate,
@@ -489,7 +501,50 @@ export function LearnerDashboard({
     setPrivacyAccepted(Boolean(profile?.privacyConsentAcceptedAt));
   }, [profile, user.displayName]);
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const [notifSection, setNotifSection] = useState<NotificationSectionId>('all');
+  const [markingAllNotifs, setMarkingAllNotifs] = useState(false);
+  const [ackState, setAckState] = useState<NotificationAckState>(() =>
+    readNotificationAckState(user.uid)
+  );
+
+  useEffect(() => {
+    setAckState(readNotificationAckState(user.uid));
+  }, [user.uid]);
+
+  const learnerFeed = useMemo(
+    () =>
+      buildNotificationFeed({
+        lang,
+        user,
+        access: DEFAULT_ACCESS,
+        notifications,
+        announcements,
+        courses,
+        cohorts,
+        enrollments,
+        submissions,
+        certificates,
+        supportTickets,
+        ticketMessages,
+        ackState
+      }),
+    [
+      lang,
+      user,
+      notifications,
+      announcements,
+      courses,
+      cohorts,
+      enrollments,
+      submissions,
+      certificates,
+      supportTickets,
+      ticketMessages,
+      ackState
+    ]
+  );
+
+  const unreadCount = learnerFeed.totalUnread;
   const publishedAnnouncements = announcements.filter(
     (a) => a.isPublished && (a.audience === 'all' || a.audience === 'learners')
   );
@@ -855,12 +910,38 @@ export function LearnerDashboard({
     }
   };
 
-  const handleMarkNotificationRead = async (notifId: string) => {
+  const handleMarkFeedItemRead = async (item: NotificationFeedItem) => {
+    if (item.firestoreNotifId) {
+      try {
+        await updateDoc(doc(db, 'notifications', item.firestoreNotifId), { isRead: true });
+        onRefreshData();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `notifications/${item.firestoreNotifId}`);
+      }
+      return;
+    }
+    setAckState(acknowledgeNotificationItem(user.uid, item.id));
+  };
+
+  const handleMarkAllFeedRead = async () => {
+    setMarkingAllNotifs(true);
     try {
-      await updateDoc(doc(db, 'notifications', notifId), { isRead: true });
-      onRefreshData();
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `notifications/${notifId}`);
+      const unreadIds = learnerFeed.unreadFirestoreIds;
+      if (unreadIds.length > 0) {
+        for (let i = 0; i < unreadIds.length; i += 400) {
+          const batch = writeBatch(db);
+          unreadIds.slice(i, i + 400).forEach((id) => {
+            batch.update(doc(db, 'notifications', id), { isRead: true });
+          });
+          await batch.commit();
+        }
+        onRefreshData();
+      }
+      setAckState(acknowledgeAllNotifications(user.uid, Date.now()));
+    } catch {
+      setAckState(acknowledgeAllNotifications(user.uid, Date.now()));
+    } finally {
+      setMarkingAllNotifs(false);
     }
   };
 
@@ -2720,51 +2801,144 @@ export function LearnerDashboard({
         </div>
       )}
 
-      {/* TAB 5: NOTIFICATIONS & ANNOUNCEMENTS */}
+      {/* TAB 5: NOTIFICATIONS & FEATURE UPDATES */}
       {tab === 'notifications' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
-              {lang === 'en' ? 'Your Notifications' : 'Ubutumwa Bwawe'}
-            </h2>
-            {notifications.length === 0 ? (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
-                {lang === 'en'
-                  ? 'No account notifications yet. Enrollment confirmations, payment approvals, and project feedback will appear here.'
-                  : 'Nta butumwa bwa konti buraboneka.'}
+          <div className="lg:col-span-8 bg-white border border-black/[0.08] rounded-2xl overflow-hidden">
+            <div className="px-6 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                  {lang === 'en' ? 'Notifications' : 'Imenyesha'}
+                </h2>
+                <p className="text-sm text-[#5D5D66] mt-0.5">
+                  {lang === 'en'
+                    ? 'Organized by courses, project feedback, payments, support replies, and announcements.'
+                    : 'Bishingiye ku masomo, isuzuma, ubwishyu, ubufasha, n’amatangazo.'}
+                </p>
               </div>
-            ) : (
-              notifications.map((notif) => (
-                <div
-                  key={notif.id}
-                  className={`border rounded-2xl p-5 flex items-start justify-between gap-4 ${
-                    notif.isRead
-                      ? 'bg-white border-black/[0.08]'
-                      : 'bg-[#F2FBF8] border-[#0D7A5F]/25'
-                  }`}
-                >
-                  <div>
-                    <p className="text-sm font-mono text-[#0D7A5F] uppercase mb-1">
-                      {notif.category} {notif.isRead ? '· Read' : '· Unread'}
+              <button
+                type="button"
+                onClick={handleMarkAllFeedRead}
+                disabled={markingAllNotifs || unreadCount === 0}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium border border-black/15 rounded-lg bg-white hover:bg-[#F7F8F6] text-[#0D0D0F] disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0"
+              >
+                <ListChecks className="w-4 h-4 text-[#0D7A5F]" />
+                <span>{lang === 'en' ? 'Mark all read' : 'Byose byasomwe'}</span>
+              </button>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label={lang === 'en' ? 'Notification categories' : 'Ibyiciro by’imenyesha'}
+              className="px-6 border-b border-black/[0.08] flex items-center gap-6 overflow-x-auto no-scrollbar"
+            >
+              {learnerFeed.tabs.map((sectionTab) => {
+                const isSelected = notifSection === sectionTab.id;
+                return (
+                  <button
+                    key={sectionTab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setNotifSection(sectionTab.id)}
+                    className={`py-3 text-[14px] whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                      isSelected
+                        ? 'border-[#0D7A5F] text-[#0D0D0F] font-semibold'
+                        : 'border-transparent text-[#5D5D66] hover:text-[#0D0D0F] font-medium'
+                    }`}
+                  >
+                    <span>{sectionTab.label}</span>
+                    {sectionTab.unreadCount > 0 && (
+                      <span className="ml-1.5 text-[12px] font-semibold tabular-nums text-[#0D7A5F]">
+                        {sectionTab.unreadCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {(() => {
+              const filteredItems =
+                notifSection === 'all'
+                  ? learnerFeed.items
+                  : learnerFeed.items.filter((item) => item.tab === notifSection);
+              const activeSectionMeta =
+                learnerFeed.tabs.find((t) => t.id === notifSection) ?? learnerFeed.tabs[0];
+
+              if (filteredItems.length === 0) {
+                return (
+                  <div className="py-12 px-6 flex flex-col items-center text-center">
+                    <EmptyInboxIllustration className="w-32 h-24 mb-3" />
+                    <p className="text-[16px] font-semibold text-[#0D0D0F]">
+                      {activeSectionMeta?.emptyHeadline}
                     </p>
-                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{notif.title}</h3>
-                    <p className="text-sm text-[#5D5D66] mt-1 leading-relaxed">{notif.message}</p>
+                    <p className="text-sm text-[#5D5D66] mt-1 max-w-md leading-relaxed">
+                      {activeSectionMeta?.emptyHint}
+                    </p>
                   </div>
-                  {!notif.isRead && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkNotificationRead(notif.id)}
-                      className="px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg bg-white shrink-0"
+                );
+              }
+
+              return (
+                <div className="divide-y divide-black/[0.06]">
+                  {filteredItems.map((item) => (
+                    <div
+                      key={item.id}
+                      onClick={() => {
+                        if (!item.isRead) {
+                          void handleMarkFeedItemRead(item);
+                        }
+                        if (item.target.kind === 'learner_tab' && item.target.tab !== 'notifications') {
+                          setTab(item.target.tab);
+                        } else if (item.target.kind === 'course') {
+                          onOpenLesson(item.target.courseId, 1);
+                        } else if (item.target.kind === 'route') {
+                          onNavigate(item.target.route);
+                        }
+                      }}
+                      className={`p-5 flex items-start justify-between gap-4 cursor-pointer transition-colors hover:bg-[#F7F8F6] ${
+                        item.isRead ? 'bg-white' : 'bg-[#F2FBF8]/75'
+                      }`}
                     >
-                      {lang === 'en' ? 'Mark read' : 'Byasomwe'}
-                    </button>
-                  )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 text-xs text-[#5D5D66]">
+                          {!item.isRead && (
+                            <span className="w-2 h-2 rounded-full bg-[#0D7A5F] shrink-0" aria-hidden="true" />
+                          )}
+                          <span className="font-semibold text-[#0D7A5F]">{item.categoryLabel}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">{item.timeLabel}</span>
+                        </div>
+                        <h3 className="text-[17px] sm:text-[18px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mt-1">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-[#5D5D66] mt-1 leading-relaxed">{item.message}</p>
+                        <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D7A5F] mt-2">
+                          <span>{item.actionLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </p>
+                      </div>
+                      {!item.isRead && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleMarkFeedItemRead(item);
+                          }}
+                          className="px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg bg-white hover:border-black/30 shrink-0"
+                        >
+                          {lang === 'en' ? 'Mark read' : 'Byasomwe'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))
-            )}
+              );
+            })()}
           </div>
 
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-4 space-y-4">
             <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
               {lang === 'en' ? 'Platform Announcements' : 'Amatangazo Rusange'}
             </h2>
@@ -2775,7 +2949,7 @@ export function LearnerDashboard({
             ) : (
               publishedAnnouncements.map((ann) => (
                 <div key={ann.id} className="bg-white border border-black/[0.08] rounded-2xl p-5">
-                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                  <h3 className="text-[17px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
                     {lang === 'en' ? ann.titleEn : ann.titleRw}
                   </h3>
                   <p className="text-sm text-[#5D5D66] mt-1.5 leading-relaxed">

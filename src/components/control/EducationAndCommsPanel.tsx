@@ -137,7 +137,15 @@ export function EducationAndCommsPanel({
   const [notifTitle, setNotifTitle] = useState('');
   const [notifBody, setNotifBody] = useState('');
   const [notifCat, setNotifCat] = useState<
-    'enrollment' | 'payment' | 'assessment' | 'certificate' | 'cohort' | 'programme' | 'system'
+    | 'enrollment'
+    | 'course'
+    | 'payment'
+    | 'assessment'
+    | 'certificate'
+    | 'cohort'
+    | 'programme'
+    | 'support'
+    | 'system'
   >('system');
   const [notifSendEmail, setNotifSendEmail] = useState(true);
   const [notifSendSms, setNotifSendSms] = useState(true);
@@ -149,7 +157,7 @@ export function EducationAndCommsPanel({
   const [castCourseId, setCastCourseId] = useState(catalog[0]?.id ?? 'challenge-28');
   const [castCohortId, setCastCohortId] = useState('');
   const [castProgId, setCastProgId] = useState('');
-  const [castCat, setCastCat] = useState<'cohort' | 'programme' | 'system'>('cohort');
+  const [castCat, setCastCat] = useState<'course' | 'cohort' | 'programme' | 'system'>('cohort');
   const [castTitle, setCastTitle] = useState('');
   const [castBody, setCastBody] = useState('');
   const [castSendEmail, setCastSendEmail] = useState(true);
@@ -683,7 +691,7 @@ export function EducationAndCommsPanel({
         userId: ticket.userId,
         title: replyNotifTitle,
         message: replyNotifMsg,
-        category: 'system',
+        category: 'support',
         isRead: false,
         createdAt: serverTimestamp()
       });
@@ -704,7 +712,7 @@ export function EducationAndCommsPanel({
         ],
         title: replyNotifTitle,
         message: replyNotifMsg,
-        category: 'system',
+        category: 'support',
         sendInApp: false,
         sendEmail: true,
         sendSms: true
@@ -1832,10 +1840,13 @@ export function EducationAndCommsPanel({
                 <label className="block text-sm font-medium mb-1">Alert Category</label>
                 <select
                   value={castCat}
-                  onChange={(e) => setCastCat(e.target.value as 'cohort' | 'programme' | 'system')}
+                  onChange={(e) =>
+                    setCastCat(e.target.value as 'course' | 'cohort' | 'programme' | 'system')
+                  }
                   className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
                 >
                   <option value="cohort">Course / Cohort Session</option>
+                  <option value="course">New Lesson / Video Release</option>
                   <option value="programme">Event / Programme Schedule</option>
                   <option value="system">Platform Activity Notice</option>
                 </select>
@@ -1989,23 +2000,27 @@ export function EducationAndCommsPanel({
                   setNotifCat(
                     e.target.value as
                       | 'enrollment'
+                      | 'course'
                       | 'payment'
                       | 'assessment'
                       | 'certificate'
                       | 'cohort'
                       | 'programme'
+                      | 'support'
                       | 'system'
                   )
                 }
                 className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
               >
                 <option value="system">System Alert</option>
+                <option value="course">Course & Video Lecture Update</option>
                 <option value="cohort">Cohort / Course Schedule</option>
                 <option value="programme">Programme / Live Event</option>
                 <option value="enrollment">Enrollment Confirmation</option>
                 <option value="payment">Payment Update</option>
                 <option value="assessment">Assessment Feedback</option>
                 <option value="certificate">Certificate Notice</option>
+                <option value="support">Support Follow-Up</option>
               </select>
               <input
                 type="text"

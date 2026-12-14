@@ -120,6 +120,15 @@ export interface ResolvedAccess {
   isAdmin: boolean;
 }
 
+export const DEFAULT_ACCESS: ResolvedAccess = {
+  role: 'learner',
+  permissions: [],
+  assignedCourseIds: [],
+  isStaff: false,
+  isSuperadmin: false,
+  isAdmin: false
+};
+
 export function resolveUserAccess(
   email: string | null | undefined,
   emailVerified: boolean,

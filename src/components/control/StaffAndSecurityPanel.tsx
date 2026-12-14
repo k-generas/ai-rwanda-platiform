@@ -10,6 +10,7 @@ import {
   OperationType
 } from '../../firebase';
 import type {
+  CloudStorageProvider,
   MaskedGatewayConfig,
   PermissionKey,
   PlatformSettings,
@@ -30,6 +31,7 @@ import {
   buildXmlSitemap,
   resolveCanonicalBaseUrl
 } from '../../lib/seo';
+import { mergePublishedArticles } from '../../lib/seoContent';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
 
 interface StaffAndSecurityPanelProps {
@@ -111,6 +113,9 @@ export function StaffAndSecurityPanel({
   const [sitemapIncludeBilingual, setSitemapIncludeBilingual] = useState(
     settings?.sitemapIncludeBilingual ?? true
   );
+  const [sitemapIncludeGuides, setSitemapIncludeGuides] = useState(
+    settings?.sitemapIncludeGuides ?? true
+  );
   const [robotsAllowIndexing, setRobotsAllowIndexing] = useState(
     settings?.robotsAllowIndexing ?? true
   );
@@ -118,6 +123,10 @@ export function StaffAndSecurityPanel({
     settings?.robotsDisallowPaths ?? '/admin\n/dashboard\n/api/'
   );
   const [robotsCustomRules, setRobotsCustomRules] = useState(settings?.robotsCustomRules ?? '');
+  const [googleSiteVerification, setGoogleSiteVerification] = useState(
+    settings?.googleSiteVerification ?? ''
+  );
+  const [gaMeasurementId, setGaMeasurementId] = useState(settings?.gaMeasurementId ?? '');
   const [crawlerPreviewTab, setCrawlerPreviewTab] = useState<'sitemap' | 'robots'>('sitemap');
   const [crawlerFeedback, setCrawlerFeedback] = useState<string | null>(null);
   const [settingsReason, setSettingsReason] = useState('');
@@ -140,6 +149,9 @@ export function StaffAndSecurityPanel({
     if (typeof settings.sitemapIncludeBilingual === 'boolean') {
       setSitemapIncludeBilingual(settings.sitemapIncludeBilingual);
     }
+    if (typeof settings.sitemapIncludeGuides === 'boolean') {
+      setSitemapIncludeGuides(settings.sitemapIncludeGuides);
+    }
     if (typeof settings.robotsAllowIndexing === 'boolean') {
       setRobotsAllowIndexing(settings.robotsAllowIndexing);
     }
@@ -148,6 +160,12 @@ export function StaffAndSecurityPanel({
     }
     if (typeof settings.robotsCustomRules === 'string') {
       setRobotsCustomRules(settings.robotsCustomRules);
+    }
+    if (typeof settings.googleSiteVerification === 'string') {
+      setGoogleSiteVerification(settings.googleSiteVerification);
+    }
+    if (typeof settings.gaMeasurementId === 'string') {
+      setGaMeasurementId(settings.gaMeasurementId);
     }
   }, [settings]);
 
@@ -161,9 +179,12 @@ export function StaffAndSecurityPanel({
       sitemapIncludePaths,
       sitemapIncludeProgrammes,
       sitemapIncludeBilingual,
+      sitemapIncludeGuides,
       robotsAllowIndexing,
       robotsDisallowPaths,
-      robotsCustomRules
+      robotsCustomRules,
+      googleSiteVerification: googleSiteVerification.trim() || undefined,
+      gaMeasurementId: gaMeasurementId.trim() || undefined
     }),
     [
       settings,
@@ -174,15 +195,23 @@ export function StaffAndSecurityPanel({
       sitemapIncludePaths,
       sitemapIncludeProgrammes,
       sitemapIncludeBilingual,
+      sitemapIncludeGuides,
       robotsAllowIndexing,
       robotsDisallowPaths,
-      robotsCustomRules
+      robotsCustomRules,
+      googleSiteVerification,
+      gaMeasurementId
     ]
   );
 
   const runtimeOrigin =
     typeof window !== 'undefined' ? window.location.origin : 'https://ai.education.rw';
   const normalizedBaseUrl = resolveCanonicalBaseUrl(siteBaseUrl, runtimeOrigin);
+
+  const publishedArticlesForSitemap = useMemo(
+    () => mergePublishedArticles(data.seoArticles || [], true),
+    [data.seoArticles]
+  );
 
   const sitemapEntries = useMemo(
     () =>
@@ -192,9 +221,18 @@ export function StaffAndSecurityPanel({
         courses,
         learningPaths: data.learningPaths,
         programmes: data.programmes,
-        seoPages: data.seoPages
+        seoPages: data.seoPages,
+        articles: publishedArticlesForSitemap
       }),
-    [normalizedBaseUrl, draftCrawlerSettings, courses, data.learningPaths, data.programmes, data.seoPages]
+    [
+      normalizedBaseUrl,
+      draftCrawlerSettings,
+      courses,
+      data.learningPaths,
+      data.programmes,
+      data.seoPages,
+      publishedArticlesForSitemap
+    ]
   );
 
   const generatedXmlSitemap = useMemo(
@@ -205,9 +243,18 @@ export function StaffAndSecurityPanel({
         courses,
         learningPaths: data.learningPaths,
         programmes: data.programmes,
-        seoPages: data.seoPages
+        seoPages: data.seoPages,
+        articles: publishedArticlesForSitemap
       }),
-    [normalizedBaseUrl, draftCrawlerSettings, courses, data.learningPaths, data.programmes, data.seoPages]
+    [
+      normalizedBaseUrl,
+      draftCrawlerSettings,
+      courses,
+      data.learningPaths,
+      data.programmes,
+      data.seoPages,
+      publishedArticlesForSitemap
+    ]
   );
 
   const generatedRobotsTxt = useMemo(
@@ -221,7 +268,7 @@ export function StaffAndSecurityPanel({
 
   // Superadmin Encrypted Gateway Vault + Performance Metrics state
   const [gatewayMasked, setGatewayMasked] = useState<MaskedGatewayConfig | null>(null);
-  const [activeGatewayTab, setActiveGatewayTab] = useState<'momo' | 'airtel' | 'email' | 'sms'>('momo');
+  const [activeGatewayTab, setActiveGatewayTab] = useState<'momo' | 'airtel' | 'email' | 'sms' | 'cloud_storage'>('momo');
   const [gatewayBusy, setGatewayBusy] = useState(false);
   const [gatewayTestMsg, setGatewayTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [gatewaySaveMsg, setGatewaySaveMsg] = useState<string | null>(null);
@@ -262,6 +309,18 @@ export function StaffAndSecurityPanel({
   const [smsApiKey, setSmsApiKey] = useState('');
   const [testSmsRecipient, setTestSmsRecipient] = useState('');
 
+  // Cloud Storage & Video Streaming draft fields
+  const [storageEnabled, setStorageEnabled] = useState(true);
+  const [storageProvider, setStorageProvider] = useState<CloudStorageProvider>('server_stream');
+  const [s3Endpoint, setS3Endpoint] = useState('');
+  const [s3Region, setS3Region] = useState('auto');
+  const [s3Bucket, setS3Bucket] = useState('');
+  const [s3PublicBaseUrl, setS3PublicBaseUrl] = useState('');
+  const [s3ForcePathStyle, setS3ForcePathStyle] = useState(true);
+  const [signedUrlTtlSeconds, setSignedUrlTtlSeconds] = useState(7200);
+  const [s3AccessKeyId, setS3AccessKeyId] = useState('');
+  const [s3SecretAccessKey, setS3SecretAccessKey] = useState('');
+
   // Server performance & concurrency telemetry
   const [metrics, setMetrics] = useState<ServerPerformanceMetrics | null>(null);
   const [metricsLoading, setMetricsLoading] = useState(false);
@@ -296,6 +355,16 @@ export function StaffAndSecurityPanel({
         setSmsProvider(cfg.sms.provider);
         setSmsSenderId(cfg.sms.senderId);
         setSmsUsername(cfg.sms.username);
+        if (cfg.cloudStorage) {
+          setStorageEnabled(cfg.cloudStorage.enabled);
+          setStorageProvider(cfg.cloudStorage.provider);
+          setS3Endpoint(cfg.cloudStorage.s3Endpoint);
+          setS3Region(cfg.cloudStorage.s3Region || 'auto');
+          setS3Bucket(cfg.cloudStorage.s3Bucket);
+          setS3PublicBaseUrl(cfg.cloudStorage.s3PublicBaseUrl);
+          setS3ForcePathStyle(Boolean(cfg.cloudStorage.s3ForcePathStyle));
+          setSignedUrlTtlSeconds(cfg.cloudStorage.signedUrlTtlSeconds || 7200);
+        }
       }
       if (metRes.ok) {
         setMetrics((await metRes.json()) as ServerPerformanceMetrics);
@@ -362,6 +431,18 @@ export function StaffAndSecurityPanel({
             senderId: smsSenderId,
             username: smsUsername,
             ...(smsApiKey.trim() ? { apiKey: smsApiKey.trim() } : {})
+          },
+          cloudStorage: {
+            enabled: storageEnabled,
+            provider: storageProvider,
+            s3Endpoint: s3Endpoint.trim(),
+            s3Region: s3Region.trim() || 'auto',
+            s3Bucket: s3Bucket.trim(),
+            s3PublicBaseUrl: s3PublicBaseUrl.trim(),
+            s3ForcePathStyle,
+            signedUrlTtlSeconds: Number(signedUrlTtlSeconds) || 7200,
+            ...(s3AccessKeyId.trim() ? { s3AccessKeyId: s3AccessKeyId.trim() } : {}),
+            ...(s3SecretAccessKey.trim() ? { s3SecretAccessKey: s3SecretAccessKey.trim() } : {})
           }
         })
       });
@@ -382,6 +463,8 @@ export function StaffAndSecurityPanel({
         setSmtpUser('');
         setSmtpPass('');
         setSmsApiKey('');
+        setS3AccessKeyId('');
+        setS3SecretAccessKey('');
 
         await setDoc(
           doc(db, 'platformSettings', 'public'),
@@ -420,7 +503,7 @@ export function StaffAndSecurityPanel({
     }
   };
 
-  const handleTestGateway = async (target: 'momo' | 'airtel' | 'email' | 'sms') => {
+  const handleTestGateway = async (target: 'momo' | 'airtel' | 'email' | 'sms' | 'cloud_storage') => {
     setGatewayBusy(true);
     setGatewayTestMsg(null);
     const testRecipient =
@@ -586,9 +669,12 @@ export function StaffAndSecurityPanel({
         sitemapIncludePaths,
         sitemapIncludeProgrammes,
         sitemapIncludeBilingual,
+        sitemapIncludeGuides,
         robotsAllowIndexing,
         robotsDisallowPaths: robotsDisallowPaths.trim().slice(0, 1000),
         robotsCustomRules: robotsCustomRules.trim().slice(0, 1500),
+        googleSiteVerification: googleSiteVerification.trim().slice(0, 120),
+        gaMeasurementId: gaMeasurementId.trim().slice(0, 40),
         updatedBy: user.email || user.uid
       };
 
@@ -1346,10 +1432,10 @@ export function StaffAndSecurityPanel({
                 AES-256-GCM Server-Side Vault
               </p>
               <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
-                MTN MoMo & Payment / Messaging Gateway Keys
+                Payment, Messaging &amp; Cloud Video Storage Keys
               </h2>
               <p className="text-[15px] text-[#5D5D66] mt-1">
-                Configure MTN Mobile Money Rwanda, Airtel Money, Email, and SMS credentials once obtained. Keys are encrypted on the server and never exposed to client browsers or Firestore.
+                Configure MTN Mobile Money Rwanda, Airtel Money, Email, SMS, and S3-compatible Cloud Video storage credentials. Keys are encrypted on the server and never exposed to client browsers or Firestore.
               </p>
             </div>
 
@@ -1359,7 +1445,12 @@ export function StaffAndSecurityPanel({
                   { id: 'momo', label: 'MTN MoMo', active: momoEnabled },
                   { id: 'airtel', label: 'Airtel Money', active: airtelEnabled },
                   { id: 'email', label: 'Email (SMTP/Resend)', active: emailEnabled },
-                  { id: 'sms', label: 'SMS Gateway', active: smsEnabled }
+                  { id: 'sms', label: 'SMS Gateway', active: smsEnabled },
+                  {
+                    id: 'cloud_storage',
+                    label: 'Cloud Storage & Video',
+                    active: storageEnabled || storageProvider === 'server_stream'
+                  }
                 ] as const
               ).map((item) => (
                 <button
@@ -1813,6 +1904,189 @@ export function StaffAndSecurityPanel({
                 </div>
               )}
 
+              {activeGatewayTab === 'cloud_storage' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5 text-[15px]">
+                    <div>
+                      <p className="font-semibold text-[#0D0D0F]">
+                        HD Course Video &amp; Cloud Media Storage
+                      </p>
+                      <p className="text-sm text-[#5D5D66] font-mono">
+                        Source: {gatewayMasked?.cloudStorage?.source || 'default'} · Active Provider:{' '}
+                        {storageProvider}
+                      </p>
+                    </div>
+                    <label className="flex items-center gap-2 font-medium text-[#0D0D0F]">
+                      <input
+                        type="checkbox"
+                        checked={storageEnabled}
+                        onChange={(e) => setStorageEnabled(e.target.checked)}
+                      />
+                      <span>Enable Cloud Storage</span>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[15px] font-medium mb-1">
+                        Primary Storage &amp; Streaming Driver
+                      </label>
+                      <select
+                        value={storageProvider}
+                        onChange={(e) =>
+                          setStorageProvider(e.target.value as CloudStorageProvider)
+                        }
+                        className="w-full px-3 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
+                      >
+                        <option value="server_stream">
+                          Built-in Chunked Server Stream (HTTP 206 Byte-Range, up to 2 GB)
+                        </option>
+                        <option value="firebase_storage">
+                          Firebase Cloud Storage (Resumable Bucket + Auto-Fallback)
+                        </option>
+                        <option value="s3_compatible">
+                          S3-Compatible Object Storage (Cloudflare R2 / AWS S3 / Backblaze B2)
+                        </option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium mb-1">
+                        Signed Stream URL TTL (seconds)
+                      </label>
+                      <input
+                        type="number"
+                        min={60}
+                        max={86400}
+                        value={signedUrlTtlSeconds}
+                        onChange={(e) => setSignedUrlTtlSeconds(Number(e.target.value))}
+                        className="w-full px-3 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {storageProvider === 'firebase_storage' && (
+                    <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-xl p-4 text-[15px] text-[#3F3F46] space-y-1">
+                      <p className="font-semibold text-[#0D0D0F]">
+                        Firebase Cloud Storage Integration
+                      </p>
+                      <p className="text-sm">
+                        Direct resumable uploads go to <span className="font-mono">/lectures/&lt;courseId&gt;/protected|public/</span> under your configured bucket, enforcing enrollment and staff security rules. If the Firebase Storage bucket is not provisioned on your plan yet, uploads fall back automatically to the built-in 2 GB chunked range streaming engine.
+                      </p>
+                    </div>
+                  )}
+
+                  {storageProvider === 's3_compatible' && (
+                    <div className="space-y-3 pt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm font-medium mb-1">
+                            S3 HTTPS Endpoint URL
+                          </label>
+                          <input
+                            type="url"
+                            value={s3Endpoint}
+                            onChange={(e) => setS3Endpoint(e.target.value)}
+                            placeholder="https://<account>.r2.cloudflarestorage.com"
+                            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-1">Bucket Name</label>
+                          <input
+                            type="text"
+                            value={s3Bucket}
+                            onChange={(e) => setS3Bucket(e.target.value)}
+                            placeholder="ai-education-rw-videos"
+                            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm font-medium mb-1">Region</label>
+                          <input
+                            type="text"
+                            value={s3Region}
+                            onChange={(e) => setS3Region(e.target.value)}
+                            placeholder="auto or us-east-1"
+                            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-1">
+                            Public CDN Base URL (optional)
+                          </label>
+                          <input
+                            type="url"
+                            value={s3PublicBaseUrl}
+                            onChange={(e) => setS3PublicBaseUrl(e.target.value)}
+                            placeholder="https://cdn.aieducation.rw"
+                            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm font-medium mb-1">
+                            Access Key ID{' '}
+                            {gatewayMasked?.cloudStorage?.s3AccessKeyIdMasked && (
+                              <span className="font-mono text-[#0D7A5F]">
+                                [{gatewayMasked.cloudStorage.s3AccessKeyIdMasked}]
+                              </span>
+                            )}
+                          </label>
+                          <input
+                            type="password"
+                            autoComplete="off"
+                            value={s3AccessKeyId}
+                            onChange={(e) => setS3AccessKeyId(e.target.value)}
+                            placeholder={
+                              gatewayMasked?.cloudStorage?.s3AccessKeyIdMasked
+                                ? 'Leave blank to keep saved key'
+                                : 'Enter S3 Access Key ID'
+                            }
+                            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-1">
+                            Secret Access Key{' '}
+                            {gatewayMasked?.cloudStorage?.s3SecretAccessKeyMasked && (
+                              <span className="font-mono text-[#0D7A5F]">
+                                [{gatewayMasked.cloudStorage.s3SecretAccessKeyMasked}]
+                              </span>
+                            )}
+                          </label>
+                          <input
+                            type="password"
+                            autoComplete="off"
+                            value={s3SecretAccessKey}
+                            onChange={(e) => setS3SecretAccessKey(e.target.value)}
+                            placeholder={
+                              gatewayMasked?.cloudStorage?.s3SecretAccessKeyMasked
+                                ? 'Leave blank to keep saved secret'
+                                : 'Enter S3 Secret Access Key'
+                            }
+                            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg"
+                          />
+                        </div>
+                      </div>
+
+                      <label className="inline-flex items-center gap-2 text-sm text-[#0D0D0F]">
+                        <input
+                          type="checkbox"
+                          checked={s3ForcePathStyle}
+                          onChange={(e) => setS3ForcePathStyle(e.target.checked)}
+                        />
+                        <span>Use path-style S3 URLs (recommended for R2, MinIO &amp; B2)</span>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {gatewaySaveMsg && (
                 <p className="text-[15px] font-medium text-[#0D7A5F]">{gatewaySaveMsg}</p>
               )}
@@ -1840,7 +2114,7 @@ export function StaffAndSecurityPanel({
                   onClick={() => handleTestGateway(activeGatewayTab)}
                   className="px-4 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35"
                 >
-                  Test {activeGatewayTab.toUpperCase()} Connection
+                  Test {activeGatewayTab === 'cloud_storage' ? 'CLOUD STORAGE' : activeGatewayTab.toUpperCase()} Connection
                 </button>
               </div>
             </form>
@@ -1908,9 +2182,9 @@ export function StaffAndSecurityPanel({
               </p>
             </div>
             <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
-              <p className="text-sm text-[#5D5D66]">Learning Paths</p>
+              <p className="text-sm text-[#5D5D66]">Guides &amp; Topics</p>
               <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
-                {sitemapEntries.filter((e) => e.category === 'learning_path').length}
+                {sitemapEntries.filter((e) => e.category === 'guide' || e.category === 'topic').length}
               </p>
             </div>
             <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
@@ -1997,6 +2271,15 @@ export function StaffAndSecurityPanel({
                   />
                   <span>Generate bilingual EN &amp; RW hreflang alternates</span>
                 </label>
+                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!access.isSuperadmin || !sitemapEnabled}
+                    checked={sitemapIncludeGuides}
+                    onChange={(e) => setSitemapIncludeGuides(e.target.checked)}
+                  />
+                  <span>Include published SEO guides &amp; sector topic hubs</span>
+                </label>
               </div>
 
               <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-3">
@@ -2041,6 +2324,40 @@ export function StaffAndSecurityPanel({
                     value={robotsCustomRules}
                     onChange={(e) => setRobotsCustomRules(e.target.value)}
                     placeholder={'User-agent: Googlebot\nAllow: /courses/'}
+                    className="w-full px-3 py-2 text-[15px] font-mono bg-white border border-black/15 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-3">
+                <p className="text-sm font-semibold uppercase tracking-wide text-[#5D5D66]">
+                  Google Search Console &amp; Privacy-First Analytics
+                </p>
+                <div>
+                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    Google Search Console Verification Token (optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    disabled={!access.isSuperadmin}
+                    value={googleSiteVerification}
+                    onChange={(e) => setGoogleSiteVerification(e.target.value)}
+                    placeholder="Paste verification meta content token"
+                    className="w-full px-3 py-2 text-[15px] font-mono bg-white border border-black/15 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    GA4 Measurement ID (optional, PII-free &amp; Law No. 058/2021 opt-out safe)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    disabled={!access.isSuperadmin}
+                    value={gaMeasurementId}
+                    onChange={(e) => setGaMeasurementId(e.target.value)}
+                    placeholder="G-XXXXXXXXXX"
                     className="w-full px-3 py-2 text-[15px] font-mono bg-white border border-black/15 rounded-lg"
                   />
                 </div>

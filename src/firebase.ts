@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import {
   doc,
   type Firestore,
@@ -32,8 +33,18 @@ try {
 export const db = firestoreInstance;
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+export const storage: FirebaseStorage | null = (() => {
+  try {
+    return firebaseConfig.storageBucket ? getStorage(app) : null;
+  } catch {
+    return null;
+  }
+})();
 
-const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY;
+const appCheckSiteKey =
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY
+    : undefined;
 if (typeof window !== 'undefined' && typeof appCheckSiteKey === 'string' && appCheckSiteKey.trim()) {
   try {
     initializeAppCheck(app, {
@@ -68,7 +79,9 @@ export async function testConnection(): Promise<void> {
   }
 }
 
-testConnection();
+if (typeof window !== 'undefined') {
+  testConnection();
+}
 
 export enum OperationType {
   CREATE = 'create',

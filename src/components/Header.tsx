@@ -16,38 +16,68 @@ import {
   X
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 import type {
   Announcement,
+  Certificate,
+  Cohort,
   Course,
+  Enrollment,
   Language,
   NotificationRecord,
   PageRoute,
   ProgrammeRecord,
-  StaffRole
+  ProjectSubmission,
+  SeoArticle,
+  StaffRole,
+  SupportTicket,
+  TicketMessage
 } from '../types';
 import { COURSES, PRACTICAL_PROJECTS, UI_COPY, WORKSHOP_EVENTS } from '../data/curriculum';
 import { LESSONS_28 } from '../data/lessons28';
+import { DEFAULT_ACCESS, ROLE_DISPLAY, type ResolvedAccess } from '../lib/permissions';
+import {
+  acknowledgeAllNotifications,
+  acknowledgeNotificationItem,
+  buildNotificationFeed,
+  readNotificationAckState,
+  type NotificationActionTarget,
+  type NotificationAckState,
+  type NotificationFeedItem,
+  type StaffSignalSnapshot
+} from '../lib/notificationFeed';
 import { BrandLogoMark } from './BrandVisuals';
+import { NotificationCenterPopover } from './NotificationCenterPopover';
 
 interface HeaderProps {
   currentRoute: PageRoute;
   lang: Language;
   user: User | null;
   staffRole: StaffRole;
+  access?: ResolvedAccess;
   mobileOpen: boolean;
   desktopSidebarHidden?: boolean;
   courses?: Course[];
   programmes?: ProgrammeRecord[];
+  cohorts?: Cohort[];
+  enrollments?: Enrollment[];
+  submissions?: ProjectSubmission[];
+  certificates?: Certificate[];
+  supportTickets?: SupportTicket[];
+  ticketMessages?: TicketMessage[];
   notifications?: NotificationRecord[];
   announcements?: Announcement[];
+  articles?: SeoArticle[];
+  staffSignals?: StaffSignalSnapshot | null;
   onToggleMobile: () => void;
   onToggleDesktopSidebar?: () => void;
   onChangeLang: (lang: Language) => void;
   onNavigate: (route: PageRoute) => void;
   onSelectCourse?: (courseId: string) => void;
   onOpenLesson?: (courseId: string, day: number) => void;
+  onOpenGuide?: (slug: string, articleLang?: Language) => void;
+  onNotificationTarget?: (target: NotificationActionTarget) => void;
   onRefreshNotifications?: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -55,7 +85,7 @@ interface HeaderProps {
 
 interface SearchHit {
   id: string;
-  kind: 'course' | 'lesson' | 'event' | 'project';
+  kind: 'course' | 'lesson' | 'event' | 'project' | 'guide';
   title: string;
   meta: string;
   action: () => void;
@@ -65,18 +95,29 @@ export function Header({
   lang,
   user,
   staffRole,
+  access,
   mobileOpen,
   desktopSidebarHidden = false,
   courses = [],
   programmes = [],
+  cohorts = [],
+  enrollments = [],
+  submissions = [],
+  certificates = [],
+  supportTickets = [],
+  ticketMessages = [],
   notifications = [],
   announcements = [],
+  articles = [],
+  staffSignals = null,
   onToggleMobile,
   onToggleDesktopSidebar,
   onChangeLang,
   onNavigate,
   onSelectCourse,
   onOpenLesson,
+  onOpenGuide,
+  onNotificationTarget,
   onRefreshNotifications,
   onSignIn,
   onSignOut
@@ -86,12 +127,23 @@ export function Header({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [ackState, setAckState] = useState<NotificationAckState>(() =>
+    readNotificationAckState(user?.uid)
+  );
   const menuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const desktopSearchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const isStaff = staffRole !== 'learner';
+  const resolvedAccess: ResolvedAccess = access ?? {
+    ...DEFAULT_ACCESS,
+    role: staffRole,
+    isStaff: staffRole !== 'learner',
+    isAdmin: staffRole === 'superadmin' || staffRole === 'admin',
+    isSuperadmin: staffRole === 'superadmin'
+  };
+  const isStaff = resolvedAccess.isStaff;
   const workspaceRoute: PageRoute = isStaff ? 'admin' : 'dashboard';
   const workspaceLabel =
     staffRole === 'superadmin'
@@ -100,7 +152,49 @@ export function Header({
         ? UI_COPY.nav.staffConsole[lang]
         : UI_COPY.nav.dashboard[lang];
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  useEffect(() => {
+    setAckState(readNotificationAckState(user?.uid));
+  }, [user?.uid]);
+
+  const notificationFeed = useMemo(
+    () =>
+      buildNotificationFeed({
+        lang,
+        user,
+        access: resolvedAccess,
+        notifications,
+        announcements,
+        courses,
+        programmes,
+        cohorts,
+        enrollments,
+        submissions,
+        certificates,
+        supportTickets,
+        ticketMessages,
+        staffSignals,
+        ackState
+      }),
+    [
+      lang,
+      user,
+      resolvedAccess,
+      notifications,
+      announcements,
+      courses,
+      programmes,
+      cohorts,
+      enrollments,
+      submissions,
+      certificates,
+      supportTickets,
+      ticketMessages,
+      staffSignals,
+      ackState
+    ]
+  );
+
+  const unreadCount = notificationFeed.totalUnread;
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -137,16 +231,64 @@ export function Header({
     }
   }, [searchOpen]);
 
-  const handleMarkNotificationRead = async (notifId: string) => {
+  const handleMarkFeedItemRead = async (item: NotificationFeedItem) => {
     if (!user) return;
-    setMarkingId(notifId);
+    setMarkingId(item.id);
     try {
-      await updateDoc(doc(db, 'notifications', notifId), { isRead: true });
-      onRefreshNotifications?.();
+      if (item.firestoreNotifId) {
+        await updateDoc(doc(db, 'notifications', item.firestoreNotifId), { isRead: true });
+        onRefreshNotifications?.();
+      } else {
+        setAckState(acknowledgeNotificationItem(user.uid, item.id));
+      }
     } catch {
-      // Non-fatal
+      // Fallback to local acknowledgment if offline
+      setAckState(acknowledgeNotificationItem(user.uid, item.id));
     } finally {
       setMarkingId(null);
+    }
+  };
+
+  const handleMarkAllFeedRead = async () => {
+    if (!user) return;
+    setMarkingAll(true);
+    try {
+      const unreadIds = notificationFeed.unreadFirestoreIds;
+      if (unreadIds.length > 0) {
+        for (let i = 0; i < unreadIds.length; i += 400) {
+          const batch = writeBatch(db);
+          unreadIds.slice(i, i + 400).forEach((id) => {
+            batch.update(doc(db, 'notifications', id), { isRead: true });
+          });
+          await batch.commit();
+        }
+        onRefreshNotifications?.();
+      }
+      setAckState(acknowledgeAllNotifications(user.uid, Date.now()));
+    } catch {
+      setAckState(acknowledgeAllNotifications(user.uid, Date.now()));
+    } finally {
+      setMarkingAll(false);
+    }
+  };
+
+  const handleSelectFeedTarget = (target: NotificationActionTarget) => {
+    setNotifOpen(false);
+    if (onNotificationTarget) {
+      onNotificationTarget(target);
+      return;
+    }
+    if (target.kind === 'course') {
+      if (onSelectCourse) onSelectCourse(target.courseId);
+      else onNavigate('courses');
+    } else if (target.kind === 'route') {
+      onNavigate(target.route);
+    } else if (target.kind === 'admin_section') {
+      onNavigate('admin');
+    } else if (target.kind === 'learner_tab') {
+      onNavigate('dashboard');
+    } else if (target.kind === 'sign_in') {
+      onSignIn();
     }
   };
 
@@ -227,6 +369,28 @@ export function Header({
       }
     });
 
+    articles
+      .filter((a) => a.status === 'published' && !a.noIndex)
+      .forEach((a) => {
+        if (
+          !q ||
+          a.title.toLowerCase().includes(q) ||
+          a.excerpt.toLowerCase().includes(q) ||
+          (a.keywords || '').toLowerCase().includes(q)
+        ) {
+          hits.push({
+            id: `guide-${a.id}`,
+            kind: 'guide',
+            title: a.title,
+            meta: `${a.language === 'rw' ? 'Kinyarwanda' : 'English'} · ${lang === 'en' ? 'Practical Guide' : 'Inyandiko Ngiro'}`,
+            action: () => {
+              if (onOpenGuide) onOpenGuide(a.slug, a.language);
+              else onNavigate('guides');
+            }
+          });
+        }
+      });
+
     PRACTICAL_PROJECTS.forEach((p) => {
       const title = p.title[lang];
       if (!q || title.toLowerCase().includes(q) || p.summary[lang].toLowerCase().includes(q)) {
@@ -241,7 +405,7 @@ export function Header({
     });
 
     return hits.slice(0, 8);
-  }, [searchQuery, courses, programmes, lang, onSelectCourse, onOpenLesson, onNavigate]);
+  }, [searchQuery, courses, programmes, articles, lang, onSelectCourse, onOpenLesson, onOpenGuide, onNavigate]);
 
   const initials = (user?.displayName || user?.email || 'U')
     .split(/\s+/)
@@ -411,117 +575,45 @@ export function Header({
               </button>
 
               {notifOpen && (
-                <div className="fixed sm:absolute right-3 sm:right-0 top-[70px] sm:top-12 w-[calc(100vw-1.5rem)] max-w-[340px] sm:w-96 bg-white border border-black/10 rounded-2xl shadow-xl p-4 z-50 max-h-[80vh] overflow-y-auto">
-                  <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-black/[0.08]">
-                    <p className="text-[15px] font-bold text-[#0D0D0F]">
-                      {lang === 'en' ? 'Notifications & Updates' : 'Imenyesha & Amakuru'}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-xs text-[#5D5D66] hover:text-[#0D0D0F]"
-                    >
-                      {lang === 'en' ? 'Close' : 'Funga'}
-                    </button>
-                  </div>
-
-                  {!user ? (
-                    <div className="space-y-3">
-                      {announcements.slice(0, 2).map((ann) => (
-                        <div
-                          key={ann.id}
-                          className="p-3 rounded-xl bg-[#FAFAFB] border border-black/[0.06]"
-                        >
-                          <p className="text-sm font-semibold text-[#0D0D0F]">
-                            {lang === 'en' ? ann.titleEn : ann.titleRw}
-                          </p>
-                          <p className="text-sm text-[#5D5D66] mt-1 leading-relaxed">
-                            {lang === 'en' ? ann.bodyEn : ann.bodyRw}
-                          </p>
-                        </div>
-                      ))}
-                      <div className="p-3.5 rounded-xl bg-[#F4F9F7] border border-[#0D7A5F]/15 space-y-2.5">
-                        <p className="text-sm text-[#5D5D66]">
-                          {lang === 'en'
-                            ? 'Sign in to view your enrollment confirmations, lesson unlocks, and mentor replies.'
-                            : 'Injira urebe imenyesha z’amasomo yawe n’ibisubizo by’abarimu.'}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNotifOpen(false);
-                            onSignIn();
-                          }}
-                          className="w-full py-2 px-3 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
-                        >
-                          {UI_COPY.nav.signIn[lang]}
-                        </button>
-                      </div>
-                    </div>
-                  ) : notifications.length === 0 && announcements.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-[#5D5D66]">
-                      {lang === 'en'
-                        ? 'You are all caught up — no new notifications.'
-                        : 'Nta menyesha nshya uhari.'}
-                    </p>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {notifications.slice(0, 5).map((n) => (
-                        <div
-                          key={n.id}
-                          className={`p-3 rounded-xl border ${
-                            n.isRead
-                              ? 'bg-[#FAFAFB] border-black/[0.06]'
-                              : 'bg-[#ECFDF5]/60 border-[#0D7A5F]/20'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="text-sm font-semibold text-[#0D0D0F]">{n.title}</p>
-                            {!n.isRead && (
-                              <button
-                                type="button"
-                                disabled={markingId === n.id}
-                                onClick={() => handleMarkNotificationRead(n.id)}
-                                className="text-xs font-medium text-[#0D7A5F] hover:underline shrink-0"
-                              >
-                                {markingId === n.id ? '...' : lang === 'en' ? 'Mark read' : 'Yasomwe'}
-                              </button>
-                            )}
-                          </div>
-                          <p className="text-sm text-[#5D5D66] mt-1 leading-relaxed">{n.message}</p>
-                        </div>
-                      ))}
-
-                      {announcements.slice(0, 2).map((ann) => (
-                        <div
-                          key={ann.id}
-                          className="p-3 rounded-xl bg-[#FAFAFB] border border-black/[0.06]"
-                        >
-                          <p className="text-xs font-mono text-[#0D7A5F] mb-0.5">
-                            {lang === 'en' ? 'Announcement' : 'Itangazo'}
-                          </p>
-                          <p className="text-[15px] font-semibold text-[#0D0D0F]">
-                            {lang === 'en' ? ann.titleEn : ann.titleRw}
-                          </p>
-                          <p className="text-sm text-[#5D5D66] mt-1 leading-relaxed">
-                            {lang === 'en' ? ann.bodyEn : ann.bodyRw}
-                          </p>
-                        </div>
-                      ))}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNotifOpen(false);
-                          onNavigate(workspaceRoute);
-                        }}
-                        className="w-full py-2 text-sm font-semibold text-[#0D7A5F] hover:underline text-center"
-                      >
-                        {lang === 'en' ? `Open ${workspaceLabel}` : `Fungura ${workspaceLabel}`}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                <NotificationCenterPopover
+                  lang={lang}
+                  user={user}
+                  roleSubtitle={
+                    user
+                      ? isStaff
+                        ? `${ROLE_DISPLAY[resolvedAccess.role][lang]} · ${lang === 'en' ? 'System Alerts' : 'Imenyesha z’Ubuyobozi'}`
+                        : lang === 'en'
+                          ? 'Learner Updates'
+                          : 'Amakuru y’Umunyeshuri'
+                      : ''
+                  }
+                  workspaceLabel={workspaceLabel}
+                  tabs={notificationFeed.tabs}
+                  items={notificationFeed.items}
+                  totalUnread={unreadCount}
+                  markingAll={markingAll}
+                  markingId={markingId}
+                  onMarkItemRead={handleMarkFeedItemRead}
+                  onMarkAllRead={handleMarkAllFeedRead}
+                  onSelectTarget={handleSelectFeedTarget}
+                  onOpenWorkspaceUpdates={() => {
+                    setNotifOpen(false);
+                    if (onNotificationTarget) {
+                      onNotificationTarget(
+                        isStaff
+                          ? { kind: 'admin_section', section: 'alerts' }
+                          : { kind: 'learner_tab', tab: 'notifications' }
+                      );
+                    } else {
+                      onNavigate(workspaceRoute);
+                    }
+                  }}
+                  onSignIn={() => {
+                    setNotifOpen(false);
+                    onSignIn();
+                  }}
+                  onClose={() => setNotifOpen(false)}
+                />
               )}
             </div>
 

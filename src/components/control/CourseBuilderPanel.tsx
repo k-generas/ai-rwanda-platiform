@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -8,13 +8,17 @@ import {
   Edit3,
   Eye,
   FileText,
+  Film,
   FolderPlus,
   Layers,
+  Lock,
   Plus,
   Save,
   Search,
   Trash2,
   Upload,
+  Video,
+  X,
   XCircle
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -30,10 +34,12 @@ import {
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import type {
   Course,
+  CourseMediaAsset,
   CourseModule,
   Language,
   LearningPath,
-  StructuredLessonRecord
+  StructuredLessonRecord,
+  VideoAccessLevel
 } from '../../types';
 import {
   BLUEPRINT_GRADING_BREAKDOWN,
@@ -53,11 +59,20 @@ import {
 } from '../../lib/lessonBlocks';
 import { formatReleaseDateLabel, parseReleaseAtMs } from '../../lib/domain';
 import { hasPermission } from '../../lib/permissions';
-import { UPLOAD_RULES, uploadPlatformFile } from '../../lib/uploads';
+import {
+  deleteUploadedMediaAsset,
+  extractStreamFileId,
+  formatBytesCompact,
+  formatVideoDuration,
+  HD_VIDEO_RULES,
+  uploadCourseVideo,
+  uploadPlatformFile
+} from '../../lib/uploads';
 import { LessonBlocksRenderer } from '../LessonBlocksRenderer';
+import { VideoStreamPlayer } from '../VideoStreamPlayer';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
 
-type BuilderTab = 'overview' | 'curriculum' | 'checklist' | 'paths' | 'preview' | 'blueprint';
+type BuilderTab = 'overview' | 'curriculum' | 'media' | 'checklist' | 'paths' | 'preview' | 'blueprint';
 
 interface CourseBuilderPanelProps {
   initialTab?: BuilderTab;
@@ -113,7 +128,7 @@ export function CourseBuilderPanel({
   onRefreshPublic,
   onOpenLessonEditor
 }: CourseBuilderPanelProps) {
-  const { courses, modules, lessons, quizzes, resources, learningPaths, access } = data;
+  const { courses, modules, lessons, courseMedia = [], quizzes, resources, learningPaths, access } = data;
   const catalog = courses.length > 0 ? courses : COURSES;
   const canPublish = hasPermission(access, 'publish_courses');
 
@@ -188,7 +203,20 @@ export function CourseBuilderPanel({
   const [newModTitleEn, setNewModTitleEn] = useState('');
   const [newModTitleRw, setNewModTitleRw] = useState('');
   const [newModReleaseAt, setNewModReleaseAt] = useState('');
-  const [uploadingField, setUploadingField] = useState<'cover' | 'video' | null>(null);
+  const [uploadingField, setUploadingField] = useState<'cover' | 'video' | 'library' | 'poster' | 'captions' | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{
+    percent: number;
+    uploadedBytes: number;
+    totalBytes: number;
+  } | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+
+  // Cloud Video Library upload & preview state
+  const [mediaTitle, setMediaTitle] = useState('');
+  const [mediaAccessLevel, setMediaAccessLevel] = useState<VideoAccessLevel>('enrolled_only');
+  const [mediaPosterUrl, setMediaPosterUrl] = useState('');
+  const [mediaCaptionsUrl, setMediaCaptionsUrl] = useState('');
+  const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
 
   // Learning Path Form state
   const [editingPathId, setEditingPathId] = useState<string>('');
@@ -239,6 +267,14 @@ export function CourseBuilderPanel({
     });
   }, [courseLessons, curriculumModuleFilter, curriculumSearch]);
 
+  const activeCourseMedia = useMemo(
+    () =>
+      courseMedia
+        .filter((m) => m.courseId === activeCourse.id)
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [courseMedia, activeCourse.id]
+  );
+
   const checklist = useMemo(
     () => evaluateCoursePublishChecklist(courseDraft, modules, lessons),
     [courseDraft, modules, lessons]
@@ -262,6 +298,7 @@ export function CourseBuilderPanel({
     ...(c.endDate ? { endDate: c.endDate } : {}),
     ...(c.coverImageUrl ? { coverImageUrl: c.coverImageUrl } : {}),
     ...(c.promoVideoUrl ? { promoVideoUrl: c.promoVideoUrl } : {}),
+    ...(c.promoVideoAssetId ? { promoVideoAssetId: c.promoVideoAssetId } : {}),
     ...(c.prerequisitesText ? { prerequisitesText: c.prerequisitesText } : {}),
     ...(c.seoTitle ? { seoTitle: c.seoTitle.trim().slice(0, 160) } : {}),
     ...(c.seoDescription ? { seoDescription: c.seoDescription.trim().slice(0, 320) } : {}),
@@ -996,10 +1033,11 @@ export function CourseBuilderPanel({
             [
               ['overview', '1. Overview & Settings'],
               ['curriculum', '2. Curriculum & Modules'],
-              ['checklist', `3. Publishing Checklist (${checklist.passedCount}/${checklist.totalCount})`],
-              ['paths', `4. Learning Paths (${learningPaths.length})`],
-              ['preview', '5. Learner Preview'],
-              ['blueprint', '6. Blueprint & Inventory (62)']
+              ['media', `3. Cloud Video & Media (${activeCourseMedia.length})`],
+              ['checklist', `4. Publishing Checklist (${checklist.passedCount}/${checklist.totalCount})`],
+              ['paths', `5. Learning Paths (${learningPaths.length})`],
+              ['preview', '6. Learner Preview'],
+              ['blueprint', '7. Blueprint & Inventory (62)']
             ] as const
           ).map(([id, label]) => (
             <button
@@ -1385,44 +1423,139 @@ export function CourseBuilderPanel({
               </div>
             </div>
             <div>
-              <label className="block font-medium mb-1">Promo Video (URL or Upload)</label>
+              <label className="block font-medium mb-1">Promo Video (HD Upload, Library, or URL)</label>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={courseDraft.promoVideoUrl || ''}
                   onChange={(e) =>
-                    setCourseDraft({ ...courseDraft, promoVideoUrl: e.target.value })
+                    setCourseDraft({
+                      ...courseDraft,
+                      promoVideoUrl: e.target.value,
+                      promoVideoAssetId: undefined
+                    })
                   }
-                  placeholder="https://youtube.com/... or /api/files/..."
+                  placeholder="https://youtube.com/... or /api/videos/.../stream"
                   className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                 />
                 <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
                   <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
-                  <span>{uploadingField === 'video' ? '...' : 'Upload'}</span>
+                  <span>{uploadingField === 'video' ? `${uploadProgress?.percent ?? 0}%` : 'Upload HD'}</span>
                   <input
                     type="file"
                     className="hidden"
-                    accept={UPLOAD_RULES.course_media.acceptAttr}
+                    accept={HD_VIDEO_RULES.acceptAttr}
                     disabled={uploadingField !== null}
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
                       if (!file) return;
+                      const controller = new AbortController();
+                      uploadAbortRef.current = controller;
                       setUploadingField('video');
+                      setUploadProgress({ percent: 0, uploadedBytes: 0, totalBytes: file.size });
                       setBusyMsg(null);
                       try {
-                        const uploaded = await uploadPlatformFile(file, 'course_media', user);
-                        setCourseDraft((prev) => ({ ...prev, promoVideoUrl: uploaded.url }));
-                        setBusyMsg(`Uploaded media ${uploaded.filename}. Save Course Metadata to persist.`);
+                        const uploaded = await uploadCourseVideo(
+                          file,
+                          {
+                            courseId: activeCourse.id,
+                            accessLevel: 'sample_public',
+                            signal: controller.signal,
+                            onProgress: (percent, uploadedBytes, totalBytes) => {
+                              setUploadProgress({ percent, uploadedBytes, totalBytes });
+                            }
+                          },
+                          user
+                        );
+                        const assetId = `media_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+                        const streamUrl = uploaded.streamUrl || uploaded.url;
+                        await setDoc(doc(db, 'courseMedia', assetId), {
+                          id: assetId,
+                          courseId: activeCourse.id,
+                          title: `${courseDraft.code} Intro Video (${uploaded.filename})`.slice(0, 180),
+                          mediaType: 'video',
+                          storageProvider: uploaded.storageProvider || 'server_stream',
+                          streamUrl: streamUrl.slice(0, 1200),
+                          ...(uploaded.fileId ? { fileId: uploaded.fileId } : {}),
+                          ...(uploaded.storagePath ? { storagePath: uploaded.storagePath } : {}),
+                          mimeType: uploaded.mimeType.slice(0, 120),
+                          sizeBytes: uploaded.sizeBytes,
+                          ...(uploaded.durationSeconds ? { durationSeconds: uploaded.durationSeconds } : {}),
+                          ...(uploaded.resolutionLabel ? { resolutionLabel: uploaded.resolutionLabel } : {}),
+                          accessLevel: 'sample_public',
+                          uploadedByUid: user.uid,
+                          uploadedByEmail: user.email || 'staff@aieducation.rw',
+                          createdAt: serverTimestamp(),
+                          updatedAt: serverTimestamp()
+                        });
+                        setCourseDraft((prev) => ({
+                          ...prev,
+                          promoVideoUrl: streamUrl,
+                          promoVideoAssetId: assetId
+                        }));
+                        await onRefreshData();
+                        setBusyMsg(
+                          `Uploaded HD promo video (${formatBytesCompact(uploaded.sizeBytes)}). Save Course Metadata to persist.`
+                        );
                       } catch (err) {
                         setBusyMsg(err instanceof Error ? err.message : 'Video upload failed.');
                       } finally {
+                        uploadAbortRef.current = null;
                         setUploadingField(null);
+                        setUploadProgress(null);
                       }
                     }}
                   />
                 </label>
+                {uploadingField === 'video' && (
+                  <button
+                    type="button"
+                    onClick={() => uploadAbortRef.current?.abort()}
+                    className="p-2 border border-[#DC2626]/30 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2]"
+                    title="Cancel Upload"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
+              {uploadingField === 'video' && uploadProgress && (
+                <div className="mt-2 space-y-1">
+                  <div className="h-1.5 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#0D7A5F] transition-all"
+                      style={{ width: `${uploadProgress.percent}%` }}
+                    />
+                  </div>
+                  <p className="text-xs font-mono text-[#5D5D66]">
+                    {uploadProgress.percent}% · {formatBytesCompact(uploadProgress.uploadedBytes)} /{' '}
+                    {formatBytesCompact(uploadProgress.totalBytes)}
+                  </p>
+                </div>
+              )}
+              {activeCourseMedia.length > 0 && (
+                <select
+                  value={courseDraft.promoVideoAssetId || ''}
+                  onChange={(e) => {
+                    const picked = activeCourseMedia.find((a) => a.id === e.target.value);
+                    if (picked) {
+                      setCourseDraft((prev) => ({
+                        ...prev,
+                        promoVideoUrl: picked.streamUrl,
+                        promoVideoAssetId: picked.id
+                      }));
+                    }
+                  }}
+                  className="mt-2 w-full px-3 py-1.5 text-sm border border-black/15 rounded-lg bg-[#F9F9FB]"
+                >
+                  <option value="">Pick from Cloud Video Library...</option>
+                  {activeCourseMedia.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.title} ({a.resolutionLabel || 'Video'} · {formatBytesCompact(a.sizeBytes)})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <div>
               <label className="block font-medium mb-1">SEO Meta Title</label>
@@ -1933,7 +2066,405 @@ export function CourseBuilderPanel({
         </div>
       )}
 
-      {/* TAB 3: PUBLISHING CHECKLIST & LIFECYCLE */}
+      {/* TAB 3: CLOUD VIDEO & MEDIA LIBRARY */}
+      {tab === 'media' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5 text-[15px]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
+                  <Video className="w-5 h-5 text-[#0D7A5F]" />
+                  <span>Cloud HD Video Uploader — {activeCourse.code}</span>
+                </h3>
+                <p className="text-sm text-[#5D5D66] mt-0.5">
+                  Attach MP4, WebM, MOV, or M4V lectures up to 2 GB via chunked streaming. Active cloud storage provider:{' '}
+                  <strong className="font-mono text-[#0D0D0F]">
+                    {data.integrations.cloudStorageProvider || 'server_stream'}
+                  </strong>
+                  .
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-medium mb-1">Lecture / Media Title</label>
+                <input
+                  type="text"
+                  maxLength={180}
+                  value={mediaTitle}
+                  onChange={(e) => setMediaTitle(e.target.value)}
+                  placeholder="e.g. Day 4: Structured Prompt Workflows Walkthrough (1080p)"
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-medium mb-1">Streaming Access Control</label>
+                <select
+                  value={mediaAccessLevel}
+                  onChange={(e) => setMediaAccessLevel(e.target.value as VideoAccessLevel)}
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                >
+                  <option value="enrolled_only">Enrolled Learners Only (Signed 2h Stream)</option>
+                  <option value="sample_public">Public Preview / Course Intro (Open)</option>
+                  <option value="staff_only">Education Staff Only (Internal Draft)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-medium mb-1">Poster Thumbnail URL (Optional)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={mediaPosterUrl}
+                    onChange={(e) => setMediaPosterUrl(e.target.value)}
+                    placeholder="https://... or upload thumbnail image"
+                    className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
+                  />
+                  <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
+                    <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                    <span>{uploadingField === 'poster' ? '...' : 'Image'}</span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={uploadingField !== null}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setUploadingField('poster');
+                        try {
+                          const up = await uploadPlatformFile(file, 'course_media', user);
+                          setMediaPosterUrl(up.url);
+                          setBusyMsg(`Poster uploaded (${up.filename}).`);
+                        } catch (err) {
+                          setBusyMsg(err instanceof Error ? err.message : 'Poster upload failed.');
+                        } finally {
+                          setUploadingField(null);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label className="block font-medium mb-1">Subtitles / Captions .vtt URL (Optional)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={mediaCaptionsUrl}
+                    onChange={(e) => setMediaCaptionsUrl(e.target.value)}
+                    placeholder="https://... or upload .vtt file"
+                    className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
+                  />
+                  <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
+                    <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                    <span>{uploadingField === 'captions' ? '...' : '.VTT'}</span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept=".vtt,text/vtt"
+                      disabled={uploadingField !== null}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setUploadingField('captions');
+                        try {
+                          const up = await uploadPlatformFile(file, 'course_media', user);
+                          setMediaCaptionsUrl(up.url);
+                          setBusyMsg(`Captions uploaded (${up.filename}).`);
+                        } catch (err) {
+                          setBusyMsg(err instanceof Error ? err.message : 'Captions upload failed.');
+                        } finally {
+                          setUploadingField(null);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0D7A5F] text-white font-medium rounded-lg cursor-pointer hover:bg-[#0B664F]">
+                <Upload className="w-4 h-4" />
+                <span>
+                  {uploadingField === 'library'
+                    ? `Uploading HD Video (${uploadProgress?.percent ?? 0}%)...`
+                    : 'Select & Upload HD Video File (Up to 2 GB)'}
+                </span>
+                <input
+                  type="file"
+                  className="hidden"
+                  accept={HD_VIDEO_RULES.acceptAttr}
+                  disabled={uploadingField !== null}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    const controller = new AbortController();
+                    uploadAbortRef.current = controller;
+                    setUploadingField('library');
+                    setUploadProgress({ percent: 0, uploadedBytes: 0, totalBytes: file.size });
+                    setBusyMsg(null);
+                    try {
+                      const uploaded = await uploadCourseVideo(
+                        file,
+                        {
+                          courseId: activeCourse.id,
+                          accessLevel: mediaAccessLevel,
+                          signal: controller.signal,
+                          onProgress: (percent, uploadedBytes, totalBytes) => {
+                            setUploadProgress({ percent, uploadedBytes, totalBytes });
+                          }
+                        },
+                        user
+                      );
+                      const assetId = `media_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+                      const streamUrl = uploaded.streamUrl || uploaded.url;
+                      const finalTitle = (mediaTitle.trim() || uploaded.filename).slice(0, 180);
+                      await setDoc(doc(db, 'courseMedia', assetId), {
+                        id: assetId,
+                        courseId: activeCourse.id,
+                        title: finalTitle,
+                        mediaType: 'video',
+                        storageProvider: uploaded.storageProvider || 'server_stream',
+                        streamUrl: streamUrl.slice(0, 1200),
+                        ...(uploaded.fileId ? { fileId: uploaded.fileId } : {}),
+                        ...(uploaded.storagePath ? { storagePath: uploaded.storagePath } : {}),
+                        mimeType: uploaded.mimeType.slice(0, 120),
+                        sizeBytes: uploaded.sizeBytes,
+                        ...(uploaded.durationSeconds ? { durationSeconds: uploaded.durationSeconds } : {}),
+                        ...(uploaded.resolutionLabel ? { resolutionLabel: uploaded.resolutionLabel } : {}),
+                        ...(mediaPosterUrl.trim() ? { posterUrl: mediaPosterUrl.trim().slice(0, 600) } : {}),
+                        ...(mediaCaptionsUrl.trim()
+                          ? { captionsUrl: mediaCaptionsUrl.trim().slice(0, 600) }
+                          : {}),
+                        accessLevel: mediaAccessLevel,
+                        uploadedByUid: user.uid,
+                        uploadedByEmail: user.email || 'staff@aieducation.rw',
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp()
+                      });
+                      await onWriteAudit({
+                        action: 'UPLOAD_COURSE_VIDEO',
+                        targetCollection: 'courseMedia',
+                        targetId: assetId,
+                        newState: `${finalTitle} (${formatBytesCompact(uploaded.sizeBytes)})`,
+                        summary: `Uploaded HD course video "${finalTitle}" to ${activeCourse.code}`
+                      });
+                      setMediaTitle('');
+                      setMediaPosterUrl('');
+                      setMediaCaptionsUrl('');
+                      await onRefreshData();
+                      setBusyMsg(`Uploaded "${finalTitle}" and registered in Cloud Video Library.`);
+                    } catch (err) {
+                      setBusyMsg(err instanceof Error ? err.message : 'HD video upload failed.');
+                    } finally {
+                      uploadAbortRef.current = null;
+                      setUploadingField(null);
+                      setUploadProgress(null);
+                    }
+                  }}
+                />
+              </label>
+
+              {uploadingField === 'library' && (
+                <button
+                  type="button"
+                  onClick={() => uploadAbortRef.current?.abort()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-[#DC2626]/30 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2] font-medium"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Cancel Upload</span>
+                </button>
+              )}
+            </div>
+
+            {uploadingField === 'library' && uploadProgress && (
+              <div className="space-y-1.5 max-w-xl">
+                <div className="h-2 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#0D7A5F] transition-all"
+                    style={{ width: `${uploadProgress.percent}%` }}
+                  />
+                </div>
+                <p className="text-sm font-mono text-[#5D5D66]">
+                  Uploading chunks: {uploadProgress.percent}% · {formatBytesCompact(uploadProgress.uploadedBytes)} /{' '}
+                  {formatBytesCompact(uploadProgress.totalBytes)}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
+                <Film className="w-5 h-5 text-[#0D7A5F]" />
+                <span>Course Cloud Video Library ({activeCourseMedia.length})</span>
+              </h3>
+            </div>
+
+            {activeCourseMedia.length === 0 ? (
+              <p className="text-[15px] text-[#5D5D66]">
+                No cloud videos uploaded for this course yet. Upload an HD lecture video above to attach it to any lesson block or course promo slot.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {activeCourseMedia.map((asset: CourseMediaAsset) => {
+                  const isPreviewing = previewMediaId === asset.id;
+                  const durationStr = formatVideoDuration(asset.durationSeconds);
+                  return (
+                    <div
+                      key={asset.id}
+                      className="border border-black/[0.08] rounded-xl p-4 space-y-3 bg-[#F9F9FB]"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-base font-semibold text-[#0D0D0F] flex items-center gap-2">
+                            {asset.accessLevel !== 'sample_public' && (
+                              <Lock className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                            )}
+                            <span className="truncate">{asset.title}</span>
+                          </p>
+                          <p className="text-sm font-mono text-[#5D5D66]">
+                            {asset.resolutionLabel || 'HD Video'}
+                            {durationStr ? ` · ${durationStr}` : ''} · {formatBytesCompact(asset.sizeBytes)} ·{' '}
+                            {asset.storageProvider}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <select
+                            value={asset.accessLevel}
+                            aria-label={`Access level for ${asset.title}`}
+                            onChange={async (e) => {
+                              const nextLevel = e.target.value as VideoAccessLevel;
+                              try {
+                                await updateDoc(doc(db, 'courseMedia', asset.id), {
+                                  accessLevel: nextLevel,
+                                  updatedAt: serverTimestamp()
+                                });
+                                const fId = asset.fileId || extractStreamFileId(asset.streamUrl);
+                                if (fId && fId.startsWith('file_')) {
+                                  const token = await user.getIdToken();
+                                  await fetch(`/api/media/assets/${encodeURIComponent(fId)}`, {
+                                    method: 'PATCH',
+                                    headers: {
+                                      'Content-Type': 'application/json',
+                                      Authorization: `Bearer ${token}`
+                                    },
+                                    body: JSON.stringify({ accessLevel: nextLevel })
+                                  });
+                                }
+                                await onRefreshData();
+                                setBusyMsg(`Updated access level for "${asset.title}" to ${nextLevel}.`);
+                              } catch (err) {
+                                setBusyMsg(
+                                  err instanceof Error ? err.message : 'Failed to update access level.'
+                                );
+                              }
+                            }}
+                            className="px-2.5 py-1.5 bg-white border border-black/15 rounded-lg"
+                          >
+                            <option value="enrolled_only">Enrolled Only</option>
+                            <option value="sample_public">Public Sample</option>
+                            <option value="staff_only">Staff Only</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => setPreviewMediaId(isPreviewing ? null : asset.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>{isPreviewing ? 'Hide' : 'Stream'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCourseDraft((prev) => ({
+                                ...prev,
+                                promoVideoUrl: asset.streamUrl,
+                                promoVideoAssetId: asset.id
+                              }));
+                              setTab('overview');
+                              setBusyMsg(`Attached "${asset.title}" as Course Promo Video. Save Course Metadata to publish.`);
+                            }}
+                            className="px-3 py-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
+                          >
+                            Set Promo Video
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(asset.streamUrl);
+                              setBusyMsg(`Copied stream URL for "${asset.title}".`);
+                            }}
+                            className="p-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
+                            title="Copy Stream URL"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const fId = asset.fileId || extractStreamFileId(asset.streamUrl);
+                                if (fId && fId.startsWith('file_')) {
+                                  await deleteUploadedMediaAsset(fId, user);
+                                }
+                                await deleteDoc(doc(db, 'courseMedia', asset.id));
+                                await onWriteAudit({
+                                  action: 'DELETE_COURSE_VIDEO',
+                                  targetCollection: 'courseMedia',
+                                  targetId: asset.id,
+                                  summary: `Deleted cloud video "${asset.title}" from ${activeCourse.code}`
+                                });
+                                await onRefreshData();
+                                setBusyMsg(`Removed "${asset.title}" from Cloud Video Library.`);
+                              } catch (err) {
+                                setBusyMsg(
+                                  err instanceof Error ? err.message : 'Failed to delete cloud video.'
+                                );
+                              }
+                            }}
+                            className="p-1.5 bg-white border border-[#DC2626]/25 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2]"
+                            title="Delete Cloud Video"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isPreviewing && (
+                        <div className="pt-2 border-t border-black/[0.06]">
+                          <VideoStreamPlayer
+                            url={asset.streamUrl}
+                            title={asset.title}
+                            posterUrl={asset.posterUrl}
+                            captionsUrl={asset.captionsUrl}
+                            resolutionLabel={asset.resolutionLabel}
+                            durationSeconds={asset.durationSeconds}
+                            accessLevel={asset.accessLevel}
+                            compact
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: PUBLISHING CHECKLIST & LIFECYCLE */}
       {tab === 'checklist' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
@@ -2265,7 +2796,11 @@ export function CourseBuilderPanel({
                             : activePreviewLesson.summaryRw}
                         </p>
                       </div>
-                      <LessonBlocksRenderer lang={previewLang} blocks={blocks} />
+                      <LessonBlocksRenderer
+                        lang={previewLang}
+                        blocks={blocks}
+                        courseId={activeCourse.id}
+                      />
                     </div>
                   );
                 })()}

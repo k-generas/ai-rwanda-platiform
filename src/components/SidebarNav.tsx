@@ -5,6 +5,7 @@ import {
   Building2,
   Calendar,
   Compass,
+  FileText,
   FolderKanban,
   GraduationCap,
   HeartHandshake,
@@ -51,6 +52,8 @@ export function SidebarNav({
     { route: 'home', label: UI_COPY.nav.home[lang], icon: Home },
     { route: 'events', label: UI_COPY.nav.events[lang], icon: Calendar },
     { route: 'courses', label: UI_COPY.nav.courses[lang], icon: GraduationCap },
+    { route: 'guides', label: lang === 'en' ? 'Guides' : 'Inyandiko', icon: FileText },
+    { route: 'topics', label: lang === 'en' ? 'Topics' : 'Ibyiciro', icon: Compass },
     { route: 'projects', label: UI_COPY.nav.projects[lang], icon: FolderKanban },
     { route: 'about', label: UI_COPY.nav.about[lang], icon: Info }
   ];
@@ -106,7 +109,10 @@ export function SidebarNav({
           const Icon = item.icon;
           const isActive =
             currentRoute === item.route ||
-            (item.route === 'courses' && currentRoute === 'course-detail');
+            (item.route === 'courses' && currentRoute === 'course-detail') ||
+            (item.route === 'guides' && currentRoute === 'guide-detail') ||
+            (item.route === 'topics' && currentRoute === 'topic-detail') ||
+            (item.route === 'events' && currentRoute === 'programme-detail');
           return (
             <button
               key={item.route}

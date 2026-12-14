@@ -5,6 +5,7 @@ import type {
   Cohort,
   CouponRecord,
   Course,
+  CourseMediaAsset,
   CourseModule,
   DynamicQuiz,
   EmailTemplateRecord,
@@ -24,7 +25,9 @@ import type {
   RefundRecord,
   ResourceItem,
   RubricConfig,
+  SeoArticle,
   SeoPageConfig,
+  SeoRedirect,
   StaffRoleRecord,
   StructuredLessonRecord,
   SupportTicket,
@@ -92,6 +95,7 @@ export interface ControlCenterData {
   courses: Course[];
   modules: CourseModule[];
   lessons: StructuredLessonRecord[];
+  courseMedia: CourseMediaAsset[];
   learningPaths: LearningPath[];
   cohorts: Cohort[];
   coupons: CouponRecord[];
@@ -100,6 +104,8 @@ export interface ControlCenterData {
   rubrics: RubricConfig[];
   resources: ResourceItem[];
   seoPages: SeoPageConfig[];
+  seoArticles: SeoArticle[];
+  seoRedirects: SeoRedirect[];
   enrollments: Enrollment[];
   payments: PaymentRecord[];
   refunds: RefundRecord[];

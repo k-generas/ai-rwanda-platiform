@@ -23,6 +23,7 @@ import type {
   Cohort,
   CouponRecord,
   Course,
+  CourseMediaAsset,
   CourseModule,
   DynamicQuiz,
   EmailTemplateRecord,
@@ -43,7 +44,9 @@ import type {
   RefundRecord,
   ResourceItem,
   RubricConfig,
+  SeoArticle,
   SeoPageConfig,
+  SeoRedirect,
   StaffRoleRecord,
   StructuredLessonRecord,
   SupportTicket,
@@ -70,12 +73,15 @@ import { OperationsAndQuizzesPanel } from './control/OperationsAndQuizzesPanel';
 import { ReferralsAdminPanel } from './control/ReferralsAdminPanel';
 import { SeoManagementPanel } from './control/SeoManagementPanel';
 
+import type { StaffSignalSnapshot } from '../lib/notificationFeed';
+
 interface AdminDashboardProps {
   lang: Language;
   user: User;
   access: ResolvedAccess;
   requestedSection?: { section: ControlSectionId; nonce: number } | null;
   onRefreshPublic: () => void;
+  onSyncStaffSignals?: (signals: StaffSignalSnapshot) => void;
 }
 
 const NAV_ITEMS: ControlNavItem[] = [
@@ -87,7 +93,7 @@ const NAV_ITEMS: ControlNavItem[] = [
   { id: 'paths', group: 'EDUCATION', label: 'Guided Learning Paths', requiresPermission: 'manage_courses' },
   { id: 'programmes', group: 'EDUCATION', label: 'Programmes & Events', requiresPermission: 'manage_courses' },
   { id: 'resources', group: 'EDUCATION', label: 'Resource Library', requiresPermission: 'manage_lessons' },
-  { id: 'seo', group: 'EDUCATION', label: 'SEO & OpenGraph', requiresPermission: 'manage_lessons' },
+  { id: 'seo', group: 'EDUCATION', label: 'SEO, Guides & Redirects', requiresPermission: 'manage_lessons' },
   { id: 'learners', group: 'LEARNERS', label: 'All Learners', requiresPermission: 'manage_learners' },
   { id: 'cohorts', group: 'LEARNERS', label: 'Cohorts & Groups', requiresPermission: 'manage_courses' },
   { id: 'access', group: 'LEARNERS', label: 'Enrollments & Access', requiresPermission: 'manage_access' },
@@ -121,7 +127,8 @@ export function AdminDashboard({
   user,
   access,
   requestedSection,
-  onRefreshPublic
+  onRefreshPublic,
+  onSyncStaffSignals
 }: AdminDashboardProps) {
   const permittedNav = useMemo(
     () =>
@@ -168,7 +175,7 @@ export function AdminDashboard({
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const createMenuRef = useRef<HTMLDivElement | null>(null);
   const [courseTabTrigger, setCourseTabTrigger] = useState<{
-    tab: 'overview' | 'curriculum' | 'checklist' | 'paths' | 'preview' | 'blueprint';
+    tab: 'overview' | 'curriculum' | 'media' | 'checklist' | 'paths' | 'preview' | 'blueprint';
     nonce: number;
   } | null>(null);
   const [newCourseModalNonce, setNewCourseModalNonce] = useState(0);
@@ -197,6 +204,7 @@ export function AdminDashboard({
     courses: COURSES,
     modules: [],
     lessons: [],
+    courseMedia: [],
     learningPaths: [],
     cohorts: [],
     coupons: [],
@@ -205,6 +213,8 @@ export function AdminDashboard({
     rubrics: [],
     resources: [],
     seoPages: [],
+    seoArticles: [],
+    seoRedirects: [],
     enrollments: [],
     payments: [],
     refunds: [],
@@ -421,6 +431,9 @@ export function AdminDashboard({
         referralsSnap,
         refPayoutsSnap,
         seoPagesSnap,
+        seoArticlesSnap,
+        seoRedirectsSnap,
+        courseMediaSnap,
         integrationsRes
       ] = await Promise.all([
         canViewLearners ? getDocs(query(collection(db, 'users'), limit(PAGE_SIZE))) : Promise.resolve(null),
@@ -457,6 +470,9 @@ export function AdminDashboard({
         access.isAdmin ? getDocs(query(collection(db, 'referrals'), limit(100))) : Promise.resolve(null),
         access.isAdmin ? getDocs(query(collection(db, 'referralPayouts'), limit(100))) : Promise.resolve(null),
         canEditEducation ? getDocs(query(collection(db, 'seoPages'), limit(20))).catch(() => null) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'seoArticles'), limit(100))).catch(() => null) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'seoRedirects'), limit(100))).catch(() => null) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'courseMedia'), limit(200))).catch(() => null) : Promise.resolve(null),
         fetch('/api/integrations/status')
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
@@ -509,6 +525,7 @@ export function AdminDashboard({
               endDate: raw.endDate ? String(raw.endDate) : undefined,
               coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
               promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
+              promoVideoAssetId: raw.promoVideoAssetId ? String(raw.promoVideoAssetId) : undefined,
               prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
               seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
               seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
@@ -517,6 +534,7 @@ export function AdminDashboard({
               ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
               seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
               noIndex: typeof raw.noIndex === 'boolean' ? raw.noIndex : undefined,
+              updatedAt: raw.updatedAt,
               title: {
                 en: String(raw.titleEn || fallback.title.en),
                 rw: String(raw.titleRw || fallback.title.rw)
@@ -550,6 +568,7 @@ export function AdminDashboard({
         courses: mappedCourses,
         modules: modulesSnap.docs.map((d) => d.data() as CourseModule),
         lessons: lessonsSnap ? lessonsSnap.docs.map((d) => d.data() as StructuredLessonRecord) : [],
+        courseMedia: courseMediaSnap ? courseMediaSnap.docs.map((d) => d.data() as CourseMediaAsset) : [],
         learningPaths: pathsSnap ? pathsSnap.docs.map((d) => d.data() as LearningPath) : [],
         cohorts: cohortsSnap.docs.map((d) => d.data() as Cohort),
         coupons: couponsSnap ? couponsSnap.docs.map((d) => d.data() as CouponRecord) : [],
@@ -558,6 +577,8 @@ export function AdminDashboard({
         rubrics: rubricsSnap ? rubricsSnap.docs.map((d) => d.data() as RubricConfig) : [],
         resources: resourcesSnap ? resourcesSnap.docs.map((d) => d.data() as ResourceItem) : [],
         seoPages: seoPagesSnap ? seoPagesSnap.docs.map((d) => d.data() as SeoPageConfig) : [],
+        seoArticles: seoArticlesSnap ? seoArticlesSnap.docs.map((d) => d.data() as SeoArticle) : [],
+        seoRedirects: seoRedirectsSnap ? seoRedirectsSnap.docs.map((d) => d.data() as SeoRedirect) : [],
         enrollments: enrSnap ? enrSnap.docs.map((d) => d.data() as Enrollment) : [],
         payments: paySnap ? paySnap.docs.map((d) => d.data() as PaymentRecord) : [],
         refunds: refSnap ? refSnap.docs.map((d) => d.data() as RefundRecord) : [],
@@ -590,12 +611,32 @@ export function AdminDashboard({
         access,
         pagination: nextPagination
       });
+
+      onSyncStaffSignals?.({
+        payments: paySnap ? paySnap.docs.map((d) => d.data() as PaymentRecord) : [],
+        referralPayouts: refPayoutsSnap
+          ? refPayoutsSnap.docs.map((d) => d.data() as ReferralPayoutRequest)
+          : [],
+        submissions: subSnap ? subSnap.docs.map((d) => d.data() as ProjectSubmission) : [],
+        enrollments: enrSnap ? enrSnap.docs.map((d) => d.data() as Enrollment) : [],
+        eventRegistrations: regSnap
+          ? regSnap.docs.map((d) => d.data() as EventRegistration)
+          : [],
+        supportTickets: ticketSnap ? ticketSnap.docs.map((d) => d.data() as SupportTicket) : [],
+        inquiries: inqSnap ? inqSnap.docs.map((d) => d.data() as InquiryRecord) : [],
+        integrations: (integrationsRes as IntegrationStatusResponse) ?? {
+          momoActive: false,
+          airtelActive: false,
+          emailActive: false,
+          smsActive: false
+        }
+      });
     } catch (err) {
       handleFirestoreError(err, OperationType.LIST, 'control_center');
     } finally {
       setLoading(false);
     }
-  }, [access, user.uid]);
+  }, [access, user.uid, onSyncStaffSignals]);
 
   const handleLoadMore = useCallback(
     async (key: PaginatedCollectionKey) => {
@@ -910,6 +951,7 @@ export function AdminDashboard({
               courses={enrichedData.courses}
               modules={enrichedData.modules}
               lessons={enrichedData.lessons}
+              courseMedia={enrichedData.courseMedia}
               initialCourseId={editorTarget?.courseId}
               initialLessonId={editorTarget?.lessonId}
               quickCreateNonce={newLessonTriggerNonce}

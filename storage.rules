@@ -1,8 +1,7 @@
 rules_version = '2';
 
 // Reference Firebase Storage Security Rules for AI Education Rwanda.
-// Note: Firebase Storage bucket initialization in Firebase Console uses these
-// exact path and RBAC rules once enabled on the project without modifying Spark/Blaze billing.
+// Target Firestore database: ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46
 service firebase.storage {
   match /b/{bucket}/o {
     function isSignedIn() {
@@ -20,21 +19,63 @@ service firebase.storage {
     function isStaff() {
       return isSuperadmin() || (
         isSignedIn()
-        && firestore.exists(/databases/(default)/documents/staffRoles/$(request.auth.uid))
-        && firestore.get(/databases/(default)/documents/staffRoles/$(request.auth.uid)).data.status == 'active'
+        && firestore.exists(/databases/ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46/documents/staffRoles/$(request.auth.uid))
+        && firestore.get(/databases/ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46/documents/staffRoles/$(request.auth.uid)).data.status == 'active'
       );
     }
 
-    // Course media & downloadable resources: staff upload, public read
+    function isEducationStaff() {
+      return isSuperadmin() || (
+        isSignedIn()
+        && firestore.exists(/databases/ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46/documents/staffRoles/$(request.auth.uid))
+        && firestore.get(/databases/ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46/documents/staffRoles/$(request.auth.uid)).data.status == 'active'
+        && firestore.get(/databases/ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46/documents/staffRoles/$(request.auth.uid)).data.role in ['superadmin', 'admin', 'course_manager', 'instructor']
+      );
+    }
+
+    function isEnrolledLearner(courseId) {
+      return isSignedIn()
+        && firestore.exists(/databases/ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46/documents/enrollments/$(request.auth.uid + '_' + courseId))
+        && firestore.get(/databases/ai-studio-7ff5c3e8-f3de-42a9-8c09-2414d817cb46/documents/enrollments/$(request.auth.uid + '_' + courseId)).data.status == 'active';
+    }
+
+    // Protected HD lecture streams: staff or active enrolled learners only, up to 2 GB
+    match /lectures/{courseId}/protected/{allPaths=**} {
+      allow read: if isStaff() || isEnrolledLearner(courseId);
+      allow write: if isEducationStaff()
+        && request.resource.size <= 2 * 1024 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('video/(mp4|webm|quicktime|x-m4v)') ||
+          request.resource.contentType.matches('audio/(mpeg|wav|ogg|mp4)') ||
+          request.resource.contentType.matches('image/(png|jpeg|webp|gif)') ||
+          request.resource.contentType == 'text/vtt'
+        );
+    }
+
+    // Free sample & course promo videos: education staff write (up to 2 GB), public read
+    match /lectures/{courseId}/public/{allPaths=**} {
+      allow read: if true;
+      allow write: if isEducationStaff()
+        && request.resource.size <= 2 * 1024 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('video/(mp4|webm|quicktime|x-m4v)') ||
+          request.resource.contentType.matches('audio/(mpeg|wav|ogg|mp4)') ||
+          request.resource.contentType.matches('image/(png|jpeg|webp|gif)') ||
+          request.resource.contentType == 'text/vtt'
+        );
+    }
+
+    // General course media & downloadable resources: education staff upload, public read
     match /courses/{courseId}/{allPaths=**} {
       allow read: if true;
-      allow write: if isStaff()
-        && request.resource.size <= 25 * 1024 * 1024
+      allow write: if isEducationStaff()
+        && request.resource.size <= 250 * 1024 * 1024
         && (
           request.resource.contentType.matches('image/(png|jpeg|webp|gif)') ||
-          request.resource.contentType.matches('video/(mp4|webm)') ||
+          request.resource.contentType.matches('video/(mp4|webm|quicktime|x-m4v)') ||
           request.resource.contentType.matches('audio/(mpeg|wav|ogg|mp4)') ||
           request.resource.contentType == 'application/pdf' ||
+          request.resource.contentType == 'text/vtt' ||
           request.resource.contentType.matches('text/(plain|markdown|csv)')
         );
     }

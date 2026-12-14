@@ -35,6 +35,8 @@ import type {
   DynamicQuiz,
   Enrollment,
   EventRegistration,
+  InquiryRecord,
+  IntegrationStatusResponse,
   Language,
   LearnerNote,
   LearningPath,
@@ -42,6 +44,7 @@ import type {
   LessonContent,
   NotificationRecord,
   PageRoute,
+  PaymentRecord,
   PlatformSettings,
   ProgrammeRecord,
   ProjectSubmission,
@@ -51,7 +54,9 @@ import type {
   ReferralRecord,
   ResourceItem,
   RubricConfig,
+  SeoArticle,
   SeoPageConfig,
+  SeoRedirect,
   StaffRoleRecord,
   StructuredLessonRecord,
   SupportTicket,
@@ -59,14 +64,25 @@ import type {
   UserProfile
 } from './types';
 import { COURSES } from './data/curriculum';
-import { resolveUserAccess, type ResolvedAccess } from './lib/permissions';
+import { hasPermission, resolveUserAccess, type ResolvedAccess } from './lib/permissions';
+import {
+  type NotificationActionTarget,
+  type StaffSignalSnapshot
+} from './lib/notificationFeed';
 import {
   clearPendingRefCode,
   readPendingRefCode,
   sanitizeReferralCode,
   savePendingRefCode
 } from './lib/referrals';
-import { applyDocumentSeo, resolveSeoForRoute } from './lib/seo';
+import {
+  applyDocumentSeo,
+  localizeRoutePath,
+  parseAppPathname,
+  resolveSeoForRoute
+} from './lib/seo';
+import { getTopicBySlugOrId, mergePublishedArticles } from './lib/seoContent';
+import { configureAnalytics, trackEvent, trackPageView } from './lib/analytics';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
@@ -76,7 +92,9 @@ import { HomeView } from './components/HomeView';
 import { CoursesView } from './components/CoursesView';
 import { EventsView } from './components/EventsView';
 import { ProjectsHubView } from './components/ProjectsHubView';
+import { GuidesHubView } from './components/GuidesHubView';
 import { AboutVerifyView } from './components/AboutVerifyView';
+import { TrustPagesView } from './components/TrustPagesView';
 import { LearnerDashboard } from './components/LearnerDashboard';
 import { AdminDashboard } from './components/AdminDashboard';
 import type { ControlSectionId } from './components/control/ControlCenterTypes';
@@ -97,6 +115,9 @@ function PlatformShell() {
   const [route, setRoute] = useState<PageRoute>('home');
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedGuideSlug, setSelectedGuideSlug] = useState<string | null>(null);
+  const [selectedTopicSlug, setSelectedTopicSlug] = useState<string | null>(null);
+  const [selectedProgrammeSlug, setSelectedProgrammeSlug] = useState<string | null>(null);
   const [verifyCertId, setVerifyCertId] = useState<string>('RW-AI-2026-0042');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -135,6 +156,7 @@ function PlatformShell() {
   const pendingWorkspaceRedirectRef = useRef(false);
   const explicitUrlLangRef = useRef(false);
   const pendingCourseSlugRef = useRef<string | null>(null);
+  const lastTrackedViewRef = useRef<string>('');
 
   const [courses, setCourses] = useState<Course[]>(COURSES);
   const [modules, setModules] = useState<CourseModule[]>([]);
@@ -143,6 +165,8 @@ function PlatformShell() {
   const [quizzes, setQuizzes] = useState<DynamicQuiz[]>([]);
   const [resources, setResources] = useState<ResourceItem[]>([]);
   const [seoPages, setSeoPages] = useState<SeoPageConfig[]>([]);
+  const [firestoreArticles, setFirestoreArticles] = useState<SeoArticle[]>([]);
+  const [seoRedirects, setSeoRedirects] = useState<SeoRedirect[]>([]);
   const [rubrics, setRubrics] = useState<RubricConfig[]>([]);
   const [learningPaths, setLearningPaths] = useState<LearningPath[]>([]);
   const [structuredLessons, setStructuredLessons] = useState<StructuredLessonRecord[]>([]);
@@ -165,6 +189,7 @@ function PlatformShell() {
   const [myReferralAttribution, setMyReferralAttribution] = useState<ReferralRecord | null>(null);
   const [referredFriends, setReferredFriends] = useState<ReferralRecord[]>([]);
   const [myReferralPayouts, setMyReferralPayouts] = useState<ReferralPayoutRequest[]>([]);
+  const [staffSignals, setStaffSignals] = useState<StaffSignalSnapshot | null>(null);
 
   const loadPublicCatalog = useCallback(async () => {
     try {
@@ -179,6 +204,8 @@ function PlatformShell() {
         resSnap,
         annSnap,
         seoPagesSnap,
+        seoArticlesSnap,
+        seoRedirectsSnap,
         settingsSnap
       ] = await Promise.all([
         getDocs(collection(db, 'courses')).catch(() => null),
@@ -213,6 +240,8 @@ function PlatformShell() {
         getDocs(query(collection(db, 'resources'), where('isPublished', '==', true))).catch(() => null),
         getDocs(query(collection(db, 'announcements'), where('isPublished', '==', true))).catch(() => null),
         getDocs(collection(db, 'seoPages')).catch(() => null),
+        getDocs(query(collection(db, 'seoArticles'), where('status', '==', 'published'), limit(100))).catch(() => null),
+        getDocs(query(collection(db, 'seoRedirects'), where('isActive', '==', true), limit(100))).catch(() => null),
         getDoc(doc(db, 'platformSettings', 'public')).catch(() => null)
       ]);
 
@@ -238,6 +267,7 @@ function PlatformShell() {
             endDate: raw.endDate ? String(raw.endDate) : undefined,
             coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
             promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
+            promoVideoAssetId: raw.promoVideoAssetId ? String(raw.promoVideoAssetId) : undefined,
             prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
             seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
             seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
@@ -246,6 +276,7 @@ function PlatformShell() {
             ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
             seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
             noIndex: typeof raw.noIndex === 'boolean' ? raw.noIndex : undefined,
+            updatedAt: raw.updatedAt,
             title: {
               en: String(raw.titleEn || fallback.title.en),
               rw: String(raw.titleRw || fallback.title.rw)
@@ -317,6 +348,14 @@ function PlatformShell() {
         setSeoPages(seoPagesSnap.docs.map((d) => d.data() as SeoPageConfig));
       }
 
+      if (seoArticlesSnap) {
+        setFirestoreArticles(seoArticlesSnap.docs.map((d) => d.data() as SeoArticle));
+      }
+
+      if (seoRedirectsSnap) {
+        setSeoRedirects(seoRedirectsSnap.docs.map((d) => d.data() as SeoRedirect));
+      }
+
       if (settingsSnap && settingsSnap.exists()) {
         const ps = settingsSnap.data() as PlatformSettings;
         setPlatformSettings(ps);
@@ -332,6 +371,11 @@ function PlatformShell() {
       // Keep built-in curriculum dataset if catalog hasn't been seeded yet
     }
   }, []);
+
+  const publishedArticles = React.useMemo(
+    () => mergePublishedArticles(firestoreArticles, true),
+    [firestoreArticles]
+  );
 
   const loadLearnerData = useCallback(async (currentUser: User, isEduStaff = false) => {
     try {
@@ -458,6 +502,82 @@ function PlatformShell() {
     }
   }, []);
 
+  const loadStaffSignals = useCallback(async (resolvedAccess: ResolvedAccess) => {
+    if (!resolvedAccess.isStaff) {
+      setStaffSignals(null);
+      return;
+    }
+    try {
+      const canPayments = hasPermission(resolvedAccess, 'manage_payments');
+      const canReviews = hasPermission(resolvedAccess, 'review_projects');
+      const canCourses =
+        hasPermission(resolvedAccess, 'manage_courses') ||
+        hasPermission(resolvedAccess, 'manage_lessons') ||
+        hasPermission(resolvedAccess, 'manage_access');
+      const canSupport = hasPermission(resolvedAccess, 'manage_support');
+      const canViewEnrollments =
+        resolvedAccess.isAdmin || resolvedAccess.role === 'support_staff';
+
+      const [
+        paySnap,
+        payoutSnap,
+        subSnap,
+        enrSnap,
+        regSnap,
+        tktSnap,
+        inqSnap,
+        integrationsRes
+      ] = await Promise.all([
+        canPayments
+          ? getDocs(query(collection(db, 'payments'), limit(25))).catch(() => null)
+          : Promise.resolve(null),
+        canPayments
+          ? getDocs(query(collection(db, 'referralPayouts'), limit(20))).catch(() => null)
+          : Promise.resolve(null),
+        canReviews
+          ? getDocs(query(collection(db, 'projectSubmissions'), limit(25))).catch(() => null)
+          : Promise.resolve(null),
+        canViewEnrollments
+          ? getDocs(query(collection(db, 'enrollments'), limit(25))).catch(() => null)
+          : Promise.resolve(null),
+        canCourses
+          ? getDocs(query(collection(db, 'eventRegistrations'), limit(20))).catch(() => null)
+          : Promise.resolve(null),
+        canSupport
+          ? getDocs(query(collection(db, 'supportTickets'), limit(25))).catch(() => null)
+          : Promise.resolve(null),
+        canSupport
+          ? getDocs(query(collection(db, 'inquiries'), limit(20))).catch(() => null)
+          : Promise.resolve(null),
+        fetch('/api/integrations/status')
+          .then((r) => (r.ok ? (r.json() as Promise<IntegrationStatusResponse>) : null))
+          .catch(() => null)
+      ]);
+
+      setStaffSignals({
+        payments: paySnap ? paySnap.docs.map((d) => d.data() as PaymentRecord) : [],
+        referralPayouts: payoutSnap
+          ? payoutSnap.docs.map((d) => d.data() as ReferralPayoutRequest)
+          : [],
+        submissions: subSnap ? subSnap.docs.map((d) => d.data() as ProjectSubmission) : [],
+        enrollments: enrSnap ? enrSnap.docs.map((d) => d.data() as Enrollment) : [],
+        eventRegistrations: regSnap
+          ? regSnap.docs.map((d) => d.data() as EventRegistration)
+          : [],
+        supportTickets: tktSnap ? tktSnap.docs.map((d) => d.data() as SupportTicket) : [],
+        inquiries: inqSnap ? inqSnap.docs.map((d) => d.data() as InquiryRecord) : [],
+        integrations: integrationsRes ?? {
+          momoActive: false,
+          airtelActive: false,
+          emailActive: false,
+          smsActive: false
+        }
+      });
+    } catch {
+      // Keep non-blocking on background signal sync
+    }
+  }, []);
+
   const syncAuthenticatedUser = useCallback(
     async (nextUser: User | null, redirectToWorkspace = false) => {
       if (redirectToWorkspace) {
@@ -485,6 +605,7 @@ function PlatformShell() {
         setMyReferralAttribution(null);
         setReferredFriends([]);
         setMyReferralPayouts([]);
+        setStaffSignals(null);
         setAuthReady(true);
         return;
       }
@@ -700,7 +821,10 @@ function PlatformShell() {
             resolved.isAdmin ||
             resolved.role === 'course_manager' ||
             resolved.role === 'instructor';
-          await loadLearnerData(nextUser, isEduStaff);
+          await Promise.all([
+            loadLearnerData(nextUser, isEduStaff),
+            loadStaffSignals(resolved)
+          ]);
 
           const shouldRedirect = pendingWorkspaceRedirectRef.current;
           pendingWorkspaceRedirectRef.current = false;
@@ -731,67 +855,132 @@ function PlatformShell() {
       syncInFlightRef.current = { uid: nextUser.uid, promise: run };
       await run;
     },
-    [lang, loadLearnerData]
+    [lang, loadLearnerData, loadStaffSignals]
   );
 
-  const applyUrlLocationState = useCallback((catalogList: Course[]) => {
-    const params = new URLSearchParams(window.location.search);
-    const langParam = params.get('lang');
-    if (langParam === 'en' || langParam === 'rw') {
-      explicitUrlLangRef.current = true;
-      setLang(langParam);
-    }
-
-    const verifyParam = params.get('verify');
-    const courseParam = params.get('course');
-    const dayParam = params.get('day');
-    const refParam = params.get('ref');
-    if (refParam) {
-      const saved = savePendingRefCode(refParam);
-      if (saved) setPendingRefCode(saved);
-    }
-    if (verifyParam) {
-      setVerifyCertId(verifyParam);
-      setRoute('verify');
-      return;
-    }
-    if (courseParam) {
-      setSelectedCourseId(courseParam);
-      if (dayParam && Number.isFinite(Number(dayParam)) && Number(dayParam) >= 1) {
-        setSelectedDay(Math.floor(Number(dayParam)));
+  const applyUrlLocationState = useCallback(
+    (catalogList: Course[], activeRedirects: SeoRedirect[] = seoRedirects) => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      const refParam = params.get('ref');
+      if (refParam) {
+        const saved = savePendingRefCode(refParam);
+        if (saved) setPendingRefCode(saved);
       }
-      setRoute('course-detail');
-      return;
-    }
 
-    const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
-    if (cleanPath.startsWith('/courses/')) {
-      const slug = decodeURIComponent(cleanPath.slice('/courses/'.length));
-      pendingCourseSlugRef.current = slug;
-      const matched = catalogList.find((c) => c.slug === slug || c.id === slug);
-      setSelectedCourseId(matched ? matched.id : slug);
-      setRoute('course-detail');
-    } else if (cleanPath === '/courses') {
-      setSelectedCourseId(null);
-      setSelectedDay(null);
-      setRoute('courses');
-    } else if (cleanPath === '/events') {
-      setRoute('events');
-    } else if (cleanPath === '/projects') {
-      setRoute('projects');
-    } else if (cleanPath === '/about') {
-      setRoute('about');
-    } else if (cleanPath === '/verify') {
-      setRoute('verify');
-    } else {
-      setRoute('home');
-    }
-  }, []);
+      // Apply active Firestore redirect rules before resolving route
+      const normalizedPath =
+        window.location.pathname.replace(/\/+$/, '') || '/';
+      const matchedRedir = activeRedirects.find(
+        (r) =>
+          r.isActive &&
+          r.fromPath &&
+          r.toPath &&
+          r.fromPath !== r.toPath &&
+          (r.fromPath.replace(/\/+$/, '') || '/') === normalizedPath
+      );
+      if (matchedRedir && window.history?.replaceState) {
+        window.history.replaceState({}, '', matchedRedir.toPath);
+      }
+
+      const parsed = parseAppPathname(window.location.pathname, window.location.search);
+      if (parsed.langPrefix) {
+        explicitUrlLangRef.current = true;
+        setLang(parsed.langPrefix);
+      } else if (parsed.queryLang) {
+        explicitUrlLangRef.current = true;
+        setLang(parsed.queryLang);
+      }
+
+      const dayParam = params.get('day');
+      if (parsed.legacyVerifyQuery || parsed.verifyId) {
+        setVerifyCertId(parsed.legacyVerifyQuery || parsed.verifyId || 'RW-AI-2026-0042');
+        setRoute('verify');
+        return;
+      }
+
+      if (parsed.legacyCourseQuery || parsed.route === 'course-detail') {
+        const targetSlug = parsed.courseSlug || parsed.legacyCourseQuery || '';
+        pendingCourseSlugRef.current = targetSlug || null;
+        const matched = catalogList.find((c) => c.slug === targetSlug || c.id === targetSlug);
+        setSelectedCourseId(matched ? matched.id : targetSlug || null);
+        if (dayParam && Number.isFinite(Number(dayParam)) && Number(dayParam) >= 1) {
+          setSelectedDay(Math.floor(Number(dayParam)));
+        } else {
+          setSelectedDay(null);
+        }
+        setRoute('course-detail');
+        return;
+      }
+
+      if (parsed.route === 'guide-detail') {
+        setSelectedGuideSlug(parsed.guideSlug || null);
+        setRoute('guide-detail');
+        return;
+      }
+
+      if (parsed.route === 'topic-detail') {
+        setSelectedTopicSlug(parsed.topicSlug || null);
+        setRoute('topic-detail');
+        return;
+      }
+
+      if (parsed.route === 'programme-detail') {
+        setSelectedProgrammeSlug(parsed.programmeSlug || null);
+        setRoute('programme-detail');
+        return;
+      }
+
+      if (parsed.route === 'courses') {
+        setSelectedCourseId(null);
+        setSelectedDay(null);
+        setRoute('courses');
+        return;
+      }
+
+      if (parsed.route === 'guides') {
+        setSelectedGuideSlug(null);
+        setRoute('guides');
+        return;
+      }
+
+      if (parsed.route === 'topics') {
+        setSelectedTopicSlug(null);
+        setRoute('topics');
+        return;
+      }
+
+      if (parsed.route === 'programmes') {
+        setSelectedProgrammeSlug(null);
+        setRoute('programmes');
+        return;
+      }
+
+      setRoute(parsed.route);
+    },
+    [seoRedirects]
+  );
 
   useEffect(() => {
-    applyUrlLocationState(COURSES);
+    applyUrlLocationState(COURSES, []);
     loadPublicCatalog();
-  }, [applyUrlLocationState, loadPublicCatalog]);
+  }, [loadPublicCatalog]);
+
+  useEffect(() => {
+    if (seoRedirects.length === 0) return;
+    const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const matched = seoRedirects.find(
+      (r) =>
+        r.isActive &&
+        r.fromPath &&
+        r.toPath &&
+        r.fromPath !== r.toPath &&
+        (r.fromPath.replace(/\/+$/, '') || '/') === normalizedPath
+    );
+    if (matched) {
+      applyUrlLocationState(courses, seoRedirects);
+    }
+  }, [seoRedirects, courses, applyUrlLocationState]);
 
   useEffect(() => {
     const slug = pendingCourseSlugRef.current;
@@ -805,11 +994,11 @@ function PlatformShell() {
 
   useEffect(() => {
     const onPopState = () => {
-      applyUrlLocationState(courses);
+      applyUrlLocationState(courses, seoRedirects);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [applyUrlLocationState, courses]);
+  }, [applyUrlLocationState, courses, seoRedirects]);
 
   useEffect(() => {
     if (!pendingRefCode) {
@@ -855,29 +1044,93 @@ function PlatformShell() {
   };
 
   const syncBrowserUrl = useCallback(
-    (nextRoute: PageRoute, nextCourseId: string | null) => {
-      if (typeof window === 'undefined' || !window.history?.pushState) return;
-      let targetPath = '/';
-      if (nextRoute === 'courses') {
-        targetPath = '/courses';
-      } else if (nextRoute === 'course-detail' && nextCourseId) {
-        const matched = courses.find((c) => c.id === nextCourseId || c.slug === nextCourseId);
-        const slug = encodeURIComponent(matched?.slug || nextCourseId);
-        targetPath = `/courses/${slug}`;
-      } else if (nextRoute === 'events') {
-        targetPath = '/events';
-      } else if (nextRoute === 'projects') {
-        targetPath = '/projects';
-      } else if (nextRoute === 'about') {
-        targetPath = '/about';
-      } else if (nextRoute === 'verify') {
-        targetPath = '/verify';
+    (
+      nextRoute: PageRoute,
+      nextLang: Language,
+      opts?: {
+        courseId?: string | null;
+        guideSlug?: string | null;
+        topicSlug?: string | null;
+        programmeSlug?: string | null;
       }
-      if (window.location.pathname !== targetPath) {
+    ) => {
+      if (typeof window === 'undefined' || !window.history?.pushState) return;
+      let basePath = '/';
+      if (nextRoute === 'courses') basePath = '/courses';
+      else if (nextRoute === 'course-detail' && opts?.courseId) {
+        const matched = courses.find((c) => c.id === opts.courseId || c.slug === opts.courseId);
+        basePath = `/courses/${encodeURIComponent(matched?.slug || opts.courseId)}`;
+      } else if (nextRoute === 'events') basePath = '/events';
+      else if (nextRoute === 'programmes') basePath = '/programmes';
+      else if (nextRoute === 'programme-detail' && opts?.programmeSlug) {
+        basePath = `/programmes/${encodeURIComponent(opts.programmeSlug)}`;
+      } else if (nextRoute === 'guides') basePath = '/guides';
+      else if (nextRoute === 'guide-detail' && opts?.guideSlug) {
+        basePath = `/guides/${encodeURIComponent(opts.guideSlug)}`;
+      } else if (nextRoute === 'topics') basePath = '/topics';
+      else if (nextRoute === 'topic-detail' && opts?.topicSlug) {
+        basePath = `/topics/${encodeURIComponent(opts.topicSlug)}`;
+      } else if (nextRoute === 'projects') basePath = '/projects';
+      else if (nextRoute === 'about') basePath = '/about';
+      else if (nextRoute === 'contact') basePath = '/contact';
+      else if (nextRoute === 'verify') basePath = '/verify';
+      else if (nextRoute === 'editorial-policy') basePath = '/editorial-policy';
+      else if (nextRoute === 'ai-ethics') basePath = '/ai-ethics';
+      else if (nextRoute === 'privacy') basePath = '/privacy';
+      else if (nextRoute === 'terms') basePath = '/terms';
+      else if (nextRoute === 'sitemap') basePath = '/sitemap';
+      else if (nextRoute === 'dashboard') basePath = '/dashboard';
+      else if (nextRoute === 'admin') basePath = '/admin';
+
+      const targetPath =
+        nextRoute === 'admin' || nextRoute === 'dashboard'
+          ? basePath
+          : localizeRoutePath(basePath, nextLang);
+      if (window.location.pathname !== targetPath || window.location.search) {
         window.history.pushState({}, '', targetPath);
       }
     },
     [courses]
+  );
+
+  const handleChangeLang = useCallback(
+    (nextLang: Language) => {
+      setLang(nextLang);
+      trackEvent('language_switch', { language: nextLang });
+      if (route === 'admin' || route === 'dashboard' || route === 'not-found') return;
+
+      if (route === 'guide-detail' && selectedGuideSlug) {
+        const cur = publishedArticles.find((a) => a.slug === selectedGuideSlug);
+        const paired =
+          cur?.pairedSlug &&
+          publishedArticles.find((a) => a.slug === cur.pairedSlug && a.language === nextLang);
+        if (paired) {
+          setSelectedGuideSlug(paired.slug);
+          syncBrowserUrl('guide-detail', nextLang, { guideSlug: paired.slug });
+          return;
+        }
+        syncBrowserUrl('guides', nextLang);
+        setSelectedGuideSlug(null);
+        setRoute('guides');
+        return;
+      }
+
+      syncBrowserUrl(route, nextLang, {
+        courseId: selectedCourseId,
+        guideSlug: selectedGuideSlug,
+        topicSlug: selectedTopicSlug,
+        programmeSlug: selectedProgrammeSlug
+      });
+    },
+    [
+      route,
+      selectedGuideSlug,
+      selectedCourseId,
+      selectedTopicSlug,
+      selectedProgrammeSlug,
+      publishedArticles,
+      syncBrowserUrl
+    ]
   );
 
   const handleNavigate = (nextRoute: PageRoute) => {
@@ -889,7 +1142,12 @@ function PlatformShell() {
       setSelectedCourseId(null);
       setSelectedDay(null);
     }
-    syncBrowserUrl(nextRoute, nextRoute === 'course-detail' ? selectedCourseId : null);
+    if (nextRoute !== 'guide-detail') setSelectedGuideSlug(null);
+    if (nextRoute !== 'topic-detail') setSelectedTopicSlug(null);
+    if (nextRoute !== 'programme-detail') setSelectedProgrammeSlug(null);
+    syncBrowserUrl(nextRoute, lang, {
+      courseId: nextRoute === 'course-detail' ? selectedCourseId : null
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -898,7 +1156,7 @@ function PlatformShell() {
     setSelectedDay(null);
     const nextRoute: PageRoute = courseId ? 'course-detail' : 'courses';
     setRoute(nextRoute);
-    syncBrowserUrl(nextRoute, courseId);
+    syncBrowserUrl(nextRoute, lang, { courseId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -906,7 +1164,33 @@ function PlatformShell() {
     setSelectedCourseId('challenge-28');
     setSelectedDay(dayNumber);
     setRoute('course-detail');
-    syncBrowserUrl('course-detail', 'challenge-28');
+    syncBrowserUrl('course-detail', lang, { courseId: 'challenge-28' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenGuide = (slug: string, articleLang?: Language) => {
+    const matched = publishedArticles.find((a) => a.slug === slug);
+    const nextLang = articleLang || matched?.language || lang;
+    if (nextLang !== lang) {
+      setLang(nextLang);
+    }
+    setSelectedGuideSlug(slug);
+    setRoute('guide-detail');
+    syncBrowserUrl('guide-detail', nextLang, { guideSlug: slug });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenTopic = (slug: string) => {
+    setSelectedTopicSlug(slug);
+    setRoute('topic-detail');
+    syncBrowserUrl('topic-detail', lang, { topicSlug: slug });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenProgramme = (slugOrId: string) => {
+    setSelectedProgrammeSlug(slugOrId);
+    setRoute('programme-detail');
+    syncBrowserUrl('programme-detail', lang, { programmeSlug: slugOrId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -915,18 +1199,62 @@ function PlatformShell() {
       ? courses.find((c) => c.id === selectedCourseId || c.slug === selectedCourseId) ?? null
       : null;
 
+  const activeSeoArticle =
+    route === 'guide-detail' && selectedGuideSlug
+      ? publishedArticles.find((a) => a.slug === selectedGuideSlug) ?? null
+      : null;
+
+  const activePairedArticle =
+    activeSeoArticle?.pairedSlug
+      ? publishedArticles.find((a) => a.slug === activeSeoArticle.pairedSlug) ?? null
+      : null;
+
+  const activeSeoTopic =
+    route === 'topic-detail' && selectedTopicSlug
+      ? getTopicBySlugOrId(selectedTopicSlug) ?? null
+      : null;
+
+  const activeSeoProgramme =
+    route === 'programme-detail' && selectedProgrammeSlug
+      ? programmes.find(
+          (p) => p.slug === selectedProgrammeSlug || p.id === selectedProgrammeSlug
+        ) ?? null
+      : null;
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    configureAnalytics(platformSettings?.gaMeasurementId);
+    const effectiveLang = activeSeoArticle?.language ?? lang;
     const resolvedSeo = resolveSeoForRoute({
       route,
-      lang,
+      lang: effectiveLang,
       baseUrl: window.location.origin,
       selectedCourse: activeSeoCourse,
+      selectedArticle: activeSeoArticle,
+      pairedArticle: activePairedArticle,
+      selectedTopic: activeSeoTopic,
+      selectedProgramme: activeSeoProgramme,
       seoPages,
       settings: platformSettings
     });
-    applyDocumentSeo(resolvedSeo, lang);
-  }, [route, lang, activeSeoCourse, seoPages, platformSettings]);
+    applyDocumentSeo(resolvedSeo, effectiveLang, platformSettings?.googleSiteVerification);
+
+    const trackKey = `${route}:${effectiveLang}:${window.location.pathname}`;
+    if (lastTrackedViewRef.current !== trackKey) {
+      lastTrackedViewRef.current = trackKey;
+      trackPageView(route, effectiveLang, window.location.pathname);
+    }
+  }, [
+    route,
+    lang,
+    activeSeoCourse,
+    activeSeoArticle,
+    activePairedArticle,
+    activeSeoTopic,
+    activeSeoProgramme,
+    seoPages,
+    platformSettings
+  ]);
 
   const handleSubmitWaitlist = async (courseSlug: string, name: string, email: string) => {
     const id = `wl_${Date.now()}`;
@@ -965,6 +1293,38 @@ function PlatformShell() {
     return isPublicVis && c.status !== 'draft' && c.status !== 'archived';
   });
 
+  const handleNotificationTarget = (target: NotificationActionTarget) => {
+    if (target.kind === 'course') {
+      handleSelectCourse(target.courseId);
+      return;
+    }
+    if (target.kind === 'route') {
+      handleNavigate(target.route);
+      return;
+    }
+    if (target.kind === 'learner_tab') {
+      setLearnerTab(target.tab);
+      if (access.isStaff) {
+        setAllowStaffLearnerPreview(true);
+      }
+      setRoute('dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (target.kind === 'admin_section') {
+      setAdminSectionRequest((prev) => ({
+        section: target.section,
+        nonce: (prev?.nonce ?? 0) + 1
+      }));
+      setRoute('admin');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (target.kind === 'sign_in') {
+      handleOpenSignIn();
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#0D0D0F]">
       <Header
@@ -972,25 +1332,41 @@ function PlatformShell() {
         lang={lang}
         user={user}
         staffRole={access.role}
+        access={access}
         mobileOpen={mobileNavOpen}
         desktopSidebarHidden={desktopSidebarHidden}
         courses={visibleCourses}
         programmes={programmes}
+        cohorts={cohorts}
+        enrollments={enrollments}
+        submissions={submissions}
+        certificates={certificates}
+        supportTickets={supportTickets}
+        ticketMessages={ticketMessages}
         notifications={notifications}
         announcements={announcements}
+        articles={publishedArticles}
+        staffSignals={staffSignals}
         onToggleMobile={() => setMobileNavOpen((prev) => !prev)}
         onToggleDesktopSidebar={toggleDesktopSidebar}
-        onChangeLang={setLang}
+        onChangeLang={handleChangeLang}
         onNavigate={handleNavigate}
         onSelectCourse={(id) => handleSelectCourse(id)}
+        onOpenGuide={handleOpenGuide}
         onOpenLesson={(courseId, day) => {
           setSelectedCourseId(courseId);
           setSelectedDay(day);
           setRoute('course-detail');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onNotificationTarget={handleNotificationTarget}
         onRefreshNotifications={() => {
-          if (user) loadLearnerData(user);
+          if (user) {
+            void loadLearnerData(user);
+            if (access.isStaff) {
+              void loadStaffSignals(access);
+            }
+          }
         }}
         onSignIn={handleOpenSignIn}
         onSignOut={handleSignOut}
@@ -1029,7 +1405,7 @@ function PlatformShell() {
         <div className="flex-1 min-w-0 flex flex-col">
           <SubBar
             lang={lang}
-            onChangeLang={setLang}
+            onChangeLang={handleChangeLang}
             currentRoute={route}
             onNavigate={handleNavigate}
             user={user}
@@ -1133,6 +1509,7 @@ function PlatformShell() {
                 structuredLessons={structuredLessons}
                 cohorts={cohorts}
                 learnerNotes={learnerNotes}
+                articles={publishedArticles}
                 platformSettings={platformSettings}
                 selectedCourseId={selectedCourseId}
                 selectedDay={selectedDay}
@@ -1145,6 +1522,8 @@ function PlatformShell() {
                 onSelectDay={setSelectedDay}
                 onSignIn={handleOpenSignIn}
                 onNavigate={handleNavigate}
+                onOpenGuide={handleOpenGuide}
+                onOpenTopic={handleOpenTopic}
                 onEnrollmentSuccess={() => {
                   if (user) {
                     const isEduStaff =
@@ -1168,14 +1547,36 @@ function PlatformShell() {
                   }
                 }}
               />
-            ) : route === 'events' ? (
+            ) : route === 'events' || route === 'programmes' || route === 'programme-detail' ? (
               <EventsView
                 lang={lang}
                 user={user}
                 programmes={programmes}
                 registrations={eventRegistrations}
+                selectedProgrammeSlug={route === 'programme-detail' ? selectedProgrammeSlug : null}
+                onOpenProgramme={handleOpenProgramme}
+                onBackToEvents={() => handleNavigate('events')}
                 onSignIn={handleOpenSignIn}
                 onRegistrationUpdated={() => user && loadLearnerData(user)}
+              />
+            ) : route === 'guides' || route === 'guide-detail' || route === 'topics' || route === 'topic-detail' ? (
+              <GuidesHubView
+                mode={route}
+                lang={lang}
+                articles={publishedArticles}
+                courses={visibleCourses}
+                selectedSlug={
+                  route === 'guide-detail'
+                    ? selectedGuideSlug || undefined
+                    : route === 'topic-detail'
+                      ? selectedTopicSlug || undefined
+                      : undefined
+                }
+                onNavigate={handleNavigate}
+                onOpenGuide={handleOpenGuide}
+                onOpenTopic={handleOpenTopic}
+                onSelectCourse={(id) => handleSelectCourse(id)}
+                onOpenSampleDay={handleOpenSampleDay}
               />
             ) : route === 'projects' ? (
               <ProjectsHubView
@@ -1194,6 +1595,25 @@ function PlatformShell() {
                 platformSettings={platformSettings}
                 onSignIn={handleOpenSignIn}
                 onNavigate={handleNavigate}
+              />
+            ) : route === 'contact' ||
+              route === 'editorial-policy' ||
+              route === 'ai-ethics' ||
+              route === 'privacy' ||
+              route === 'terms' ||
+              route === 'sitemap' ||
+              route === 'not-found' ? (
+              <TrustPagesView
+                mode={route}
+                lang={lang}
+                courses={visibleCourses}
+                articles={publishedArticles}
+                programmes={programmes}
+                onNavigate={handleNavigate}
+                onSelectCourse={(id) => handleSelectCourse(id)}
+                onOpenGuide={handleOpenGuide}
+                onOpenTopic={handleOpenTopic}
+                onOpenProgramme={handleOpenProgramme}
               />
         ) : route === 'dashboard' ? (
           !user ? (
@@ -1268,7 +1688,7 @@ function PlatformShell() {
               referralPayouts={myReferralPayouts}
               activeTab={learnerTab}
               onTabChange={setLearnerTab}
-              onChangeLang={setLang}
+              onChangeLang={handleChangeLang}
               onOpenLesson={(courseId, day) => {
                 setSelectedCourseId(courseId);
                 setSelectedDay(day);
@@ -1298,7 +1718,10 @@ function PlatformShell() {
               user={user}
               access={access}
               requestedSection={adminSectionRequest}
-              onRefreshPublic={loadPublicCatalog}
+              onRefreshPublic={() => {
+                void loadPublicCatalog();
+              }}
+              onSyncStaffSignals={setStaffSignals}
             />
           ) : (
             <div className="max-w-lg mx-auto px-6 py-20 text-center space-y-4">
@@ -1339,7 +1762,7 @@ function PlatformShell() {
         )}
           </main>
 
-          <Footer lang={lang} onChangeLang={setLang} onNavigate={handleNavigate} />
+          <Footer lang={lang} onChangeLang={handleChangeLang} onNavigate={handleNavigate} />
         </div>
       </div>
 
@@ -1352,7 +1775,7 @@ function PlatformShell() {
         enrollments={enrollments}
         learnerTab={learnerTab}
         hideFloatingTriggers={authModalOpen || mobileNavOpen}
-        onChangeLang={setLang}
+        onChangeLang={handleChangeLang}
         onNavigate={handleNavigate}
         onNavigateLearnerTab={(nextTab) => {
           setLearnerTab(nextTab);

@@ -162,6 +162,9 @@ export function HomeView({
                 ? 'Rwandan learners working together on laptops in a Kigali AI learning studio'
                 : 'Abanyeshuri biga AI hamwe i Kigali'
             }
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setHeroImgFailed(true)}
             className="absolute inset-0 w-full h-full object-cover"
@@ -613,6 +616,8 @@ export function HomeView({
                     ? 'Study desk with laptop, notebook, and smartphone'
                     : 'Ibikoresho byo kwiga AI'
                 }
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setWorkflowImgFailed(true)}
                 className="absolute inset-0 w-full h-full object-cover"
@@ -682,6 +687,42 @@ export function HomeView({
               </form>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* 7. Bilingual Guides & Rwanda Sector Topic Hubs */}
+      <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="max-w-2xl">
+          <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1">
+            {lang === 'en' ? 'Rwanda Knowledge Base' : 'Inyandiko Ngiro mu Rwanda'}
+          </p>
+          <h2 className="text-[22px] sm:text-[28px] font-display font-bold text-[#0D0D0F] leading-tight mb-2">
+            {lang === 'en'
+              ? 'Practical AI guides by sector in English and Kinyarwanda'
+              : 'Inyandiko z’ubumenyi bwa AI zishingiye ku nzego mu Rwanda'}
+          </h2>
+          <p className="text-[15px] text-[#5D5D66] leading-relaxed">
+            {lang === 'en'
+              ? 'Explore verified workflows for Rwandan students, teachers, small businesses, job seekers, nonprofits, and cooperatives.'
+              : 'Reba imikoreshereze yagenzuwe ku banyeshuri, abarimu, abacuruzi bato, imiryango n’ubuhinzi.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('guides')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap"
+          >
+            <span>{lang === 'en' ? 'Browse AI Guides' : 'Soma Inyandiko'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('topics')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-[#0D0D0F] border border-black/15 hover:border-black/35 rounded-lg transition-colors whitespace-nowrap"
+          >
+            <span>{lang === 'en' ? 'Explore Sector Hubs' : 'Reba Ibyiciro'}</span>
+          </button>
         </div>
       </section>
     </div>

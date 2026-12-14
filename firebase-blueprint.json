@@ -360,7 +360,7 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "title": { "type": "string", "minLength": 2, "maxLength": 160 },
         "message": { "type": "string", "minLength": 2, "maxLength": 600 },
-        "category": { "type": "string", "enum": ["enrollment", "payment", "assessment", "certificate", "referral", "cohort", "programme", "system"] },
+        "category": { "type": "string", "enum": ["enrollment", "course", "payment", "assessment", "certificate", "referral", "cohort", "programme", "support", "system"] },
         "isRead": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -418,10 +418,13 @@
         "sitemapIncludeCourses": { "type": "boolean" },
         "sitemapIncludePaths": { "type": "boolean" },
         "sitemapIncludeProgrammes": { "type": "boolean" },
+        "sitemapIncludeGuides": { "type": "boolean" },
         "sitemapIncludeBilingual": { "type": "boolean" },
         "robotsAllowIndexing": { "type": "boolean" },
         "robotsDisallowPaths": { "type": "string", "maxLength": 1000 },
         "robotsCustomRules": { "type": "string", "maxLength": 1500 },
+        "googleSiteVerification": { "type": "string", "maxLength": 120 },
+        "gaMeasurementId": { "type": "string", "maxLength": 40 },
         "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -432,8 +435,8 @@
       "description": "Custom bilingual SEO and OpenGraph metadata configuration for a public landing page.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "enum": ["home", "courses", "events", "projects", "about", "verify"] },
-        "pageKey": { "type": "string", "enum": ["home", "courses", "events", "projects", "about", "verify"] },
+        "id": { "type": "string", "enum": ["home", "courses", "events", "projects", "guides", "topics", "about", "contact", "verify"] },
+        "pageKey": { "type": "string", "enum": ["home", "courses", "events", "projects", "guides", "topics", "about", "contact", "verify"] },
         "path": { "type": "string", "minLength": 1, "maxLength": 80 },
         "metaTitleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
         "metaTitleRw": { "type": "string", "minLength": 1, "maxLength": 160 },
@@ -730,6 +733,87 @@
       },
       "required": ["userId", "currentStreak", "longestStreak", "lastPracticeDate", "totalPracticeDays", "recentActiveDates", "updatedAt"]
     }
+    "CourseMediaAsset": {
+      "title": "CourseMediaAsset",
+      "description": "Cloud-hosted HD lecture video, audio, or media attachment metadata for courses and lessons.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 800 },
+        "mediaType": { "type": "string", "enum": ["video", "audio", "document", "image"] },
+        "storageProvider": { "type": "string", "enum": ["server_stream", "firebase_storage", "s3_compatible"] },
+        "streamUrl": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "fileId": { "type": "string", "maxLength": 128 },
+        "storagePath": { "type": "string", "maxLength": 400 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "sizeBytes": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "resolutionLabel": { "type": "string", "maxLength": 32 },
+        "posterUrl": { "type": "string", "maxLength": 600 },
+        "captionsUrl": { "type": "string", "maxLength": 600 },
+        "accessLevel": { "type": "string", "enum": ["enrolled_only", "sample_public", "staff_only"] },
+        "uploadedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploadedByEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "title", "mediaType", "storageProvider", "streamUrl", "mimeType", "sizeBytes", "accessLevel", "uploadedByUid", "uploadedByEmail", "createdAt", "updatedAt"]
+    },
+    "SeoArticle": {
+      "title": "SeoArticle",
+      "description": "Educational SEO guide or article targeting Rwanda learners, teachers, SMEs, NGOs, and agriculture.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "language": { "type": "string", "enum": ["en", "rw"] },
+        "pairedSlug": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["education", "small_business", "employment", "ngos", "agriculture", "general_ai"] },
+        "title": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 420 },
+        "contentMarkdown": { "type": "string", "minLength": 40, "maxLength": 40000 },
+        "practicalSteps": { "type": "array" },
+        "rwandaContext": { "type": "string", "maxLength": 2000 },
+        "metaTitle": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "metaDescription": { "type": "string", "minLength": 20, "maxLength": 320 },
+        "ogTitle": { "type": "string", "maxLength": 160 },
+        "ogDescription": { "type": "string", "maxLength": 320 },
+        "featuredImageUrl": { "type": "string", "maxLength": 600 },
+        "featuredImageAlt": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "keywords": { "type": "string", "maxLength": 300 },
+        "canonicalUrl": { "type": "string", "maxLength": 300 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "authorRole": { "type": "string", "maxLength": 120 },
+        "relatedCourseIds": { "type": "array" },
+        "relatedGuideSlugs": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published", "unpublished"] },
+        "noIndex": { "type": "boolean" },
+        "readingMinutes": { "type": "number" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "language", "category", "title", "excerpt", "contentMarkdown", "metaTitle", "metaDescription", "featuredImageAlt", "authorName", "status", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "SeoRedirect": {
+      "title": "SeoRedirect",
+      "description": "Clean HTTP 301/302 URL redirect rule managed by platform staff to preserve link equity when slugs change.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromPath": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "toPath": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "statusCode": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 240 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fromPath", "toPath", "statusCode", "isActive", "updatedBy", "updatedAt"]
+    }
   },
   "firestore": {
     "/users/{userId}": {
@@ -871,6 +955,18 @@
     "/seoPages/{pageId}": {
       "schema": { "$ref": "#/entities/SeoPageConfig" },
       "description": "Custom SEO and OpenGraph metadata overrides for public landing pages."
+    },
+    "/courseMedia/{assetId}": {
+      "schema": { "$ref": "#/entities/CourseMediaAsset" },
+      "description": "Cloud-hosted HD lecture videos and course media library assets."
+    },
+    "/seoArticles/{articleId}": {
+      "schema": { "$ref": "#/entities/SeoArticle" },
+      "description": "Published educational SEO guides and drafts managed by education staff."
+    },
+    "/seoRedirects/{redirectId}": {
+      "schema": { "$ref": "#/entities/SeoRedirect" },
+      "description": "Active URL redirects preserving search indexing when course or guide slugs change."
     }
   }
 }

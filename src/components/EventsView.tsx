@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
@@ -23,12 +24,16 @@ interface EventsViewProps {
   user: User | null;
   programmes?: ProgrammeRecord[];
   registrations: EventRegistration[];
+  selectedProgrammeSlug?: string | null;
+  onOpenProgramme?: (slugOrId: string) => void;
+  onBackToEvents?: () => void;
   onSignIn: () => void;
   onRegistrationUpdated: () => void;
 }
 
 interface UnifiedProgrammeItem {
   id: string;
+  slug: string;
   typeLabel: string;
   titleEn: string;
   titleRw: string;
@@ -65,6 +70,9 @@ export function EventsView({
   user,
   programmes = [],
   registrations,
+  selectedProgrammeSlug = null,
+  onOpenProgramme,
+  onBackToEvents,
   onSignIn,
   onRegistrationUpdated
 }: EventsViewProps) {
@@ -85,6 +93,7 @@ export function EventsView({
           .filter((p) => p.status !== 'draft')
           .map((p) => ({
             id: p.id,
+            slug: p.slug || p.id,
             typeLabel: p.type.replace('_', ' '),
             titleEn: p.titleEn,
             titleRw: p.titleRw,
@@ -109,6 +118,7 @@ export function EventsView({
           }))
       : WORKSHOP_EVENTS.map((w) => ({
           id: w.id,
+          slug: w.id,
           typeLabel: 'workshop',
           titleEn: w.title.en,
           titleRw: w.title.rw,
@@ -270,8 +280,112 @@ export function EventsView({
     }
   };
 
+  const selectedProgrammeItem = selectedProgrammeSlug
+    ? unifiedList.find(
+        (item) =>
+          item.slug.toLowerCase() === selectedProgrammeSlug.toLowerCase() ||
+          item.id.toLowerCase() === selectedProgrammeSlug.toLowerCase()
+      ) ?? null
+    : null;
+
   return (
     <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+      {selectedProgrammeItem ? (
+        <section className="space-y-6">
+          <button
+            type="button"
+            onClick={() => onBackToEvents?.()}
+            className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#0D0D0F]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{lang === 'en' ? 'All Events & Programmes' : 'Ibikorwa n’Amahugurwa Yose'}</span>
+          </button>
+
+          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10 space-y-6">
+            <div className="space-y-3">
+              <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+                {selectedProgrammeItem.typeLabel} · {selectedProgrammeItem.languageLabel} ·{' '}
+                {selectedProgrammeItem.dateLabel}
+              </p>
+              <h1 className="text-[32px] sm:text-[44px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#0D0D0F]">
+                {lang === 'en' ? selectedProgrammeItem.titleEn : selectedProgrammeItem.titleRw}
+              </h1>
+              <p className="text-[17px] text-[#5D5D66] leading-relaxed max-w-3xl">
+                {lang === 'en' ? selectedProgrammeItem.descriptionEn : selectedProgrammeItem.descriptionRw}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-black/[0.08] text-[15px]">
+              <div>
+                <p className="text-xs font-mono uppercase text-[#5D5D66] mb-1">
+                  {lang === 'en' ? 'Schedule' : 'Igihe'}
+                </p>
+                <p className="font-semibold text-[#0D0D0F]">
+                  {selectedProgrammeItem.dateLabel} · {selectedProgrammeItem.timeLabel}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-mono uppercase text-[#5D5D66] mb-1">
+                  {lang === 'en' ? 'Location' : 'Aho bibera'}
+                </p>
+                <p className="font-semibold text-[#0D0D0F]">
+                  {lang === 'en' ? selectedProgrammeItem.locationEn : selectedProgrammeItem.locationRw}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-mono uppercase text-[#5D5D66] mb-1">
+                  {lang === 'en' ? 'Facilitator & Fee' : 'Umuyobozi & Ikiguzi'}
+                </p>
+                <p className="font-semibold text-[#0D0D0F]">
+                  {selectedProgrammeItem.speaker} ·{' '}
+                  {selectedProgrammeItem.priceRwf > 0
+                    ? `${selectedProgrammeItem.priceRwf.toLocaleString()} RWF`
+                    : lang === 'en'
+                      ? 'Free'
+                      : 'Ubuntu'}
+                </p>
+              </div>
+            </div>
+
+            {(selectedProgrammeItem.eligibilityEn || selectedProgrammeItem.eligibilityRw) && (
+              <div className="bg-[#FAFAFB] border border-black/[0.07] rounded-xl p-4 text-[15px] text-[#5D5D66]">
+                <strong className="text-[#0D0D0F]">
+                  {lang === 'en' ? 'Who should attend: ' : 'Abo bigenewe: '}
+                </strong>
+                {lang === 'en'
+                  ? selectedProgrammeItem.eligibilityEn
+                  : selectedProgrammeItem.eligibilityRw || selectedProgrammeItem.eligibilityEn}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {canRsvp(selectedProgrammeItem) && !isRegistered(selectedProgrammeItem.id) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!user) onSignIn();
+                    else {
+                      setRsvpEvent(selectedProgrammeItem);
+                      setRsvpError(null);
+                      setDoneMessage(null);
+                    }
+                  }}
+                  className="px-6 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                >
+                  {lang === 'en' ? 'Register for This Session' : 'Iyandikishe'}
+                </button>
+              )}
+              {isRegistered(selectedProgrammeItem.id) && (
+                <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0D7A5F]">
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span>{lang === 'en' ? 'You are registered' : 'Wariyandikishije'}</span>
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : (
+        <>
       {/* Events Banner */}
       <LuminousCover
         variant="banner"
@@ -415,7 +529,17 @@ export function EventsView({
                       {formatLabel} · {evt.typeLabel} · {evt.languageLabel}
                     </p>
                     <h2 className="text-[22px] sm:text-[24px] font-display font-bold text-[#0D0D0F] leading-[1.25] tracking-[-0.015em] mb-2.5">
-                      {lang === 'en' ? evt.titleEn : evt.titleRw}
+                      {onOpenProgramme ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenProgramme(evt.slug)}
+                          className="text-left hover:text-[#0D7A5F] transition-colors"
+                        >
+                          {lang === 'en' ? evt.titleEn : evt.titleRw}
+                        </button>
+                      ) : (
+                        lang === 'en' ? evt.titleEn : evt.titleRw
+                      )}
                     </h2>
                     <p className="text-[15px] text-[#5D5D66] leading-relaxed line-clamp-2">
                       {lang === 'en' ? evt.descriptionEn : evt.descriptionRw}
@@ -514,6 +638,8 @@ export function EventsView({
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Replay / Summary Modal (Responsive across Mobile, Tablet, Laptop) */}

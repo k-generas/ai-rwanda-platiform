@@ -2,27 +2,42 @@ import express, { type NextFunction, type Request, type RequestHandler, type Res
 import crypto from 'crypto';
 import fs from 'fs';
 import http from 'http';
+import https from 'https';
+import net from 'net';
 import nodemailer from 'nodemailer';
 import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import type {
+  CloudStorageProvider,
   Course,
   Language,
   LearningPath,
   PageRoute,
   PlatformSettings,
   ProgrammeRecord,
-  SeoPageConfig
+  SeoArticle,
+  SeoPageConfig,
+  SeoRedirect,
+  VideoAccessLevel
 } from './src/types.ts';
 import { COURSES } from './src/data/curriculum.ts';
 import {
+  DEFAULT_OG_IMAGE_PATH,
   buildRobotsTxt,
+  buildSitemapIndexXml,
+  buildSsrFallbackHtml,
   buildXmlSitemap,
   escapeHtmlAttr,
+  localizeRoutePath,
+  parseAppPathname,
   resolveSeoForRoute
 } from './src/lib/seo.ts';
+import {
+  getTopicBySlugOrId,
+  mergePublishedArticles
+} from './src/lib/seoContent.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -177,6 +192,51 @@ async function fetchPublicFirestoreList(
   }
 }
 
+async function runPublicFirestoreStructuredQuery(
+  collectionId: string,
+  fieldPath: string,
+  op: 'EQUAL' | 'IN',
+  value: FirestoreRestValue,
+  limit = 200
+): Promise<Record<string, unknown>[]> {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    FIREBASE_PROJECT_ID
+  )}/databases/${encodeURIComponent(FIRESTORE_DB_ID)}/documents:runQuery`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath },
+              op,
+              value
+            }
+          },
+          limit
+        }
+      }),
+      signal: controller.signal
+    });
+    if (!res.ok) return [];
+    const rows = (await res.json()) as Array<{
+      document?: { fields?: Record<string, FirestoreRestValue> };
+    }>;
+    return rows
+      .filter((r) => r.document && r.document.fields)
+      .map((r) => decodeFirestoreDoc(r.document!));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function mapRawCourseDoc(raw: Record<string, unknown>): Course {
   const fallback = COURSES.find((c) => c.id === raw.id) ?? COURSES[0];
   return {
@@ -197,6 +257,7 @@ function mapRawCourseDoc(raw: Record<string, unknown>): Course {
     endDate: raw.endDate ? String(raw.endDate) : undefined,
     coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
     promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
+    promoVideoAssetId: raw.promoVideoAssetId ? String(raw.promoVideoAssetId) : undefined,
     prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
     seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
     seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
@@ -205,6 +266,7 @@ function mapRawCourseDoc(raw: Record<string, unknown>): Course {
     ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
     seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
     noIndex: raw.noIndex === true,
+    updatedAt: raw.updatedAt,
     title: {
       en: String(raw.titleEn || fallback.title.en),
       rw: String(raw.titleRw || fallback.title.rw)
@@ -239,6 +301,8 @@ interface PublicSeoSnapshot {
   learningPaths: LearningPath[];
   programmes: ProgrammeRecord[];
   seoPages: SeoPageConfig[];
+  articles: SeoArticle[];
+  redirects: SeoRedirect[];
 }
 
 let cachedSeoSnapshot: PublicSeoSnapshot | null = null;
@@ -249,24 +313,47 @@ async function getPublicSeoSnapshot(): Promise<PublicSeoSnapshot> {
     return cachedSeoSnapshot;
   }
 
-  const [settingsRaw, coursesRaw, pathsRaw, programmesRaw, seoPagesRaw] =
-    await Promise.all([
-      fetchPublicFirestoreDoc('platformSettings', 'public'),
-      fetchPublicFirestoreList('courses', 100),
-      fetchPublicFirestoreList('learningPaths', 100),
-      fetchPublicFirestoreList('programmes', 100),
-      fetchPublicFirestoreList('seoPages', 20)
-    ]);
+  const [
+    settingsRaw,
+    coursesRaw,
+    pathsRaw,
+    programmesRaw,
+    seoPagesRaw,
+    articlesRaw,
+    redirectsRaw
+  ] = await Promise.all([
+    fetchPublicFirestoreDoc('platformSettings', 'public'),
+    fetchPublicFirestoreList('courses', 100),
+    runPublicFirestoreStructuredQuery('learningPaths', 'isPublished', 'EQUAL', { booleanValue: true }, 100),
+    runPublicFirestoreStructuredQuery(
+      'programmes',
+      'status',
+      'IN',
+      {
+        arrayValue: {
+          values: [
+            { stringValue: 'upcoming' },
+            { stringValue: 'registration_open' },
+            { stringValue: 'fully_booked' },
+            { stringValue: 'in_progress' },
+            { stringValue: 'completed' }
+          ]
+        }
+      },
+      100
+    ),
+    fetchPublicFirestoreList('seoPages', 20),
+    runPublicFirestoreStructuredQuery('seoArticles', 'status', 'EQUAL', { stringValue: 'published' }, 200),
+    runPublicFirestoreStructuredQuery('seoRedirects', 'isActive', 'EQUAL', { booleanValue: true }, 200)
+  ]);
 
-  const courses =
-    coursesRaw.length > 0 ? coursesRaw.map(mapRawCourseDoc) : COURSES;
-  const learningPaths = pathsRaw
-    .filter((p) => p.isPublished === true)
-    .map((p) => p as unknown as LearningPath);
-  const programmes = programmesRaw
-    .filter((p) => p.status !== 'draft' && p.status !== 'cancelled')
-    .map((p) => p as unknown as ProgrammeRecord);
+  const courses = coursesRaw.length > 0 ? coursesRaw.map(mapRawCourseDoc) : COURSES;
+  const learningPaths = pathsRaw.map((p) => p as unknown as LearningPath);
+  const programmes = programmesRaw.map((p) => p as unknown as ProgrammeRecord);
   const seoPages = seoPagesRaw.map((p) => p as unknown as SeoPageConfig);
+  const firestoreArticles = articlesRaw.map((a) => a as unknown as SeoArticle);
+  const articles = mergePublishedArticles(firestoreArticles, true);
+  const redirects = redirectsRaw.map((r) => r as unknown as SeoRedirect);
 
   cachedSeoSnapshot = {
     fetchedAt: now,
@@ -274,7 +361,9 @@ async function getPublicSeoSnapshot(): Promise<PublicSeoSnapshot> {
     courses,
     learningPaths,
     programmes,
-    seoPages
+    seoPages,
+    articles,
+    redirects
   };
   return cachedSeoSnapshot;
 }
@@ -293,6 +382,7 @@ const VAULT_FILE = path.resolve(DATA_DIR, '.gateway-vault.json');
 const LEDGER_FILE = path.resolve(DATA_DIR, '.payment-ledger.json');
 const UPLOADS_DIR = path.resolve(DATA_DIR, '.uploads');
 const UPLOAD_MANIFEST_FILE = path.resolve(UPLOADS_DIR, 'manifest.json');
+const UPLOAD_SESSIONS_DIR = path.resolve(UPLOADS_DIR, '.sessions');
 
 interface GatewayVaultData {
   momo: {
@@ -328,6 +418,18 @@ interface GatewayVaultData {
     senderId: string;
     username: string;
     apiKey: string;
+  };
+  cloudStorage: {
+    enabled: boolean;
+    provider: CloudStorageProvider;
+    s3Endpoint: string;
+    s3Region: string;
+    s3Bucket: string;
+    s3AccessKeyId: string;
+    s3SecretAccessKey: string;
+    s3PublicBaseUrl: string;
+    s3ForcePathStyle: boolean;
+    signedUrlTtlSeconds: number;
   };
   updatedAt?: string;
   updatedBy?: string;
@@ -367,6 +469,18 @@ const DEFAULT_VAULT: GatewayVaultData = {
     senderId: 'AIEDU_RW',
     username: '',
     apiKey: ''
+  },
+  cloudStorage: {
+    enabled: true,
+    provider: 'server_stream',
+    s3Endpoint: '',
+    s3Region: 'auto',
+    s3Bucket: '',
+    s3AccessKeyId: '',
+    s3SecretAccessKey: '',
+    s3PublicBaseUrl: '',
+    s3ForcePathStyle: true,
+    signedUrlTtlSeconds: 900
   }
 };
 
@@ -400,6 +514,7 @@ function readGatewayVault(): GatewayVaultData {
       airtel: { ...DEFAULT_VAULT.airtel, ...(parsed.airtel || {}) },
       email: { ...DEFAULT_VAULT.email, ...(parsed.email || {}) },
       sms: { ...DEFAULT_VAULT.sms, ...(parsed.sms || {}) },
+      cloudStorage: { ...DEFAULT_VAULT.cloudStorage, ...(parsed.cloudStorage || {}) },
       updatedAt: parsed.updatedAt,
       updatedBy: parsed.updatedBy
     };
@@ -433,6 +548,7 @@ interface EffectiveGatewayConfig {
   airtel: GatewayVaultData['airtel'] & { configured: boolean; source: 'vault' | 'env' | 'none' };
   email: GatewayVaultData['email'] & { configured: boolean; source: 'vault' | 'env' | 'none' };
   sms: GatewayVaultData['sms'] & { configured: boolean; source: 'vault' | 'env' | 'none' };
+  cloudStorage: GatewayVaultData['cloudStorage'] & { configured: boolean; source: 'vault' | 'env' | 'none' };
 }
 
 function getEffectiveGatewayConfig(): EffectiveGatewayConfig {
@@ -487,7 +603,60 @@ function getEffectiveGatewayConfig(): EffectiveGatewayConfig {
     source: (envSms ? 'env' : vaultSms ? 'vault' : 'none') as 'vault' | 'env' | 'none'
   };
 
-  return { vault, momo, airtel, email, sms };
+  const envStorageProvider = process.env.CLOUD_STORAGE_PROVIDER as CloudStorageProvider | undefined;
+  const resolvedProvider: CloudStorageProvider =
+    envStorageProvider === 's3_compatible' ||
+    envStorageProvider === 'firebase_storage' ||
+    envStorageProvider === 'server_stream'
+      ? envStorageProvider
+      : vault.cloudStorage.provider || 'server_stream';
+  const s3Endpoint = (process.env.S3_ENDPOINT || vault.cloudStorage.s3Endpoint || '').trim();
+  const s3Region = (process.env.S3_REGION || vault.cloudStorage.s3Region || 'auto').trim();
+  const s3Bucket = (process.env.S3_BUCKET || vault.cloudStorage.s3Bucket || '').trim();
+  const s3AccessKeyId = (process.env.S3_ACCESS_KEY_ID || vault.cloudStorage.s3AccessKeyId || '').trim();
+  const s3SecretAccessKey = (
+    process.env.S3_SECRET_ACCESS_KEY ||
+    vault.cloudStorage.s3SecretAccessKey ||
+    ''
+  ).trim();
+  const s3PublicBaseUrl = (
+    process.env.S3_PUBLIC_BASE_URL ||
+    vault.cloudStorage.s3PublicBaseUrl ||
+    ''
+  ).trim();
+  const envS3 = Boolean(
+    process.env.S3_ENDPOINT &&
+      process.env.S3_BUCKET &&
+      process.env.S3_ACCESS_KEY_ID &&
+      process.env.S3_SECRET_ACCESS_KEY
+  );
+  const vaultS3 = Boolean(s3Endpoint && s3Bucket && s3AccessKeyId && s3SecretAccessKey);
+  const s3Configured = envS3 || vaultS3;
+  const cloudConfigured = resolvedProvider === 's3_compatible' ? s3Configured : true;
+  const cloudEnabled =
+    resolvedProvider === 's3_compatible'
+      ? (envS3 || vault.cloudStorage.enabled) && s3Configured
+      : true;
+
+  const cloudStorage = {
+    ...vault.cloudStorage,
+    provider: resolvedProvider,
+    s3Endpoint,
+    s3Region,
+    s3Bucket,
+    s3AccessKeyId,
+    s3SecretAccessKey,
+    s3PublicBaseUrl,
+    enabled: cloudEnabled,
+    configured: cloudConfigured,
+    source: (envS3 || envStorageProvider
+      ? 'env'
+      : vaultS3 || vault.cloudStorage.provider !== 'server_stream'
+        ? 'vault'
+        : 'none') as 'vault' | 'env' | 'none'
+  };
+
+  return { vault, momo, airtel, email, sms, cloudStorage };
 }
 
 function maskSecret(val: string): string {
@@ -541,6 +710,20 @@ function buildMaskedGatewayResponse(eff: EffectiveGatewayConfig) {
       configured: eff.sms.configured,
       source: eff.sms.source
     },
+    cloudStorage: {
+      enabled: eff.cloudStorage.enabled,
+      provider: eff.cloudStorage.provider,
+      s3Endpoint: eff.cloudStorage.s3Endpoint,
+      s3Region: eff.cloudStorage.s3Region,
+      s3Bucket: eff.cloudStorage.s3Bucket,
+      s3PublicBaseUrl: eff.cloudStorage.s3PublicBaseUrl,
+      s3ForcePathStyle: eff.cloudStorage.s3ForcePathStyle,
+      signedUrlTtlSeconds: eff.cloudStorage.signedUrlTtlSeconds,
+      s3AccessKeyIdMasked: maskSecret(eff.cloudStorage.s3AccessKeyId),
+      s3SecretAccessKeyMasked: maskSecret(eff.cloudStorage.s3SecretAccessKey),
+      configured: eff.cloudStorage.configured,
+      source: eff.cloudStorage.source
+    },
     updatedAt: eff.vault.updatedAt,
     updatedBy: eff.vault.updatedBy
   };
@@ -554,7 +737,9 @@ function getIntegrationStatus() {
     emailActive: eff.email.enabled,
     smsActive: eff.sms.enabled,
     momoEnvironment: eff.momo.environment,
-    airtelEnvironment: eff.airtel.environment
+    airtelEnvironment: eff.airtel.environment,
+    cloudStorageProvider: eff.cloudStorage.provider,
+    cloudStorageActive: eff.cloudStorage.enabled
   };
 }
 
@@ -814,7 +999,17 @@ interface StoredFileMeta {
   mimeType: string;
   sizeBytes: number;
   createdAt: string;
+  courseId?: string;
+  accessLevel?: VideoAccessLevel;
+  storageProvider?: CloudStorageProvider;
+  s3ObjectKey?: string;
+  durationSeconds?: number;
+  resolutionLabel?: string;
 }
+
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov', '.m4v']);
+const MAX_HD_VIDEO_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
+const CHUNK_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const UPLOAD_POLICIES: Record<
   ServerUploadScope,
@@ -838,7 +1033,22 @@ const UPLOAD_POLICIES: Record<
   },
   course_media: {
     maxBytes: 25 * 1024 * 1024,
-    extensions: new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.webm', '.mp3', '.wav', '.ogg', '.m4a']),
+    extensions: new Set([
+      '.png',
+      '.jpg',
+      '.jpeg',
+      '.webp',
+      '.gif',
+      '.mp4',
+      '.webm',
+      '.mov',
+      '.m4v',
+      '.mp3',
+      '.wav',
+      '.ogg',
+      '.m4a',
+      '.vtt'
+    ]),
     mimes: new Set([
       'image/png',
       'image/jpeg',
@@ -846,12 +1056,15 @@ const UPLOAD_POLICIES: Record<
       'image/gif',
       'video/mp4',
       'video/webm',
+      'video/quicktime',
+      'video/x-m4v',
       'audio/mpeg',
       'audio/mp3',
       'audio/wav',
       'audio/x-wav',
       'audio/ogg',
-      'audio/mp4'
+      'audio/mp4',
+      'text/vtt'
     ])
   },
   resource: {
@@ -873,6 +1086,9 @@ const UPLOAD_POLICIES: Record<
 function ensureUploadsDir(): void {
   if (!fs.existsSync(UPLOADS_DIR)) {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(UPLOAD_SESSIONS_DIR)) {
+    fs.mkdirSync(UPLOAD_SESSIONS_DIR, { recursive: true });
   }
 }
 
@@ -919,8 +1135,13 @@ function verifyBinaryMagicBytes(ext: string, buf: Buffer): boolean {
   if (ext === '.webm') {
     return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
   }
-  if (ext === '.mp4' || ext === '.m4a') {
+  if (ext === '.mp4' || ext === '.m4a' || ext === '.m4v') {
     return buf.length >= 8 && buf.subarray(4, 8).toString('ascii') === 'ftyp';
+  }
+  if (ext === '.mov') {
+    if (buf.length < 8) return false;
+    const atom = buf.subarray(4, 8).toString('ascii');
+    return atom === 'ftyp' || atom === 'moov' || atom === 'mdat' || atom === 'wide' || atom === 'free';
   }
   if (ext === '.ogg') {
     return buf.subarray(0, 4).toString('ascii') === 'OggS';
@@ -938,7 +1159,10 @@ function verifyBinaryMagicBytes(ext: string, buf: Buffer): boolean {
       (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)
     );
   }
-  // Text formats (.txt, .md, .csv, .json): disallow null bytes
+  if (ext === '.vtt') {
+    const header = buf.subarray(0, Math.min(buf.length, 32)).toString('utf8').replace(/^\uFEFF/, '');
+    return header.startsWith('WEBVTT') && !buf.includes(0x00);
+  }
   if (['.txt', '.md', '.csv', '.json'].includes(ext)) {
     return !buf.includes(0x00);
   }
@@ -961,6 +1185,384 @@ function verifyDownloadSignature(fileId: string, dlParam: string): boolean {
   const expected = createDownloadSignature(fileId, expMs);
   if (sig.length !== expected.length) return false;
   return crypto.timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expected, 'utf8'));
+}
+
+function createStreamSignature(fileId: string, expMs: number): string {
+  return crypto
+    .createHmac('sha256', getVaultCipherKey())
+    .update(`vid:${fileId}:${expMs}`)
+    .digest('hex');
+}
+
+function verifyStreamSignature(fileId: string, stParam: string): boolean {
+  const parts = stParam.split('.');
+  if (parts.length !== 2) return false;
+  const expMs = Number(parts[0]);
+  const sig = parts[1];
+  if (!Number.isFinite(expMs) || expMs < Date.now() || !sig) return false;
+  const expected = createStreamSignature(fileId, expMs);
+  if (sig.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expected, 'utf8'));
+}
+
+// =========================================================================
+// SSRF-Safe Public URL Validation & AWS SigV4 Object Storage Helpers
+// =========================================================================
+
+function isPrivateOrReservedHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal')) {
+    return true;
+  }
+  if (host === '::1' || host === '0:0:0:0:0:0:0:1' || host === '0.0.0.0') {
+    return true;
+  }
+  const ipType = net.isIP(host);
+  if (ipType === 4) {
+    const parts = host.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+      return true;
+    }
+    const [a, b] = parts;
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true; // link-local / cloud metadata
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+  } else if (ipType === 6) {
+    if (host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function validatePublicHttpsUrl(rawUrl: string): { ok: true; url: URL } | { ok: false; error: string } {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { ok: false, error: 'URL is required.' };
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol !== 'https:') {
+      return { ok: false, error: 'Custom storage endpoints must use https://.' };
+    }
+    if (isPrivateOrReservedHost(u.hostname)) {
+      return { ok: false, error: 'Private, loopback, or metadata hosts are not allowed.' };
+    }
+    return { ok: true, url: u };
+  } catch {
+    return { ok: false, error: 'Invalid HTTPS endpoint URL.' };
+  }
+}
+
+function sha256Hex(data: Buffer | string): string {
+  return crypto.createHash('sha256').update(data).digest('hex');
+}
+
+function hmacSha256(key: Buffer | string, data: string): Buffer {
+  return crypto.createHmac('sha256', key).update(data, 'utf8').digest();
+}
+
+function encodeS3Path(key: string): string {
+  return key
+    .split('/')
+    .filter((seg) => seg.length > 0)
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+}
+
+function encodeRfc3986(str: string): string {
+  return encodeURIComponent(str).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+function getAmzTimestamps(now = new Date()): { amzDate: string; dateStamp: string } {
+  const iso = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  return {
+    amzDate: iso,
+    dateStamp: iso.slice(0, 8)
+  };
+}
+
+function getS3SigningKey(secretAccessKey: string, dateStamp: string, region: string): Buffer {
+  const kDate = hmacSha256(`AWS4${secretAccessKey}`, dateStamp);
+  const kRegion = hmacSha256(kDate, region);
+  const kService = hmacSha256(kRegion, 's3');
+  return hmacSha256(kService, 'aws4_request');
+}
+
+function buildS3Target(
+  cfg: EffectiveGatewayConfig['cloudStorage'],
+  objectKey?: string
+): { endpointUrl: URL; hostHeader: string; canonicalUri: string; port?: number } {
+  const checked = validatePublicHttpsUrl(cfg.s3Endpoint);
+  if (!checked.ok) {
+    throw new Error(checked.error);
+  }
+  const u = checked.url;
+  const basePath = u.pathname.replace(/\/+$/, '');
+  const encodedKey = objectKey ? encodeS3Path(objectKey) : '';
+  if (cfg.s3ForcePathStyle) {
+    const canonicalUri = `${basePath}/${encodeURIComponent(cfg.s3Bucket)}${encodedKey ? `/${encodedKey}` : ''}`;
+    return {
+      endpointUrl: u,
+      hostHeader: u.host,
+      canonicalUri: canonicalUri.startsWith('/') ? canonicalUri : `/${canonicalUri}`,
+      port: u.port ? Number(u.port) : undefined
+    };
+  }
+  const hostHeader = `${cfg.s3Bucket}.${u.host}`;
+  const canonicalUri = `${basePath}/${encodedKey}`;
+  return {
+    endpointUrl: u,
+    hostHeader,
+    canonicalUri: canonicalUri.startsWith('/') ? canonicalUri : `/${canonicalUri}`,
+    port: u.port ? Number(u.port) : undefined
+  };
+}
+
+function buildSigV4Headers(params: {
+  method: string;
+  hostHeader: string;
+  canonicalUri: string;
+  region: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  extraHeaders?: Record<string, string>;
+}): Record<string, string> {
+  const { amzDate, dateStamp } = getAmzTimestamps();
+  const payloadHash = 'UNSIGNED-PAYLOAD';
+  const hdrs: Record<string, string> = {
+    host: params.hostHeader,
+    'x-amz-content-sha256': payloadHash,
+    'x-amz-date': amzDate
+  };
+  if (params.extraHeaders) {
+    for (const [k, v] of Object.entries(params.extraHeaders)) {
+      hdrs[k.toLowerCase()] = v;
+    }
+  }
+  const sortedKeys = Object.keys(hdrs).sort();
+  const canonicalHeaders = sortedKeys.map((k) => `${k}:${hdrs[k].trim()}\n`).join('');
+  const signedHeaders = sortedKeys.join(';');
+  const canonicalRequest = [
+    params.method.toUpperCase(),
+    params.canonicalUri,
+    '',
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash
+  ].join('\n');
+
+  const region = params.region || 'auto';
+  const scope = `${dateStamp}/${region}/s3/aws4_request`;
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
+  const sigKey = getS3SigningKey(params.secretAccessKey, dateStamp, region);
+  const signature = hmacSha256(sigKey, stringToSign).toString('hex');
+  hdrs['authorization'] =
+    `AWS4-HMAC-SHA256 Credential=${params.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+  return hdrs;
+}
+
+function createS3PresignedGetUrl(
+  cfg: EffectiveGatewayConfig['cloudStorage'],
+  objectKey: string,
+  ttlSeconds: number,
+  originalName?: string
+): string {
+  const target = buildS3Target(cfg, objectKey);
+  const { amzDate, dateStamp } = getAmzTimestamps();
+  const region = cfg.s3Region || 'auto';
+  const scope = `${dateStamp}/${region}/s3/aws4_request`;
+  const expires = Math.max(60, Math.min(86400, Math.floor(ttlSeconds || 900)));
+
+  const queryParams: Array<[string, string]> = [
+    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
+    ['X-Amz-Credential', `${cfg.s3AccessKeyId}/${scope}`],
+    ['X-Amz-Date', amzDate],
+    ['X-Amz-Expires', String(expires)],
+    ['X-Amz-SignedHeaders', 'host']
+  ];
+  if (originalName) {
+    const safeName = originalName.replace(/"/g, '').slice(0, 120);
+    queryParams.push(['response-content-disposition', `inline; filename="${safeName}"`]);
+  }
+  queryParams.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const canonicalQuery = queryParams
+    .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
+    .join('&');
+
+  const canonicalRequest = [
+    'GET',
+    target.canonicalUri,
+    canonicalQuery,
+    `host:${target.hostHeader}\n`,
+    'host',
+    'UNSIGNED-PAYLOAD'
+  ].join('\n');
+
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
+  const sigKey = getS3SigningKey(cfg.s3SecretAccessKey, dateStamp, region);
+  const signature = hmacSha256(sigKey, stringToSign).toString('hex');
+
+  return `https://${target.hostHeader}${target.canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+}
+
+async function uploadFileToS3(params: {
+  cfg: EffectiveGatewayConfig['cloudStorage'];
+  objectKey: string;
+  filePath: string;
+  contentType: string;
+  sizeBytes: number;
+}): Promise<void> {
+  const target = buildS3Target(params.cfg, params.objectKey);
+  const signedHeaders = buildSigV4Headers({
+    method: 'PUT',
+    hostHeader: target.hostHeader,
+    canonicalUri: target.canonicalUri,
+    region: params.cfg.s3Region || 'auto',
+    accessKeyId: params.cfg.s3AccessKeyId,
+    secretAccessKey: params.cfg.s3SecretAccessKey,
+    extraHeaders: {
+      'content-type': params.contentType,
+      'content-length': String(params.sizeBytes)
+    }
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    const req = https.request(
+      {
+        hostname: params.cfg.s3ForcePathStyle
+          ? target.endpointUrl.hostname
+          : target.hostHeader.split(':')[0],
+        port: target.port || 443,
+        path: target.canonicalUri,
+        method: 'PUT',
+        headers: signedHeaders,
+        timeout: 120_000
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (d: Buffer) => chunks.push(d));
+        res.on('end', () => {
+          if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+            resolve();
+          } else {
+            const errTxt = Buffer.concat(chunks).toString('utf8').slice(0, 180);
+            reject(new Error(`S3 upload HTTP ${res.statusCode || 500}: ${errTxt}`));
+          }
+        });
+      }
+    );
+    req.on('error', reject);
+    req.on('timeout', () => {
+      req.destroy(new Error('S3 upload timed out'));
+    });
+    const stream = fs.createReadStream(params.filePath);
+    stream.on('error', reject);
+    stream.pipe(req);
+  });
+}
+
+async function headS3Bucket(
+  cfg: EffectiveGatewayConfig['cloudStorage']
+): Promise<{ ok: boolean; message: string }> {
+  try {
+    const target = buildS3Target(cfg);
+    const signedHeaders = buildSigV4Headers({
+      method: 'HEAD',
+      hostHeader: target.hostHeader,
+      canonicalUri: target.canonicalUri,
+      region: cfg.s3Region || 'auto',
+      accessKeyId: cfg.s3AccessKeyId,
+      secretAccessKey: cfg.s3SecretAccessKey
+    });
+
+    return await new Promise((resolve) => {
+      const req = https.request(
+        {
+          hostname: cfg.s3ForcePathStyle
+            ? target.endpointUrl.hostname
+            : target.hostHeader.split(':')[0],
+          port: target.port || 443,
+          path: target.canonicalUri,
+          method: 'HEAD',
+          headers: signedHeaders,
+          timeout: 8000
+        },
+        (res) => {
+          res.resume();
+          if (res.statusCode === 200) {
+            resolve({
+              ok: true,
+              message: `Connected to S3 bucket "${cfg.s3Bucket}" (${cfg.s3Region || 'auto'}). SigV4 handshake verified.`
+            });
+          } else if (res.statusCode === 403) {
+            resolve({
+              ok: false,
+              message: `Bucket "${cfg.s3Bucket}" responded 403 Forbidden. Check Access Key / Secret Key permissions.`
+            });
+          } else if (res.statusCode === 404) {
+            resolve({
+              ok: false,
+              message: `Bucket "${cfg.s3Bucket}" not found (HTTP 404) at configured endpoint.`
+            });
+          } else {
+            resolve({
+              ok: false,
+              message: `Storage endpoint returned HTTP ${res.statusCode || 'unknown'}.`
+            });
+          }
+        }
+      );
+      req.on('error', (err) => {
+        resolve({ ok: false, message: `Connection failed: ${err.message}` });
+      });
+      req.on('timeout', () => {
+        req.destroy();
+        resolve({ ok: false, message: 'Cloud storage connection timed out.' });
+      });
+      req.end();
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : 'Invalid S3 configuration.'
+    };
+  }
+}
+
+async function deleteS3Object(
+  cfg: EffectiveGatewayConfig['cloudStorage'],
+  objectKey: string
+): Promise<void> {
+  const target = buildS3Target(cfg, objectKey);
+  const signedHeaders = buildSigV4Headers({
+    method: 'DELETE',
+    hostHeader: target.hostHeader,
+    canonicalUri: target.canonicalUri,
+    region: cfg.s3Region || 'auto',
+    accessKeyId: cfg.s3AccessKeyId,
+    secretAccessKey: cfg.s3SecretAccessKey
+  });
+  await new Promise<void>((resolve, reject) => {
+    const req = https.request(
+      {
+        hostname: cfg.s3ForcePathStyle
+          ? target.endpointUrl.hostname
+          : target.hostHeader.split(':')[0],
+        port: target.port || 443,
+        path: target.canonicalUri,
+        method: 'DELETE',
+        headers: signedHeaders,
+        timeout: 8000
+      },
+      (res) => {
+        res.resume();
+        resolve();
+      }
+    );
+    req.on('error', reject);
+    req.end();
+  });
 }
 
 // =========================================================================
@@ -1394,10 +1996,15 @@ async function startServer() {
     next();
   });
 
-  // Lightweight gzip compression for JSON & text payloads > 1KB
+  // Lightweight gzip compression for JSON & text payloads > 1KB (never compress video/file streams)
   app.use((req, res, next) => {
     const acceptEncoding = String(req.headers['accept-encoding'] || '');
-    if (!acceptEncoding.includes('gzip') || !req.path.startsWith('/api/')) {
+    if (
+      !acceptEncoding.includes('gzip') ||
+      !req.path.startsWith('/api/') ||
+      req.path.startsWith('/api/videos/') ||
+      req.path.startsWith('/api/files/')
+    ) {
       next();
       return;
     }
@@ -1425,13 +2032,32 @@ async function startServer() {
   const uploadJsonParser = express.json({ limit: '36mb' });
   const defaultJsonParser = express.json({ limit: '256kb' });
   app.use((req, res, next) => {
+    if (
+      req.path.startsWith('/api/media/upload-sessions/') &&
+      req.path.endsWith('/chunk')
+    ) {
+      next();
+      return;
+    }
     if (req.path === '/api/uploads') {
       uploadJsonParser(req, res, next);
     } else {
       defaultJsonParser(req, res, next);
     }
   });
-  app.use('/api', createRateLimiter('api_global', 240, 60_000));
+
+  const globalApiLimiter = createRateLimiter('api_global', 240, 60_000);
+  const mediaStreamLimiter = createRateLimiter('media_stream', 1500, 60_000);
+  app.use('/api', (req, res, next) => {
+    if (
+      req.path.startsWith('/videos/') ||
+      req.path.startsWith('/media/upload-sessions/')
+    ) {
+      mediaStreamLimiter(req, res, next);
+      return;
+    }
+    globalApiLimiter(req, res, next);
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -1831,7 +2457,9 @@ async function startServer() {
         storedName,
         mimeType: safeMime,
         sizeBytes: buf.length,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        accessLevel: 'sample_public',
+        storageProvider: 'server_stream'
       };
 
       const manifest = readUploadManifest();
@@ -1842,14 +2470,718 @@ async function startServer() {
         file: {
           fileId,
           url: `/api/files/${fileId}`,
+          streamUrl: `/api/videos/${fileId}/stream`,
           filename: meta.originalName,
           mimeType: meta.mimeType,
           sizeBytes: meta.sizeBytes,
-          scope: meta.scope
+          scope: meta.scope,
+          storageProvider: meta.storageProvider
         }
       });
     }
   );
+
+  // =========================================================================
+  // High-Definition Chunked Binary Upload Sessions (Up to 2 GB)
+  // =========================================================================
+
+  interface UploadSessionRecord {
+    sessionId: string;
+    ownerUid: string;
+    ownerEmail: string;
+    filename: string;
+    ext: string;
+    mimeType: string;
+    totalBytes: number;
+    courseId: string;
+    accessLevel: VideoAccessLevel;
+    durationSeconds?: number;
+    resolutionLabel?: string;
+    createdAtMs: number;
+  }
+
+  function cleanupExpiredUploadSessions(): void {
+    try {
+      ensureUploadsDir();
+      const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+      for (const entry of fs.readdirSync(UPLOAD_SESSIONS_DIR)) {
+        const full = path.resolve(UPLOAD_SESSIONS_DIR, entry);
+        const st = fs.statSync(full);
+        if (st.mtimeMs < cutoff) {
+          fs.unlinkSync(full);
+        }
+      }
+    } catch {
+      // Non-fatal cleanup error
+    }
+  }
+
+  app.post('/api/media/upload-sessions', async (req, res) => {
+    const tokenStr = extractBearerToken(req);
+    if (!tokenStr) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const decoded = await verifyFirebaseIdToken(tokenStr);
+    if (!decoded) {
+      res.status(401).json({ error: 'Valid account token required.' });
+      return;
+    }
+    const staffInfo = await resolveStaffRoleFromToken(decoded, tokenStr);
+    if (!staffInfo.isEducationStaff) {
+      res.status(403).json({
+        error: 'Instructor, Course Manager, or Admin privileges required to upload course video.'
+      });
+      return;
+    }
+
+    const body = req.body as {
+      filename?: string;
+      mimeType?: string;
+      totalBytes?: number;
+      courseId?: string;
+      accessLevel?: VideoAccessLevel;
+      durationSeconds?: number;
+      resolutionLabel?: string;
+    };
+
+    const rawName = path.basename(String(body.filename || '').trim());
+    const ext = path.extname(rawName).toLowerCase();
+    const policy = UPLOAD_POLICIES.course_media;
+    if (!rawName || !ext || !policy.extensions.has(ext)) {
+      res.status(400).json({
+        error: `Unsupported media file extension. Allowed: ${Array.from(policy.extensions).join(', ')}`
+      });
+      return;
+    }
+
+    const isVideo = VIDEO_EXTENSIONS.has(ext);
+    const maxBytes = isVideo ? MAX_HD_VIDEO_BYTES : 50 * 1024 * 1024;
+    const totalBytes = Number(body.totalBytes ?? 0);
+    if (!Number.isFinite(totalBytes) || totalBytes <= 0 || totalBytes > maxBytes) {
+      res.status(400).json({
+        error: `Invalid media file size. Maximum allowed for ${ext} is ${
+          isVideo ? '2 GB' : '50 MB'
+        }.`
+      });
+      return;
+    }
+
+    const mimeType = String(body.mimeType || '').trim().toLowerCase();
+    if (mimeType && mimeType !== 'application/octet-stream' && !policy.mimes.has(mimeType)) {
+      res.status(400).json({ error: `Unsupported MIME type: ${mimeType}` });
+      return;
+    }
+
+    const safeCourseId = String(body.courseId || 'general')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 80) || 'general';
+    const accessLevel: VideoAccessLevel =
+      body.accessLevel === 'sample_public' ||
+      body.accessLevel === 'staff_only' ||
+      body.accessLevel === 'enrolled_only'
+        ? body.accessLevel
+        : 'enrolled_only';
+
+    cleanupExpiredUploadSessions();
+    ensureUploadsDir();
+
+    const sessionId = `ups_${crypto.randomBytes(10).toString('hex')}`;
+    const safeMime =
+      mimeType && policy.mimes.has(mimeType)
+        ? mimeType
+        : ext === '.mp4' || ext === '.m4v'
+          ? 'video/mp4'
+          : ext === '.webm'
+            ? 'video/webm'
+            : ext === '.mov'
+              ? 'video/quicktime'
+              : ext === '.vtt'
+                ? 'text/vtt'
+                : 'application/octet-stream';
+
+    const sessionMeta: UploadSessionRecord = {
+      sessionId,
+      ownerUid: decoded.uid,
+      ownerEmail: decoded.email,
+      filename: rawName.replace(/[^a-zA-Z0-9._\- ]+/g, '_').slice(0, 120),
+      ext,
+      mimeType: safeMime,
+      totalBytes,
+      courseId: safeCourseId,
+      accessLevel,
+      ...(Number.isFinite(Number(body.durationSeconds)) && Number(body.durationSeconds) > 0
+        ? { durationSeconds: Math.round(Number(body.durationSeconds)) }
+        : {}),
+      ...(body.resolutionLabel
+        ? { resolutionLabel: String(body.resolutionLabel).trim().slice(0, 32) }
+        : {}),
+      createdAtMs: Date.now()
+    };
+
+    const metaPath = path.resolve(UPLOAD_SESSIONS_DIR, `${sessionId}.meta.json`);
+    const partPath = path.resolve(UPLOAD_SESSIONS_DIR, `${sessionId}.part`);
+    if (
+      !metaPath.startsWith(UPLOAD_SESSIONS_DIR + path.sep) ||
+      !partPath.startsWith(UPLOAD_SESSIONS_DIR + path.sep)
+    ) {
+      res.status(400).json({ error: 'Invalid upload session path.' });
+      return;
+    }
+    fs.writeFileSync(metaPath, JSON.stringify(sessionMeta), 'utf8');
+    fs.writeFileSync(partPath, Buffer.alloc(0));
+
+    res.status(201).json({
+      sessionId,
+      chunkSizeBytes: CHUNK_SIZE_BYTES,
+      maxBytes
+    });
+  });
+
+  app.put(
+    '/api/media/upload-sessions/:sessionId/chunk',
+    express.raw({ type: 'application/octet-stream', limit: '8mb' }),
+    async (req, res) => {
+      const tokenStr = extractBearerToken(req);
+      if (!tokenStr) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+      const decoded = await verifyFirebaseIdToken(tokenStr);
+      if (!decoded) {
+        res.status(401).json({ error: 'Valid account token required.' });
+        return;
+      }
+
+      const sessionId = String(req.params.sessionId || '').trim();
+      if (!/^ups_[a-f0-9]{20}$/.test(sessionId)) {
+        res.status(404).json({ error: 'Upload session not found.' });
+        return;
+      }
+      const metaPath = path.resolve(UPLOAD_SESSIONS_DIR, `${sessionId}.meta.json`);
+      const partPath = path.resolve(UPLOAD_SESSIONS_DIR, `${sessionId}.part`);
+      if (
+        !metaPath.startsWith(UPLOAD_SESSIONS_DIR + path.sep) ||
+        !partPath.startsWith(UPLOAD_SESSIONS_DIR + path.sep) ||
+        !fs.existsSync(metaPath) ||
+        !fs.existsSync(partPath)
+      ) {
+        res.status(404).json({ error: 'Upload session expired or missing.' });
+        return;
+      }
+
+      const session = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as UploadSessionRecord;
+      if (session.ownerUid !== decoded.uid && !decoded.isSuperadmin) {
+        res.status(403).json({ error: 'Forbidden.' });
+        return;
+      }
+
+      const offset = Number(req.query.offset ?? req.headers['x-upload-offset'] ?? -1);
+      const chunk = req.body;
+      if (
+        !Number.isInteger(offset) ||
+        offset < 0 ||
+        !Buffer.isBuffer(chunk) ||
+        chunk.length === 0 ||
+        offset + chunk.length > session.totalBytes
+      ) {
+        res.status(400).json({ error: 'Invalid chunk offset or payload size.' });
+        return;
+      }
+
+      const fd = fs.openSync(partPath, 'r+');
+      try {
+        fs.writeSync(fd, chunk, 0, chunk.length, offset);
+      } finally {
+        fs.closeSync(fd);
+      }
+
+      res.json({ ok: true, receivedBytes: offset + chunk.length });
+    }
+  );
+
+  app.post('/api/media/upload-sessions/:sessionId/complete', async (req, res) => {
+    const tokenStr = extractBearerToken(req);
+    if (!tokenStr) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const decoded = await verifyFirebaseIdToken(tokenStr);
+    if (!decoded) {
+      res.status(401).json({ error: 'Valid account token required.' });
+      return;
+    }
+
+    const sessionId = String(req.params.sessionId || '').trim();
+    if (!/^ups_[a-f0-9]{20}$/.test(sessionId)) {
+      res.status(404).json({ error: 'Upload session not found.' });
+      return;
+    }
+    const metaPath = path.resolve(UPLOAD_SESSIONS_DIR, `${sessionId}.meta.json`);
+    const partPath = path.resolve(UPLOAD_SESSIONS_DIR, `${sessionId}.part`);
+    if (
+      !metaPath.startsWith(UPLOAD_SESSIONS_DIR + path.sep) ||
+      !partPath.startsWith(UPLOAD_SESSIONS_DIR + path.sep) ||
+      !fs.existsSync(metaPath) ||
+      !fs.existsSync(partPath)
+    ) {
+      res.status(404).json({ error: 'Upload session expired or missing.' });
+      return;
+    }
+
+    const session = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as UploadSessionRecord;
+    if (session.ownerUid !== decoded.uid && !decoded.isSuperadmin) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+
+    const stat = fs.statSync(partPath);
+    if (stat.size !== session.totalBytes) {
+      res.status(400).json({
+        error: `Upload incomplete (${stat.size} / ${session.totalBytes} bytes received).`
+      });
+      return;
+    }
+
+    const headBuf = Buffer.alloc(Math.min(64, stat.size));
+    const fd = fs.openSync(partPath, 'r');
+    try {
+      fs.readSync(fd, headBuf, 0, headBuf.length, 0);
+    } finally {
+      fs.closeSync(fd);
+    }
+
+    if (!verifyBinaryMagicBytes(session.ext, headBuf)) {
+      try {
+        fs.unlinkSync(partPath);
+        fs.unlinkSync(metaPath);
+      } catch {
+        // Ignore cleanup errors
+      }
+      res.status(400).json({
+        error: 'Uploaded media file signature does not match its declared format.'
+      });
+      return;
+    }
+
+    const fileId = `file_${crypto.randomBytes(10).toString('hex')}`;
+    const storedName = `${fileId}${session.ext}`;
+    const eff = getEffectiveGatewayConfig();
+    let storageProvider: CloudStorageProvider = 'server_stream';
+    let s3ObjectKey: string | undefined;
+
+    if (
+      eff.cloudStorage.provider === 's3_compatible' &&
+      eff.cloudStorage.enabled &&
+      eff.cloudStorage.configured
+    ) {
+      const key = `courses/${session.courseId}/${storedName}`;
+      try {
+        await uploadFileToS3({
+          cfg: eff.cloudStorage,
+          objectKey: key,
+          filePath: partPath,
+          contentType: session.mimeType,
+          sizeBytes: stat.size
+        });
+        storageProvider = 's3_compatible';
+        s3ObjectKey = key;
+        if (fs.existsSync(partPath)) fs.unlinkSync(partPath);
+        if (fs.existsSync(metaPath)) fs.unlinkSync(metaPath);
+      } catch (err) {
+        const destPath = path.resolve(UPLOADS_DIR, storedName);
+        fs.renameSync(partPath, destPath);
+        if (fs.existsSync(metaPath)) fs.unlinkSync(metaPath);
+        console.warn(
+          '[cloud-storage] S3 upload failed, falling back to server stream storage:',
+          err instanceof Error ? err.message : err
+        );
+      }
+    } else {
+      const destPath = path.resolve(UPLOADS_DIR, storedName);
+      fs.renameSync(partPath, destPath);
+      if (fs.existsSync(metaPath)) fs.unlinkSync(metaPath);
+    }
+
+    const meta: StoredFileMeta = {
+      fileId,
+      scope: 'course_media',
+      ownerUid: session.ownerUid,
+      ownerEmail: session.ownerEmail,
+      originalName: session.filename,
+      storedName,
+      mimeType: session.mimeType,
+      sizeBytes: stat.size,
+      createdAt: new Date().toISOString(),
+      courseId: session.courseId,
+      accessLevel: session.accessLevel,
+      storageProvider,
+      ...(s3ObjectKey ? { s3ObjectKey } : {}),
+      ...(session.durationSeconds ? { durationSeconds: session.durationSeconds } : {}),
+      ...(session.resolutionLabel ? { resolutionLabel: session.resolutionLabel } : {})
+    };
+
+    const manifest = readUploadManifest();
+    manifest[fileId] = meta;
+    writeUploadManifest(manifest);
+
+    const streamUrl = `/api/videos/${fileId}/stream`;
+    res.status(201).json({
+      file: {
+        fileId,
+        url: streamUrl,
+        streamUrl,
+        filename: meta.originalName,
+        mimeType: meta.mimeType,
+        sizeBytes: meta.sizeBytes,
+        scope: 'course_media',
+        storageProvider,
+        accessLevel: meta.accessLevel,
+        courseId: meta.courseId,
+        ...(meta.s3ObjectKey ? { storagePath: meta.s3ObjectKey } : {}),
+        ...(meta.durationSeconds ? { durationSeconds: meta.durationSeconds } : {}),
+        ...(meta.resolutionLabel ? { resolutionLabel: meta.resolutionLabel } : {})
+      }
+    });
+  });
+
+  app.get('/api/media/assets', async (req, res) => {
+    const tokenStr = extractBearerToken(req);
+    if (!tokenStr) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const decoded = await verifyFirebaseIdToken(tokenStr);
+    if (!decoded) {
+      res.status(401).json({ error: 'Valid account token required.' });
+      return;
+    }
+    const staffInfo = await resolveStaffRoleFromToken(decoded, tokenStr);
+    if (!staffInfo.isEducationStaff) {
+      res.status(403).json({ error: 'Education staff privileges required.' });
+      return;
+    }
+
+    const courseIdFilter = typeof req.query.courseId === 'string' ? req.query.courseId.trim() : '';
+    const manifest = readUploadManifest();
+    const assets = Object.values(manifest)
+      .filter((m) => m.scope === 'course_media')
+      .filter((m) => !courseIdFilter || m.courseId === courseIdFilter)
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    res.json({ assets });
+  });
+
+  app.patch('/api/media/assets/:fileId', async (req, res) => {
+    const tokenStr = extractBearerToken(req);
+    if (!tokenStr) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const decoded = await verifyFirebaseIdToken(tokenStr);
+    if (!decoded) {
+      res.status(401).json({ error: 'Valid account token required.' });
+      return;
+    }
+    const staffInfo = await resolveStaffRoleFromToken(decoded, tokenStr);
+    if (!staffInfo.isEducationStaff) {
+      res.status(403).json({ error: 'Education staff privileges required.' });
+      return;
+    }
+
+    const fileId = String(req.params.fileId || '').trim();
+    const manifest = readUploadManifest();
+    const meta = manifest[fileId];
+    if (!meta) {
+      res.status(404).json({ error: 'Media asset not found.' });
+      return;
+    }
+    const body = req.body as { accessLevel?: VideoAccessLevel; courseId?: string };
+    if (
+      body.accessLevel === 'enrolled_only' ||
+      body.accessLevel === 'sample_public' ||
+      body.accessLevel === 'staff_only'
+    ) {
+      meta.accessLevel = body.accessLevel;
+    }
+    if (typeof body.courseId === 'string' && body.courseId.trim()) {
+      meta.courseId = body.courseId.trim().slice(0, 80);
+    }
+    manifest[fileId] = meta;
+    writeUploadManifest(manifest);
+    res.json({ ok: true, asset: meta });
+  });
+
+  // =========================================================================
+  // Enrollment-Gated Stream Tickets & HTTP 206 Byte-Range Streaming Engine
+  // =========================================================================
+
+  async function checkVideoStreamAccess(
+    meta: StoredFileMeta,
+    req: Request,
+    allowTicket: boolean
+  ): Promise<{ allowed: true } | { allowed: false; status: number; error: string }> {
+    const accessLevel: VideoAccessLevel = meta.accessLevel || 'sample_public';
+    if (accessLevel === 'sample_public') {
+      return { allowed: true };
+    }
+
+    if (allowTicket) {
+      const stParam = typeof req.query.st === 'string' ? req.query.st : '';
+      if (stParam && verifyStreamSignature(meta.fileId, stParam)) {
+        return { allowed: true };
+      }
+    }
+
+    const tokenStr = extractBearerToken(req);
+    if (!tokenStr) {
+      return {
+        allowed: false,
+        status: 401,
+        error: 'Sign in required to stream this protected lecture video.'
+      };
+    }
+    const decoded = await verifyFirebaseIdToken(tokenStr);
+    if (!decoded) {
+      return {
+        allowed: false,
+        status: 401,
+        error: 'Your session expired. Sign in again to stream.'
+      };
+    }
+
+    const staffInfo = await resolveStaffRoleFromToken(decoded, tokenStr);
+    if (staffInfo.isEducationStaff) {
+      return { allowed: true };
+    }
+
+    if (accessLevel === 'staff_only') {
+      return {
+        allowed: false,
+        status: 403,
+        error: 'Staff privileges are required to view this video.'
+      };
+    }
+
+    const courseId = (meta.courseId || '').trim();
+    if (!courseId || courseId === 'general') {
+      return {
+        allowed: false,
+        status: 403,
+        error: 'Active enrollment is required to stream this lecture.'
+      };
+    }
+
+    try {
+      const enrUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+        FIREBASE_PROJECT_ID
+      )}/databases/${encodeURIComponent(
+        FIRESTORE_DB_ID
+      )}/documents/enrollments/${encodeURIComponent(`${decoded.uid}_${courseId}`)}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try {
+        const enrRes = await fetch(enrUrl, {
+          headers: { Authorization: `Bearer ${tokenStr}` },
+          signal: controller.signal
+        });
+        if (enrRes.ok) {
+          const enrDoc = decodeFirestoreDoc(
+            (await enrRes.json()) as { fields?: Record<string, FirestoreRestValue> }
+          );
+          if (enrDoc.status === 'active') {
+            return { allowed: true };
+          }
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch {
+      // Fall through to free-course check
+    }
+
+    const courseDoc = await fetchPublicFirestoreDoc('courses', courseId);
+    if (
+      courseDoc &&
+      courseDoc.status === 'active' &&
+      (courseDoc.isFree === true || Number(courseDoc.priceRwf ?? -1) === 0)
+    ) {
+      return { allowed: true };
+    }
+
+    return {
+      allowed: false,
+      status: 403,
+      error: 'Enroll in this course to stream full HD lectures.'
+    };
+  }
+
+  app.post('/api/videos/:fileId/stream-token', async (req, res) => {
+    const fileId = String(req.params.fileId || '').trim();
+    if (!/^file_[a-f0-9]{20}$/.test(fileId)) {
+      res.status(404).json({ error: 'Video asset not found.' });
+      return;
+    }
+    const manifest = readUploadManifest();
+    const meta = manifest[fileId];
+    if (!meta) {
+      res.status(404).json({ error: 'Video asset not found.' });
+      return;
+    }
+
+    const gate = await checkVideoStreamAccess(meta, req, false);
+    if (gate.allowed === false) {
+      res.status(gate.status).json({ error: gate.error });
+      return;
+    }
+
+    const expMs = Date.now() + 2 * 60 * 60 * 1000;
+    const sig = createStreamSignature(fileId, expMs);
+    res.json({
+      streamUrl: `/api/videos/${fileId}/stream?st=${expMs}.${sig}`,
+      expiresAt: new Date(expMs).toISOString(),
+      storageProvider: meta.storageProvider || 'server_stream'
+    });
+  });
+
+  async function handleVideoStreamRequest(req: Request, res: Response) {
+    const fileId = String(req.params.fileId || '').trim();
+    if (!/^file_[a-f0-9]{20}$/.test(fileId)) {
+      res.status(404).json({ error: 'Video asset not found.' });
+      return;
+    }
+    const manifest = readUploadManifest();
+    const meta = manifest[fileId];
+    if (!meta) {
+      res.status(404).json({ error: 'Video asset not found.' });
+      return;
+    }
+
+    const gate = await checkVideoStreamAccess(meta, req, true);
+    if (gate.allowed === false) {
+      res.status(gate.status).json({ error: gate.error });
+      return;
+    }
+
+    const accessLevel: VideoAccessLevel = meta.accessLevel || 'sample_public';
+    res.setHeader(
+      'Cache-Control',
+      accessLevel === 'sample_public' ? 'public, max-age=3600' : 'private, no-store'
+    );
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Accept-Ranges', 'bytes');
+
+    if (meta.storageProvider === 's3_compatible' && meta.s3ObjectKey) {
+      const eff = getEffectiveGatewayConfig();
+      if (eff.cloudStorage.s3Bucket && eff.cloudStorage.s3AccessKeyId && eff.cloudStorage.s3SecretAccessKey) {
+        try {
+          const signedUrl = createS3PresignedGetUrl(
+            eff.cloudStorage,
+            meta.s3ObjectKey,
+            eff.cloudStorage.signedUrlTtlSeconds,
+            meta.originalName
+          );
+          res.redirect(302, signedUrl);
+          return;
+        } catch {
+          res.status(500).json({ error: 'Unable to sign cloud storage stream URL.' });
+          return;
+        }
+      }
+    }
+
+    const safeName = path.basename(meta.storedName);
+    const resolvedPath = path.resolve(UPLOADS_DIR, safeName);
+    if (!resolvedPath.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolvedPath)) {
+      res.status(404).json({ error: 'Stored media file missing on server.' });
+      return;
+    }
+
+    const stat = fs.statSync(resolvedPath);
+    const fileSize = stat.size;
+    const safeDispositionName = meta.originalName.replace(/"/g, '');
+    res.setHeader('Content-Disposition', `inline; filename="${safeDispositionName}"`);
+    res.setHeader('Content-Type', meta.mimeType || 'video/mp4');
+
+    const rangeHeader = req.headers.range;
+    if (typeof rangeHeader === 'string' && rangeHeader.startsWith('bytes=')) {
+      const rawRange = rangeHeader.replace(/^bytes=/, '').split(',')[0].trim();
+      const dashIdx = rawRange.indexOf('-');
+      if (dashIdx === -1) {
+        res.setHeader('Content-Range', `bytes */${fileSize}`);
+        res.status(416).end();
+        return;
+      }
+      const startPart = rawRange.slice(0, dashIdx).trim();
+      const endPart = rawRange.slice(dashIdx + 1).trim();
+
+      let start: number;
+      let end: number;
+      if (startPart === '' && endPart !== '') {
+        const suffixLen = Number(endPart);
+        if (!Number.isInteger(suffixLen) || suffixLen <= 0) {
+          res.setHeader('Content-Range', `bytes */${fileSize}`);
+          res.status(416).end();
+          return;
+        }
+        start = Math.max(0, fileSize - suffixLen);
+        end = fileSize - 1;
+      } else {
+        start = Number(startPart);
+        const STREAM_WINDOW = 4 * 1024 * 1024;
+        end = endPart !== '' ? Number(endPart) : Math.min(fileSize - 1, start + STREAM_WINDOW - 1);
+      }
+
+      if (
+        !Number.isInteger(start) ||
+        !Number.isInteger(end) ||
+        start < 0 ||
+        end < start ||
+        start >= fileSize
+      ) {
+        res.setHeader('Content-Range', `bytes */${fileSize}`);
+        res.status(416).end();
+        return;
+      }
+      end = Math.min(end, fileSize - 1);
+      const chunkLength = end - start + 1;
+
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+      res.setHeader('Content-Length', String(chunkLength));
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+      const stream = fs.createReadStream(resolvedPath, { start, end });
+      stream.on('error', () => {
+        if (!res.headersSent) res.status(500).end();
+        else res.destroy();
+      });
+      stream.pipe(res);
+      return;
+    }
+
+    res.status(200);
+    res.setHeader('Content-Length', String(fileSize));
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    const stream = fs.createReadStream(resolvedPath);
+    stream.on('error', () => {
+      if (!res.headersSent) res.status(500).end();
+      else res.destroy();
+    });
+    stream.pipe(res);
+  }
+
+  app.head('/api/videos/:fileId/stream', (req, res) => {
+    void handleVideoStreamRequest(req, res);
+  });
+  app.get('/api/videos/:fileId/stream', (req, res) => {
+    void handleVideoStreamRequest(req, res);
+  });
 
   app.post('/api/files/:fileId/download-token', async (req, res) => {
     const fileId = String(req.params.fileId || '').trim();
@@ -1931,8 +3263,8 @@ async function startServer() {
       res.setHeader('Cache-Control', 'public, max-age=3600');
     }
 
-    const filePath = path.join(UPLOADS_DIR, meta.storedName);
-    if (!fs.existsSync(filePath)) {
+    const filePath = path.resolve(UPLOADS_DIR, path.basename(meta.storedName));
+    if (!filePath.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(filePath)) {
       res.status(404).json({ error: 'Stored file missing on disk.' });
       return;
     }
@@ -1976,8 +3308,14 @@ async function startServer() {
         return;
       }
     }
-    const filePath = path.join(UPLOADS_DIR, meta.storedName);
-    if (fs.existsSync(filePath)) {
+    if (meta.storageProvider === 's3_compatible' && meta.s3ObjectKey) {
+      const eff = getEffectiveGatewayConfig();
+      if (eff.cloudStorage.s3Bucket && eff.cloudStorage.s3AccessKeyId && eff.cloudStorage.s3SecretAccessKey) {
+        await deleteS3Object(eff.cloudStorage, meta.s3ObjectKey).catch(() => null);
+      }
+    }
+    const filePath = path.resolve(UPLOADS_DIR, path.basename(meta.storedName));
+    if (filePath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
     delete manifest[fileId];
@@ -2026,6 +3364,7 @@ async function startServer() {
         airtel: Partial<GatewayVaultData['airtel']>;
         email: Partial<GatewayVaultData['email']>;
         sms: Partial<GatewayVaultData['sms']>;
+        cloudStorage: Partial<GatewayVaultData['cloudStorage']>;
       }>;
 
       const pickSecret = (incomingVal: string | undefined, existingVal: string) => {
@@ -2035,6 +3374,37 @@ async function startServer() {
         if (!trimmed || trimmed.startsWith('****')) return existingVal;
         return trimmed;
       };
+
+      const nextEndpointRaw =
+        body.cloudStorage?.s3Endpoint !== undefined
+          ? body.cloudStorage.s3Endpoint.trim().slice(0, 240)
+          : current.cloudStorage.s3Endpoint;
+      if (nextEndpointRaw) {
+        const epCheck = validatePublicHttpsUrl(nextEndpointRaw);
+        if (epCheck.ok === false) {
+          res.status(400).json({ error: `S3 Endpoint: ${epCheck.error}` });
+          return;
+        }
+      }
+
+      const nextPublicBaseRaw =
+        body.cloudStorage?.s3PublicBaseUrl !== undefined
+          ? body.cloudStorage.s3PublicBaseUrl.trim().slice(0, 240)
+          : current.cloudStorage.s3PublicBaseUrl;
+      if (nextPublicBaseRaw) {
+        const pubCheck = validatePublicHttpsUrl(nextPublicBaseRaw);
+        if (pubCheck.ok === false) {
+          res.status(400).json({ error: `Public CDN Base URL: ${pubCheck.error}` });
+          return;
+        }
+      }
+
+      const nextStorageProvider: CloudStorageProvider =
+        body.cloudStorage?.provider === 'firebase_storage' ||
+        body.cloudStorage?.provider === 's3_compatible' ||
+        body.cloudStorage?.provider === 'server_stream'
+          ? body.cloudStorage.provider
+          : current.cloudStorage.provider;
 
       const nextVault: GatewayVaultData = {
         momo: {
@@ -2105,6 +3475,35 @@ async function startServer() {
               ? body.sms.username.trim().slice(0, 80)
               : current.sms.username,
           apiKey: pickSecret(body.sms?.apiKey, current.sms.apiKey)
+        },
+        cloudStorage: {
+          enabled: body.cloudStorage?.enabled ?? current.cloudStorage.enabled,
+          provider: nextStorageProvider,
+          s3Endpoint: nextEndpointRaw,
+          s3Region:
+            body.cloudStorage?.s3Region !== undefined
+              ? body.cloudStorage.s3Region.trim().slice(0, 64)
+              : current.cloudStorage.s3Region,
+          s3Bucket:
+            body.cloudStorage?.s3Bucket !== undefined
+              ? body.cloudStorage.s3Bucket.trim().slice(0, 128)
+              : current.cloudStorage.s3Bucket,
+          s3AccessKeyId: pickSecret(
+            body.cloudStorage?.s3AccessKeyId,
+            current.cloudStorage.s3AccessKeyId
+          ),
+          s3SecretAccessKey: pickSecret(
+            body.cloudStorage?.s3SecretAccessKey,
+            current.cloudStorage.s3SecretAccessKey
+          ),
+          s3PublicBaseUrl: nextPublicBaseRaw,
+          s3ForcePathStyle:
+            body.cloudStorage?.s3ForcePathStyle ?? current.cloudStorage.s3ForcePathStyle,
+          signedUrlTtlSeconds:
+            body.cloudStorage?.signedUrlTtlSeconds !== undefined &&
+            Number.isFinite(Number(body.cloudStorage.signedUrlTtlSeconds))
+              ? Math.max(60, Math.min(86400, Number(body.cloudStorage.signedUrlTtlSeconds)))
+              : current.cloudStorage.signedUrlTtlSeconds
         },
         updatedAt: new Date().toISOString(),
         updatedBy: admin?.email || admin?.uid || 'superadmin'
@@ -2290,10 +3689,38 @@ async function startServer() {
     requireSuperadmin,
     async (req, res) => {
       const { target, testRecipient } = req.body as {
-        target?: 'momo' | 'airtel' | 'email' | 'sms';
+        target?: 'momo' | 'airtel' | 'email' | 'sms' | 'cloud_storage';
         testRecipient?: string;
       };
       const eff = getEffectiveGatewayConfig();
+      if (target === 'cloud_storage') {
+        if (eff.cloudStorage.provider === 's3_compatible') {
+          if (!eff.cloudStorage.configured) {
+            res.json({
+              ok: false,
+              message: 'Enter S3 Endpoint, Bucket Name, Access Key ID, and Secret Access Key first.'
+            });
+            return;
+          }
+          const check = await headS3Bucket(eff.cloudStorage);
+          res.json(check);
+          return;
+        }
+        if (eff.cloudStorage.provider === 'firebase_storage') {
+          res.json({
+            ok: true,
+            message: `Firebase Cloud Storage configured for bucket "${FIREBASE_PROJECT_ID}.firebasestorage.app". Uploads also automatically fall back to HTTP 206 streaming storage if Firebase Storage is not provisioned.`
+          });
+          return;
+        }
+        ensureUploadsDir();
+        res.json({
+          ok: true,
+          message: `Built-in Chunked HD Streaming storage active at server directory (up to 2 GB/video, HTTP 206 byte-range seeking enabled).`
+        });
+        return;
+      }
+
       if (target === 'momo') {
         if (!eff.momo.configured) {
           res.status(400).json({
@@ -2497,7 +3924,8 @@ async function startServer() {
         courses: snapshot.courses,
         learningPaths: snapshot.learningPaths,
         programmes: snapshot.programmes,
-        seoPages: snapshot.seoPages
+        seoPages: snapshot.seoPages,
+        articles: snapshot.articles
       });
       res.setHeader('Cache-Control', 'public, max-age=300');
       res.type('application/xml; charset=utf-8').send(xml);
@@ -2507,10 +3935,214 @@ async function startServer() {
     }
   });
 
+  app.get('/sitemap-index.xml', async (req, res) => {
+    try {
+      const snapshot = await getPublicSeoSnapshot();
+      if (snapshot.settings?.sitemapEnabled === false) {
+        res.status(404).type('text/plain').send('XML Sitemap is disabled in Platform Settings.');
+        return;
+      }
+      const baseUrl = resolveRequestOrigin(req);
+      const xml = buildSitemapIndexXml({
+        baseUrl,
+        settings: snapshot.settings
+      });
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.type('application/xml; charset=utf-8').send(xml);
+    } catch {
+      const fallbackXml = buildSitemapIndexXml({ baseUrl: resolveRequestOrigin(req) });
+      res.type('application/xml; charset=utf-8').send(fallbackXml);
+    }
+  });
+
+  const buildHtmlResponseForRequest = async (
+    req: Request,
+    res: Response,
+    rawHtml: string,
+    viteTransform?: (url: string, html: string) => Promise<string>
+  ): Promise<boolean> => {
+    const cleanPath = ('/' + (req.path || '/').replace(/^\/+|\/+$/g, '')).replace(/\/{2,}/g, '/');
+    const origin = resolveRequestOrigin(req);
+    const safeOrigin = escapeHtmlAttr(origin);
+    const snapshot = await getPublicSeoSnapshot();
+
+    // 1. Dynamic 301/302 URL redirects managed in Admin Control Center
+    const activeRedirect = snapshot.redirects.find(
+      (r) => r.isActive && r.fromPath.replace(/\/+$/, '') === (cleanPath === '/' ? '/' : cleanPath)
+    );
+    if (activeRedirect && activeRedirect.toPath && activeRedirect.toPath !== cleanPath) {
+      const targetUrl = activeRedirect.toPath.startsWith('http')
+        ? activeRedirect.toPath
+        : activeRedirect.toPath.startsWith('/')
+          ? activeRedirect.toPath
+          : `/${activeRedirect.toPath}`;
+      res.redirect(activeRedirect.statusCode === 302 ? 302 : 301, targetUrl);
+      return true;
+    }
+
+    const rawSearch = req.originalUrl.includes('?')
+      ? req.originalUrl.slice(req.originalUrl.indexOf('?'))
+      : '';
+    const parsed = parseAppPathname(cleanPath, rawSearch);
+
+    // 2. Clean 301 redirect for legacy ?lang=rw/en URLs without active deep-link parameters
+    const hasActionQuery =
+      typeof req.query.course === 'string' ||
+      typeof req.query.day === 'string' ||
+      typeof req.query.verify === 'string' ||
+      typeof req.query.ref === 'string' ||
+      typeof req.query.event === 'string' ||
+      typeof req.query.programme === 'string';
+    if (!hasActionQuery && parsed.queryLang && parsed.langPrefix !== parsed.queryLang && parsed.route !== 'not-found') {
+      const cleanTarget = localizeRoutePath(parsed.basePath, parsed.queryLang);
+      res.redirect(301, cleanTarget);
+      return true;
+    }
+
+    const langParam: Language = parsed.langPrefix || parsed.queryLang || 'en';
+    let resolvedRoute: PageRoute = parsed.route;
+    let selectedCourse: Course | null = null;
+    let selectedArticle: SeoArticle | null = null;
+    let pairedArticle: SeoArticle | null = null;
+    let selectedTopic = null;
+    let selectedProgramme: ProgrammeRecord | null = null;
+    let httpStatus = 200;
+
+    if (resolvedRoute === 'course-detail' && parsed.courseSlug) {
+      selectedCourse =
+        snapshot.courses.find((c) => c.slug === parsed.courseSlug || c.id === parsed.courseSlug) || null;
+      if (!selectedCourse) {
+        resolvedRoute = 'not-found';
+        httpStatus = 404;
+      }
+    } else if (resolvedRoute === 'guide-detail' && parsed.guideSlug) {
+      selectedArticle =
+        snapshot.articles.find(
+          (a) => a.slug.toLowerCase() === parsed.guideSlug!.toLowerCase()
+        ) || null;
+      if (!selectedArticle) {
+        resolvedRoute = 'not-found';
+        httpStatus = 404;
+      } else if (selectedArticle.pairedSlug) {
+        pairedArticle =
+          snapshot.articles.find(
+            (a) => a.slug === selectedArticle!.pairedSlug && a.status === 'published'
+          ) || null;
+      }
+    } else if (resolvedRoute === 'topic-detail' && parsed.topicSlug) {
+      selectedTopic = getTopicBySlugOrId(parsed.topicSlug) || null;
+      if (!selectedTopic) {
+        resolvedRoute = 'not-found';
+        httpStatus = 404;
+      }
+    } else if (resolvedRoute === 'programme-detail' && parsed.programmeSlug) {
+      selectedProgramme =
+        snapshot.programmes.find(
+          (p) => p.slug === parsed.programmeSlug || p.id === parsed.programmeSlug
+        ) || null;
+      if (!selectedProgramme) {
+        resolvedRoute = 'not-found';
+        httpStatus = 404;
+      }
+    } else if (resolvedRoute === 'not-found') {
+      httpStatus = 404;
+    }
+
+    const effectiveLang: Language = selectedArticle ? selectedArticle.language : langParam;
+    const meta = resolveSeoForRoute({
+      route: resolvedRoute,
+      lang: effectiveLang,
+      baseUrl: origin,
+      selectedCourse,
+      selectedArticle,
+      pairedArticle,
+      selectedTopic,
+      selectedProgramme,
+      seoPages: snapshot.seoPages,
+      settings: snapshot.settings
+    });
+
+    const gscCode = (snapshot.settings?.googleSiteVerification || '').trim();
+    const isDefaultOg = meta.ogImage.endsWith(DEFAULT_OG_IMAGE_PATH);
+
+    const headTags = [
+      `<title>${escapeHtmlAttr(meta.title)}</title>`,
+      `<meta name="description" content="${escapeHtmlAttr(meta.description)}" />`,
+      meta.keywords ? `<meta name="keywords" content="${escapeHtmlAttr(meta.keywords)}" />` : '',
+      `<meta name="robots" content="${meta.noIndex ? 'noindex, nofollow' : 'index, follow'}" />`,
+      gscCode ? `<meta name="google-site-verification" content="${escapeHtmlAttr(gscCode)}" />` : '',
+      `<link rel="canonical" href="${escapeHtmlAttr(meta.canonicalUrl)}" />`,
+      !meta.noIndex && meta.xDefaultUrl
+        ? `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(meta.xDefaultUrl)}" />`
+        : '',
+      !meta.noIndex && meta.alternateEnUrl
+        ? `<link rel="alternate" hreflang="en-RW" href="${escapeHtmlAttr(meta.alternateEnUrl)}" />`
+        : '',
+      !meta.noIndex && meta.alternateRwUrl
+        ? `<link rel="alternate" hreflang="rw-RW" href="${escapeHtmlAttr(meta.alternateRwUrl)}" />`
+        : '',
+      `<meta property="og:type" content="${meta.ogType}" />`,
+      `<meta property="og:site_name" content="${escapeHtmlAttr(snapshot.settings?.platformName || 'AI Education Rwanda')}" />`,
+      `<meta property="og:locale" content="${effectiveLang === 'rw' ? 'rw_RW' : 'en_RW'}" />`,
+      `<meta property="og:title" content="${escapeHtmlAttr(meta.ogTitle)}" />`,
+      `<meta property="og:description" content="${escapeHtmlAttr(meta.ogDescription)}" />`,
+      `<meta property="og:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
+      isDefaultOg ? `<meta property="og:image:width" content="1344" />` : '',
+      isDefaultOg ? `<meta property="og:image:height" content="756" />` : '',
+      `<meta property="og:url" content="${escapeHtmlAttr(meta.canonicalUrl)}" />`,
+      `<meta name="twitter:card" content="summary_large_image" />`,
+      `<meta name="twitter:title" content="${escapeHtmlAttr(meta.ogTitle)}" />`,
+      `<meta name="twitter:description" content="${escapeHtmlAttr(meta.ogDescription)}" />`,
+      `<meta name="twitter:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
+      `<script type="application/ld+json">${JSON.stringify(meta.jsonLd)}</script>`
+    ]
+      .filter(Boolean)
+      .join('\n    ');
+
+    const noscriptHtml =
+      resolvedRoute === 'admin' || resolvedRoute === 'dashboard'
+        ? ''
+        : buildSsrFallbackHtml(meta, effectiveLang);
+
+    let html = rawHtml
+      .replace(/<html lang="[^"]*"/, `<html lang="${effectiveLang}"`)
+      .replace(/<title>[\s\S]*?<\/title>/i, '')
+      .replace(
+        /<meta\s+name="(?:description|keywords|robots|google-site-verification|twitter:[^"]+)"[\s\S]*?\/>/gi,
+        ''
+      )
+      .replace(
+        /<meta\s+property="og:(?:type|site_name|title|description|image|image:width|image:height|url|locale)"[\s\S]*?\/>/gi,
+        ''
+      )
+      .replace(/<link\s+rel="(?:canonical|alternate)"[\s\S]*?\/>/gi, '')
+      .replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, '')
+      .replace('</head>', `    ${headTags}\n  </head>`)
+      .replace(
+        /href="\/assets\/aistudio\/image_b14937d6\.png"/g,
+        `href="${safeOrigin}/assets/aistudio/image_b14937d6.png"`
+      );
+
+    if (noscriptHtml) {
+      html = html.replace('<div id="root"></div>', `<div id="root">${noscriptHtml}</div>`);
+    }
+
+    if (viteTransform) {
+      html = await viteTransform(req.originalUrl, html);
+    }
+
+    res.setHeader('Cache-Control', 'no-cache');
+    res.status(httpStatus).type('html').send(html);
+    return true;
+  };
+
   const httpServer = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {
-    let viteHandler: RequestHandler | null = null;
+    let viteInstance: {
+      middlewares: RequestHandler;
+      transformIndexHtml: (url: string, html: string) => Promise<string>;
+    } | null = null;
     const viteReadyPromise = import('vite')
       .then(async ({ createServer: createViteServer }) => {
         const vite = await createViteServer({
@@ -2520,7 +4152,10 @@ async function startServer() {
           },
           appType: 'spa'
         });
-        viteHandler = vite.middlewares as unknown as RequestHandler;
+        viteInstance = {
+          middlewares: vite.middlewares as unknown as RequestHandler,
+          transformIndexHtml: vite.transformIndexHtml.bind(vite)
+        };
         return vite;
       })
       .catch((err) => {
@@ -2530,11 +4165,39 @@ async function startServer() {
 
     app.use(async (req, res, next) => {
       try {
-        if (!viteHandler) {
+        if (!viteInstance) {
           await viteReadyPromise;
         }
-        if (viteHandler) {
-          viteHandler(req, res, next);
+        const accept = req.headers.accept || '*/*';
+        const wantsHtmlOrAny = accept.includes('text/html') || accept.includes('*/*');
+        const isPageNavigation =
+          req.method === 'GET' &&
+          wantsHtmlOrAny &&
+          !req.path.startsWith('/api/') &&
+          !req.path.startsWith('/assets/') &&
+          !req.path.startsWith('/src/') &&
+          !req.path.startsWith('/@') &&
+          !req.path.startsWith('/__') &&
+          !req.path.startsWith('/node_modules/') &&
+          !req.path.startsWith('/favicon') &&
+          !/\.[a-z0-9]{1,8}$/i.test(req.path);
+
+        if (isPageNavigation && viteInstance) {
+          const devIndexFile = path.resolve(__dirname, 'index.html');
+          if (fs.existsSync(devIndexFile)) {
+            const rawHtml = fs.readFileSync(devIndexFile, 'utf8');
+            const handled = await buildHtmlResponseForRequest(
+              req,
+              res,
+              rawHtml,
+              viteInstance.transformIndexHtml
+            );
+            if (handled) return;
+          }
+        }
+
+        if (viteInstance) {
+          viteInstance.middlewares(req, res, next);
           return;
         }
         next();
@@ -2561,94 +4224,9 @@ async function startServer() {
     app.get('*', async (req, res) => {
       const indexFile = path.join(distPath, 'index.html');
       if (fs.existsSync(indexFile)) {
-        res.setHeader('Cache-Control', 'no-cache');
-        const origin = resolveRequestOrigin(req);
-        const rawHtml = fs.readFileSync(indexFile, 'utf8');
-        const safeOrigin = escapeHtmlAttr(origin);
-        const langParam: Language = req.query.lang === 'rw' ? 'rw' : 'en';
-        const cleanPath = (req.path || '/').replace(/\/+$/, '') || '/';
-        const courseQuery = typeof req.query.course === 'string' ? req.query.course.trim() : '';
-
         try {
-          const snapshot = await getPublicSeoSnapshot();
-          let resolvedRoute: PageRoute = 'home';
-          let selectedCourse: Course | null = null;
-
-          if (cleanPath.startsWith('/courses/')) {
-            const slugOrId = decodeURIComponent(cleanPath.slice('/courses/'.length)).trim();
-            selectedCourse =
-              snapshot.courses.find((c) => c.slug === slugOrId || c.id === slugOrId) || null;
-            resolvedRoute = selectedCourse ? 'course-detail' : 'courses';
-          } else if (courseQuery) {
-            selectedCourse =
-              snapshot.courses.find((c) => c.slug === courseQuery || c.id === courseQuery) || null;
-            resolvedRoute = selectedCourse ? 'course-detail' : 'courses';
-          } else if (cleanPath === '/courses') {
-            resolvedRoute = 'courses';
-          } else if (cleanPath === '/events') {
-            resolvedRoute = 'events';
-          } else if (cleanPath === '/projects') {
-            resolvedRoute = 'projects';
-          } else if (cleanPath === '/about') {
-            resolvedRoute = 'about';
-          } else if (cleanPath === '/verify' || typeof req.query.verify === 'string') {
-            resolvedRoute = 'verify';
-          }
-
-          const meta = resolveSeoForRoute({
-            route: resolvedRoute,
-            lang: langParam,
-            baseUrl: origin,
-            selectedCourse,
-            seoPages: snapshot.seoPages,
-            settings: snapshot.settings
-          });
-
-          const headTags = [
-            `<title>${escapeHtmlAttr(meta.title)}</title>`,
-            `<meta name="description" content="${escapeHtmlAttr(meta.description)}" />`,
-            meta.keywords
-              ? `<meta name="keywords" content="${escapeHtmlAttr(meta.keywords)}" />`
-              : '',
-            `<meta name="robots" content="${meta.noIndex ? 'noindex, nofollow' : 'index, follow'}" />`,
-            `<link rel="canonical" href="${escapeHtmlAttr(meta.canonicalUrl)}" />`,
-            !meta.noIndex
-              ? `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(meta.canonicalUrl)}" />`
-              : '',
-            !meta.noIndex
-              ? `<link rel="alternate" hreflang="en" href="${escapeHtmlAttr(meta.alternateEnUrl)}" />`
-              : '',
-            !meta.noIndex
-              ? `<link rel="alternate" hreflang="rw" href="${escapeHtmlAttr(meta.alternateRwUrl)}" />`
-              : '',
-            `<meta property="og:type" content="website" />`,
-            `<meta property="og:site_name" content="${escapeHtmlAttr(snapshot.settings?.platformName || 'AI Education Rwanda')}" />`,
-            `<meta property="og:title" content="${escapeHtmlAttr(meta.ogTitle)}" />`,
-            `<meta property="og:description" content="${escapeHtmlAttr(meta.ogDescription)}" />`,
-            `<meta property="og:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
-            `<meta property="og:url" content="${escapeHtmlAttr(meta.canonicalUrl)}" />`,
-            `<meta name="twitter:card" content="summary_large_image" />`,
-            `<meta name="twitter:title" content="${escapeHtmlAttr(meta.ogTitle)}" />`,
-            `<meta name="twitter:description" content="${escapeHtmlAttr(meta.ogDescription)}" />`,
-            `<meta name="twitter:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
-            `<script type="application/ld+json">${JSON.stringify(meta.jsonLd)}</script>`
-          ]
-            .filter(Boolean)
-            .join('\n    ');
-
-          const strippedHtml = rawHtml
-            .replace(/<html lang="[^"]*"/, `<html lang="${langParam}"`)
-            .replace(/<title>[\s\S]*?<\/title>/i, '')
-            .replace(/<meta\s+name="(?:description|keywords|robots|twitter:[^"]+)"[\s\S]*?\/>/gi, '')
-            .replace(/<meta\s+property="og:[^"]+"[\s\S]*?\/>/gi, '')
-            .replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, '')
-            .replace('</head>', `    ${headTags}\n  </head>`)
-            .replace(
-              /href="\/assets\/aistudio\/image_b14937d6\.png"/g,
-              `href="${safeOrigin}/assets/aistudio/image_b14937d6.png"`
-            );
-
-          res.type('html').send(strippedHtml);
+          const rawHtml = fs.readFileSync(indexFile, 'utf8');
+          await buildHtmlResponseForRequest(req, res, rawHtml);
         } catch {
           res.sendFile(indexFile);
         }

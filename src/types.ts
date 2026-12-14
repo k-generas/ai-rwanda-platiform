@@ -5,9 +5,22 @@ export type PageRoute =
   | 'courses'
   | 'course-detail'
   | 'events'
+  | 'programmes'
+  | 'programme-detail'
   | 'projects'
+  | 'guides'
+  | 'guide-detail'
+  | 'topics'
+  | 'topic-detail'
   | 'about'
+  | 'contact'
   | 'verify'
+  | 'editorial-policy'
+  | 'ai-ethics'
+  | 'privacy'
+  | 'terms'
+  | 'sitemap'
+  | 'not-found'
   | 'dashboard'
   | 'admin';
 
@@ -104,6 +117,33 @@ export type LessonBlockType =
   | 'checklist'
   | 'interactive';
 
+export type CloudStorageProvider = 'server_stream' | 'firebase_storage' | 's3_compatible';
+
+export type VideoAccessLevel = 'enrolled_only' | 'sample_public' | 'staff_only';
+
+export interface CourseMediaAsset {
+  id: string;
+  courseId: string;
+  title: string;
+  description?: string;
+  mediaType: 'video' | 'audio' | 'document' | 'image';
+  storageProvider: CloudStorageProvider;
+  streamUrl: string;
+  fileId?: string;
+  storagePath?: string;
+  mimeType: string;
+  sizeBytes: number;
+  durationSeconds?: number;
+  resolutionLabel?: string;
+  posterUrl?: string;
+  captionsUrl?: string;
+  accessLevel: VideoAccessLevel;
+  uploadedByUid: string;
+  uploadedByEmail: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface LessonBlock {
   id: string;
   type: LessonBlockType;
@@ -124,6 +164,14 @@ export interface LessonBlock {
   explanation?: string;
   items?: string[];
   promptTemplate?: string;
+  assetId?: string;
+  storageProvider?: CloudStorageProvider;
+  accessLevel?: VideoAccessLevel;
+  posterUrl?: string;
+  captionsUrl?: string;
+  durationSeconds?: number;
+  resolutionLabel?: string;
+  fileSizeBytes?: number;
 }
 
 export interface CourseModule {
@@ -209,6 +257,7 @@ export interface Course {
   endDate?: string;
   coverImageUrl?: string;
   promoVideoUrl?: string;
+  promoVideoAssetId?: string;
   prerequisitesText?: string;
   seoTitle?: string;
   seoDescription?: string;
@@ -223,9 +272,19 @@ export interface Course {
   outcomes: { en: string[]; rw: string[] };
   audience: { en: string[]; rw: string[] };
   deviceNote: BilingualText;
+  updatedAt?: unknown;
 }
 
-export type SeoPageKey = 'home' | 'courses' | 'events' | 'projects' | 'about' | 'verify';
+export type SeoPageKey =
+  | 'home'
+  | 'courses'
+  | 'events'
+  | 'projects'
+  | 'guides'
+  | 'topics'
+  | 'about'
+  | 'contact'
+  | 'verify';
 
 export interface SeoPageConfig {
   id: SeoPageKey;
@@ -240,6 +299,59 @@ export interface SeoPageConfig {
   ogImageUrl?: string;
   keywords?: string;
   noIndex?: boolean;
+  updatedBy: string;
+  updatedAt?: unknown;
+}
+
+export type SeoArticleCategory =
+  | 'education'
+  | 'small_business'
+  | 'employment'
+  | 'ngos'
+  | 'agriculture'
+  | 'general_ai';
+
+export type SeoArticleStatus = 'draft' | 'published' | 'unpublished';
+
+export interface SeoArticle {
+  id: string;
+  slug: string;
+  language: Language;
+  pairedSlug?: string;
+  category: SeoArticleCategory;
+  title: string;
+  excerpt: string;
+  contentMarkdown: string;
+  practicalSteps?: string[];
+  rwandaContext?: string;
+  metaTitle: string;
+  metaDescription: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  featuredImageUrl?: string;
+  featuredImageAlt: string;
+  keywords?: string;
+  canonicalUrl?: string;
+  authorName: string;
+  authorRole?: string;
+  relatedCourseIds?: string[];
+  relatedGuideSlugs?: string[];
+  status: SeoArticleStatus;
+  noIndex?: boolean;
+  readingMinutes?: number;
+  publishedAt?: unknown;
+  updatedBy: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface SeoRedirect {
+  id: string;
+  fromPath: string;
+  toPath: string;
+  statusCode: 301 | 302;
+  isActive: boolean;
+  note?: string;
   updatedBy: string;
   updatedAt?: unknown;
 }
@@ -658,12 +770,14 @@ export interface NotificationRecord {
   message: string;
   category:
     | 'enrollment'
+    | 'course'
     | 'payment'
     | 'assessment'
     | 'certificate'
     | 'referral'
     | 'cohort'
     | 'programme'
+    | 'support'
     | 'system';
   isRead: boolean;
   createdAt?: unknown;
@@ -712,10 +826,13 @@ export interface PlatformSettings {
   sitemapIncludeCourses?: boolean;
   sitemapIncludePaths?: boolean;
   sitemapIncludeProgrammes?: boolean;
+  sitemapIncludeGuides?: boolean;
   sitemapIncludeBilingual?: boolean;
   robotsAllowIndexing?: boolean;
   robotsDisallowPaths?: string;
   robotsCustomRules?: string;
+  googleSiteVerification?: string;
+  gaMeasurementId?: string;
   updatedBy: string;
   updatedAt?: unknown;
 }
@@ -742,6 +859,8 @@ export interface IntegrationStatusResponse {
   smsActive: boolean;
   momoEnvironment?: 'sandbox' | 'production';
   airtelEnvironment?: 'sandbox' | 'production';
+  cloudStorageProvider?: CloudStorageProvider;
+  cloudStorageActive?: boolean;
 }
 
 export interface MaskedGatewayConfig {
@@ -784,6 +903,20 @@ export interface MaskedGatewayConfig {
     senderId: string;
     username: string;
     apiKeyMasked: string;
+    configured: boolean;
+    source: 'vault' | 'env' | 'none';
+  };
+  cloudStorage: {
+    enabled: boolean;
+    provider: CloudStorageProvider;
+    s3Endpoint: string;
+    s3Region: string;
+    s3Bucket: string;
+    s3PublicBaseUrl: string;
+    s3ForcePathStyle: boolean;
+    signedUrlTtlSeconds: number;
+    s3AccessKeyIdMasked: string;
+    s3SecretAccessKeyMasked: string;
     configured: boolean;
     source: 'vault' | 'env' | 'none';
   };

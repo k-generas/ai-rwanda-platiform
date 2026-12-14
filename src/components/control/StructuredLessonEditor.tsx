@@ -12,7 +12,8 @@ import {
   Save,
   Search,
   Trash2,
-  Upload
+  Upload,
+  X
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import {
@@ -30,12 +31,14 @@ import {
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import type {
   Course,
+  CourseMediaAsset,
   CourseModule,
   Language,
   LessonBlock,
   LessonBlockType,
   LessonVersion,
-  StructuredLessonRecord
+  StructuredLessonRecord,
+  VideoAccessLevel
 } from '../../types';
 import { COURSES } from '../../data/curriculum';
 import { LESSONS_28 } from '../../data/lessons28';
@@ -50,8 +53,16 @@ import {
   serializeLessonBlocks
 } from '../../lib/lessonBlocks';
 import { parseReleaseAtMs } from '../../lib/domain';
-import { UPLOAD_RULES, uploadPlatformFile } from '../../lib/uploads';
+import {
+  formatBytesCompact,
+  formatVideoDuration,
+  HD_VIDEO_RULES,
+  UPLOAD_RULES,
+  uploadCourseVideo,
+  uploadPlatformFile
+} from '../../lib/uploads';
 import { LessonBlocksRenderer } from '../LessonBlocksRenderer';
+import { VideoStreamPlayer } from '../VideoStreamPlayer';
 import type { AuditWriteParams } from './ControlCenterTypes';
 
 interface StructuredLessonEditorProps {
@@ -59,6 +70,7 @@ interface StructuredLessonEditorProps {
   courses: Course[];
   modules: CourseModule[];
   lessons: StructuredLessonRecord[];
+  courseMedia?: CourseMediaAsset[];
   initialCourseId?: string | null;
   initialLessonId?: string | null;
   quickCreateNonce?: number;
@@ -72,6 +84,7 @@ export function StructuredLessonEditor({
   courses,
   modules,
   lessons,
+  courseMedia = [],
   initialCourseId,
   initialLessonId,
   quickCreateNonce = 0,
@@ -98,6 +111,13 @@ export function StructuredLessonEditor({
   const [saveState, setSaveState] = useState<'idle' | 'dirty' | 'saving' | 'saved'>('idle');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [uploadingBlockId, setUploadingBlockId] = useState<string | null>(null);
+  const [videoUploadProgress, setVideoUploadProgress] = useState<{
+    blockId: string;
+    percent: number;
+    uploadedBytes: number;
+    totalBytes: number;
+  } | null>(null);
+  const videoUploadAbortRef = useRef<AbortController | null>(null);
   const [newBlockType, setNewBlockType] = useState<LessonBlockType>('rich_text');
 
   // Editable Draft State
@@ -810,6 +830,7 @@ export function StructuredLessonEditor({
           <LessonBlocksRenderer
             lang={activeLang}
             blocks={activeLang === 'en' ? blocksEn : blocksRw}
+            courseId={draft.courseId}
           />
         </div>
       ) : (
@@ -1281,103 +1302,401 @@ export function StructuredLessonEditor({
                         block.type === 'audio' ||
                         block.type === 'download' ||
                         block.type === 'external_resource') && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                          <div>
-                            <label className="block text-[#5D5D66] mb-1">
-                              Resource URL (or upload file)
-                            </label>
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="text"
-                                value={block.url || ''}
-                                onChange={(e) => updateBlock(idx, { url: e.target.value })}
-                                placeholder="https://... or /api/files/..."
-                                className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg"
-                              />
-                              {block.type !== 'external_resource' && (
-                                <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium text-[#0D0D0F]">
-                                  <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
-                                  <span>
-                                    {uploadingBlockId === block.id ? 'Uploading...' : 'Upload'}
-                                  </span>
-                                  <input
-                                    type="file"
-                                    className="hidden"
-                                    accept={
-                                      block.type === 'download'
-                                        ? UPLOAD_RULES.resource.acceptAttr
-                                        : UPLOAD_RULES.course_media.acceptAttr
-                                    }
-                                    disabled={uploadingBlockId === block.id}
-                                    onChange={async (e) => {
-                                      const file = e.target.files?.[0];
-                                      e.target.value = '';
-                                      if (!file) return;
-                                      setUploadingBlockId(block.id);
-                                      setStatusMessage(null);
-                                      try {
-                                        const scope =
-                                          block.type === 'download' ? 'resource' : 'course_media';
-                                        const uploaded = await uploadPlatformFile(
-                                          file,
-                                          scope,
-                                          user
-                                        );
-                                        updateBlock(idx, {
-                                          url: uploaded.url,
-                                          ...(block.type === 'download' && !block.label
-                                            ? { label: `Download ${uploaded.filename}` }
-                                            : {})
-                                        });
-                                        setStatusMessage(`Uploaded ${uploaded.filename}`);
-                                      } catch (err) {
-                                        setStatusMessage(
-                                          err instanceof Error ? err.message : 'File upload failed.'
-                                        );
-                                      } finally {
-                                        setUploadingBlockId(null);
-                                      }
+                        <div className="space-y-3 text-sm">
+                          {block.type === 'video' && (
+                            <div className="p-3 bg-[#F9F9FB] border border-black/[0.08] rounded-xl space-y-3">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-[#5D5D66] mb-1">
+                                    Attach from Cloud Video Library
+                                  </label>
+                                  <select
+                                    value={block.assetId || ''}
+                                    onChange={(e) => {
+                                      const picked = courseMedia.find((a) => a.id === e.target.value);
+                                      if (!picked) return;
+                                      updateBlock(idx, {
+                                        url: picked.streamUrl,
+                                        assetId: picked.id,
+                                        storageProvider: picked.storageProvider,
+                                        accessLevel: picked.accessLevel,
+                                        ...(picked.posterUrl ? { posterUrl: picked.posterUrl } : {}),
+                                        ...(picked.captionsUrl ? { captionsUrl: picked.captionsUrl } : {}),
+                                        ...(picked.durationSeconds ? { durationSeconds: picked.durationSeconds } : {}),
+                                        ...(picked.resolutionLabel ? { resolutionLabel: picked.resolutionLabel } : {}),
+                                        fileSizeBytes: picked.sizeBytes,
+                                        ...(!block.title ? { title: picked.title } : {})
+                                      });
                                     }}
-                                  />
-                                </label>
+                                    className="w-full px-3 py-1.5 border border-black/15 rounded-lg bg-white"
+                                  >
+                                    <option value="">Select uploaded course video...</option>
+                                    {courseMedia
+                                      .filter((m) => m.courseId === draft.courseId && m.mediaType === 'video')
+                                      .map((a) => (
+                                        <option key={a.id} value={a.id}>
+                                          {a.title} ({a.resolutionLabel || 'HD'} · {formatBytesCompact(a.sizeBytes)})
+                                        </option>
+                                      ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-[#5D5D66] mb-1">Streaming Access Policy</label>
+                                  <select
+                                    value={block.accessLevel || (draft.isSample ? 'sample_public' : 'enrolled_only')}
+                                    onChange={(e) =>
+                                      updateBlock(idx, {
+                                        accessLevel: e.target.value as VideoAccessLevel
+                                      })
+                                    }
+                                    className="w-full px-3 py-1.5 border border-black/15 rounded-lg bg-white"
+                                  >
+                                    <option value="enrolled_only">Enrolled Learners Only</option>
+                                    <option value="sample_public">Public Sample Preview</option>
+                                    <option value="staff_only">Education Staff Only</option>
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[#5D5D66] mb-1">
+                                {block.type === 'video'
+                                  ? 'Video Stream URL (or upload HD up to 2 GB)'
+                                  : 'Resource URL (or upload file)'}
+                              </label>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={block.url || ''}
+                                  onChange={(e) => updateBlock(idx, { url: e.target.value })}
+                                  placeholder={
+                                    block.type === 'video'
+                                      ? 'https://youtube.com/... or /api/videos/.../stream'
+                                      : 'https://... or /api/files/...'
+                                  }
+                                  className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg"
+                                />
+                                {block.type !== 'external_resource' && (
+                                  <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium text-[#0D0D0F]">
+                                    <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                                    <span>
+                                      {uploadingBlockId === block.id
+                                        ? videoUploadProgress?.blockId === block.id
+                                          ? `${videoUploadProgress.percent}%`
+                                          : 'Uploading...'
+                                        : block.type === 'video'
+                                          ? 'Upload HD'
+                                          : 'Upload'}
+                                    </span>
+                                    <input
+                                      type="file"
+                                      className="hidden"
+                                      accept={
+                                        block.type === 'download'
+                                          ? UPLOAD_RULES.resource.acceptAttr
+                                          : block.type === 'video'
+                                            ? HD_VIDEO_RULES.acceptAttr
+                                            : UPLOAD_RULES.course_media.acceptAttr
+                                      }
+                                      disabled={uploadingBlockId !== null}
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0];
+                                        e.target.value = '';
+                                        if (!file) return;
+                                        setUploadingBlockId(block.id);
+                                        setStatusMessage(null);
+                                        try {
+                                          if (block.type === 'video') {
+                                            const controller = new AbortController();
+                                            videoUploadAbortRef.current = controller;
+                                            const accessLvl: VideoAccessLevel =
+                                              block.accessLevel ||
+                                              (draft.isSample ? 'sample_public' : 'enrolled_only');
+                                            setVideoUploadProgress({
+                                              blockId: block.id,
+                                              percent: 0,
+                                              uploadedBytes: 0,
+                                              totalBytes: file.size
+                                            });
+                                            const uploaded = await uploadCourseVideo(
+                                              file,
+                                              {
+                                                courseId: draft.courseId,
+                                                accessLevel: accessLvl,
+                                                signal: controller.signal,
+                                                onProgress: (percent, uploadedBytes, totalBytes) => {
+                                                  setVideoUploadProgress({
+                                                    blockId: block.id,
+                                                    percent,
+                                                    uploadedBytes,
+                                                    totalBytes
+                                                  });
+                                                }
+                                              },
+                                              user
+                                            );
+                                            const assetId = `media_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+                                            const streamUrl = uploaded.streamUrl || uploaded.url;
+                                            const assetTitle = (
+                                              block.title?.trim() ||
+                                              `D${draft.dayNumber}: ${uploaded.filename}`
+                                            ).slice(0, 180);
+                                            await setDoc(doc(db, 'courseMedia', assetId), {
+                                              id: assetId,
+                                              courseId: draft.courseId,
+                                              title: assetTitle,
+                                              mediaType: 'video',
+                                              storageProvider: uploaded.storageProvider || 'server_stream',
+                                              streamUrl: streamUrl.slice(0, 1200),
+                                              ...(uploaded.fileId ? { fileId: uploaded.fileId } : {}),
+                                              ...(uploaded.storagePath ? { storagePath: uploaded.storagePath } : {}),
+                                              mimeType: uploaded.mimeType.slice(0, 120),
+                                              sizeBytes: uploaded.sizeBytes,
+                                              ...(uploaded.durationSeconds
+                                                ? { durationSeconds: uploaded.durationSeconds }
+                                                : {}),
+                                              ...(uploaded.resolutionLabel
+                                                ? { resolutionLabel: uploaded.resolutionLabel }
+                                                : {}),
+                                              ...(block.posterUrl
+                                                ? { posterUrl: block.posterUrl.slice(0, 600) }
+                                                : {}),
+                                              ...(block.captionsUrl
+                                                ? { captionsUrl: block.captionsUrl.slice(0, 600) }
+                                                : {}),
+                                              accessLevel: accessLvl,
+                                              uploadedByUid: user.uid,
+                                              uploadedByEmail: user.email || 'staff@aieducation.rw',
+                                              createdAt: serverTimestamp(),
+                                              updatedAt: serverTimestamp()
+                                            });
+                                            updateBlock(idx, {
+                                              url: streamUrl,
+                                              assetId,
+                                              storageProvider: uploaded.storageProvider || 'server_stream',
+                                              accessLevel: accessLvl,
+                                              fileSizeBytes: uploaded.sizeBytes,
+                                              ...(uploaded.durationSeconds
+                                                ? { durationSeconds: uploaded.durationSeconds }
+                                                : {}),
+                                              ...(uploaded.resolutionLabel
+                                                ? { resolutionLabel: uploaded.resolutionLabel }
+                                                : {})
+                                            });
+                                            await onRefreshData();
+                                            setStatusMessage(
+                                              `Uploaded HD video "${uploaded.filename}" (${formatBytesCompact(uploaded.sizeBytes)}).`
+                                            );
+                                          } else {
+                                            const scope =
+                                              block.type === 'download' ? 'resource' : 'course_media';
+                                            const uploaded = await uploadPlatformFile(
+                                              file,
+                                              scope,
+                                              user
+                                            );
+                                            updateBlock(idx, {
+                                              url: uploaded.url,
+                                              ...(block.type === 'download' && !block.label
+                                                ? { label: `Download ${uploaded.filename}` }
+                                                : {})
+                                            });
+                                            setStatusMessage(`Uploaded ${uploaded.filename}`);
+                                          }
+                                        } catch (err) {
+                                          setStatusMessage(
+                                            err instanceof Error ? err.message : 'File upload failed.'
+                                          );
+                                        } finally {
+                                          videoUploadAbortRef.current = null;
+                                          setVideoUploadProgress(null);
+                                          setUploadingBlockId(null);
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                )}
+                                {videoUploadProgress?.blockId === block.id && (
+                                  <button
+                                    type="button"
+                                    onClick={() => videoUploadAbortRef.current?.abort()}
+                                    className="p-1.5 border border-[#DC2626]/30 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2]"
+                                    title="Cancel HD Upload"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                              {videoUploadProgress?.blockId === block.id && (
+                                <div className="mt-1.5 space-y-1">
+                                  <div className="h-1.5 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
+                                    <div
+                                      className="h-full bg-[#0D7A5F] transition-all"
+                                      style={{ width: `${videoUploadProgress.percent}%` }}
+                                    />
+                                  </div>
+                                  <p className="text-xs font-mono text-[#5D5D66]">
+                                    {videoUploadProgress.percent}% ·{' '}
+                                    {formatBytesCompact(videoUploadProgress.uploadedBytes)} /{' '}
+                                    {formatBytesCompact(videoUploadProgress.totalBytes)}
+                                  </p>
+                                </div>
                               )}
                             </div>
-                          </div>
-                          <div>
-                            <label className="block text-[#5D5D66] mb-1">
-                              {block.type === 'download' || block.type === 'external_resource'
-                                ? 'Button Label'
-                                : 'Caption'}
-                            </label>
-                            <input
-                              type="text"
-                              value={
-                                block.type === 'download' || block.type === 'external_resource'
-                                  ? block.label || ''
-                                  : block.caption || ''
-                              }
-                              onChange={(e) =>
-                                updateBlock(
-                                  idx,
-                                  block.type === 'download' || block.type === 'external_resource'
-                                    ? { label: e.target.value }
-                                    : { caption: e.target.value }
-                                )
-                              }
-                              className="w-full px-3 py-1.5 border border-black/15 rounded-lg"
-                            />
-                          </div>
-                          {block.type === 'image' && (
-                            <div className="md:col-span-2">
-                              <label className="block text-[#5D5D66] mb-1">Alt Text</label>
+                            <div>
+                              <label className="block text-[#5D5D66] mb-1">
+                                {block.type === 'download' || block.type === 'external_resource'
+                                  ? 'Button Label'
+                                  : 'Caption'}
+                              </label>
                               <input
                                 type="text"
-                                value={block.altText || ''}
-                                onChange={(e) => updateBlock(idx, { altText: e.target.value })}
+                                value={
+                                  block.type === 'download' || block.type === 'external_resource'
+                                    ? block.label || ''
+                                    : block.caption || ''
+                                }
+                                onChange={(e) =>
+                                  updateBlock(
+                                    idx,
+                                    block.type === 'download' || block.type === 'external_resource'
+                                      ? { label: e.target.value }
+                                      : { caption: e.target.value }
+                                  )
+                                }
                                 className="w-full px-3 py-1.5 border border-black/15 rounded-lg"
                               />
                             </div>
-                          )}
+                            {block.type === 'video' && (
+                              <>
+                                <div>
+                                  <label className="block text-[#5D5D66] mb-1">
+                                    Poster Thumbnail URL
+                                  </label>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="text"
+                                      value={block.posterUrl || ''}
+                                      onChange={(e) => updateBlock(idx, { posterUrl: e.target.value })}
+                                      placeholder="https://... or upload image"
+                                      className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg"
+                                    />
+                                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                                      <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                                      <span>Img</span>
+                                      <input
+                                        type="file"
+                                        className="hidden"
+                                        accept="image/png,image/jpeg,image/webp"
+                                        disabled={uploadingBlockId !== null}
+                                        onChange={async (e) => {
+                                          const file = e.target.files?.[0];
+                                          e.target.value = '';
+                                          if (!file) return;
+                                          setUploadingBlockId(`${block.id}_poster`);
+                                          try {
+                                            const up = await uploadPlatformFile(file, 'course_media', user);
+                                            updateBlock(idx, { posterUrl: up.url });
+                                            setStatusMessage(`Uploaded poster ${up.filename}`);
+                                          } catch (err) {
+                                            setStatusMessage(
+                                              err instanceof Error ? err.message : 'Poster upload failed.'
+                                            );
+                                          } finally {
+                                            setUploadingBlockId(null);
+                                          }
+                                        }}
+                                      />
+                                    </label>
+                                  </div>
+                                </div>
+                                <div>
+                                  <label className="block text-[#5D5D66] mb-1">
+                                    Captions / Subtitles (.vtt URL)
+                                  </label>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="text"
+                                      value={block.captionsUrl || ''}
+                                      onChange={(e) =>
+                                        updateBlock(idx, { captionsUrl: e.target.value })
+                                      }
+                                      placeholder="https://... or upload .vtt"
+                                      className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg"
+                                    />
+                                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                                      <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                                      <span>.VTT</span>
+                                      <input
+                                        type="file"
+                                        className="hidden"
+                                        accept=".vtt,text/vtt"
+                                        disabled={uploadingBlockId !== null}
+                                        onChange={async (e) => {
+                                          const file = e.target.files?.[0];
+                                          e.target.value = '';
+                                          if (!file) return;
+                                          setUploadingBlockId(`${block.id}_vtt`);
+                                          try {
+                                            const up = await uploadPlatformFile(file, 'course_media', user);
+                                            updateBlock(idx, { captionsUrl: up.url });
+                                            setStatusMessage(`Uploaded captions ${up.filename}`);
+                                          } catch (err) {
+                                            setStatusMessage(
+                                              err instanceof Error ? err.message : 'Captions upload failed.'
+                                            );
+                                          } finally {
+                                            setUploadingBlockId(null);
+                                          }
+                                        }}
+                                      />
+                                    </label>
+                                  </div>
+                                </div>
+                                {(block.resolutionLabel || block.durationSeconds || block.fileSizeBytes) && (
+                                  <div className="md:col-span-2 text-xs font-mono text-[#5D5D66]">
+                                    Video metadata:{' '}
+                                    {[
+                                      block.resolutionLabel,
+                                      formatVideoDuration(block.durationSeconds),
+                                      block.fileSizeBytes ? formatBytesCompact(block.fileSizeBytes) : ''
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </div>
+                                )}
+                                {block.url && (
+                                  <div className="md:col-span-2 pt-2">
+                                    <VideoStreamPlayer
+                                      url={block.url}
+                                      title={block.title || 'Lesson video preview'}
+                                      posterUrl={block.posterUrl}
+                                      captionsUrl={block.captionsUrl}
+                                      resolutionLabel={block.resolutionLabel}
+                                      durationSeconds={block.durationSeconds}
+                                      accessLevel={block.accessLevel}
+                                      lang={activeLang}
+                                      compact
+                                    />
+                                  </div>
+                                )}
+                              </>
+                            )}
+                            {block.type === 'image' && (
+                              <div className="md:col-span-2">
+                                <label className="block text-[#5D5D66] mb-1">Alt Text</label>
+                                <input
+                                  type="text"
+                                  value={block.altText || ''}
+                                  onChange={(e) => updateBlock(idx, { altText: e.target.value })}
+                                  className="w-full px-3 py-1.5 border border-black/15 rounded-lg"
+                                />
+                              </div>
+                            )}
+                          </div>
                         </div>
                       )}
 

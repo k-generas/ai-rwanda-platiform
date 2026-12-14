@@ -44,6 +44,15 @@ import {
   recordDailyPracticeUpdate,
   shiftKigaliDateKey
 } from '../src/lib/streak';
+import {
+  buildRobotsTxt,
+  buildSitemapEntries,
+  buildXmlSitemap,
+  localizeRoutePath,
+  parseAppPathname,
+  resolveSeoForRoute
+} from '../src/lib/seo';
+import { SEO_TOPICS, STARTER_SEO_ARTICLES } from '../src/lib/seoContent';
 import type {
   Certificate,
   CouponRecord,
@@ -58,6 +67,7 @@ import type {
   ReferralPayoutRequest,
   ReferralProfile,
   ReferralRecord,
+  SeoArticle,
   StructuredLessonRecord,
   SupportTicket
 } from '../src/types';
@@ -716,5 +726,132 @@ test('daily learning streak computes active, at-risk, reset, idempotent same-day
   assert.equal(weekStrip[6].completed, true);
   assert.equal(weekStrip[0].completed, false);
 });
+
+test('SEO URL parser, bilingual path localizer, XML sitemap, robots.txt, and JSON-LD resolver work cleanly', () => {
+  // 1. URL parsing across clean English, Kinyarwanda, verify ID, and 404 routes
+  const rwCourse = parseAppPathname('/rw/courses/28-day-practical-ai-challenge');
+  assert.equal(rwCourse.route, 'course-detail');
+  assert.equal(rwCourse.langPrefix, 'rw');
+  assert.equal(rwCourse.courseSlug, '28-day-practical-ai-challenge');
+
+  const guideRoute = parseAppPathname('/guides/how-to-learn-practical-ai-in-rwanda-step-by-step');
+  assert.equal(guideRoute.route, 'guide-detail');
+  assert.equal(guideRoute.langPrefix, null);
+  assert.equal(guideRoute.guideSlug, 'how-to-learn-practical-ai-in-rwanda-step-by-step');
+
+  const verifyRoute = parseAppPathname('/verify/AER-2026-0012');
+  assert.equal(verifyRoute.route, 'verify');
+  assert.equal(verifyRoute.verifyId, 'AER-2026-0012');
+
+  const unknownRoute = parseAppPathname('/does-not-exist-anywhere');
+  assert.equal(unknownRoute.route, 'not-found');
+
+  // 2. Bilingual path localizer preserves clean URLs without ?lang=
+  assert.equal(localizeRoutePath('/', 'en'), '/');
+  assert.equal(localizeRoutePath('/', 'rw'), '/rw');
+  assert.equal(localizeRoutePath('/courses', 'rw'), '/rw/courses');
+  assert.equal(localizeRoutePath('/guides/test-slug', 'en'), '/guides/test-slug');
+
+  // 3. XML Sitemap rules: excludes draft/noIndex guides & private paths; no ?lang= query params; reciprocal hreflang ONLY for paired articles
+  const unpairedGuide: SeoArticle = {
+    ...STARTER_SEO_ARTICLES[0],
+    id: 'art-unpaired',
+    slug: 'unpaired-rwanda-guide',
+    language: 'en',
+    pairedSlug: undefined,
+    status: 'published',
+    noIndex: false
+  };
+  const draftGuide: SeoArticle = {
+    ...STARTER_SEO_ARTICLES[0],
+    id: 'art-draft',
+    slug: 'secret-draft-guide',
+    language: 'en',
+    pairedSlug: undefined,
+    status: 'draft',
+    noIndex: false
+  };
+  const entries = buildSitemapEntries({
+    baseUrl: 'https://aieducation.rw',
+    articles: [...STARTER_SEO_ARTICLES, unpairedGuide, draftGuide]
+  });
+
+  assert.equal(entries.some((e) => e.loc.includes('secret-draft-guide')), false);
+  assert.equal(entries.some((e) => e.loc.includes('/admin') || e.loc.includes('/dashboard')), false);
+  assert.equal(entries.some((e) => e.loc.includes('?lang=')), false);
+
+  const unpairedEntry = entries.find((e) => e.loc.endsWith('/guides/unpaired-rwanda-guide'));
+  assert.ok(unpairedEntry);
+  assert.equal(unpairedEntry.alternates, undefined);
+
+  const pairedEnEntry = entries.find((e) =>
+    e.loc.endsWith('/guides/how-to-learn-practical-ai-in-rwanda-step-by-step')
+  );
+  assert.ok(pairedEnEntry?.alternates && pairedEnEntry.alternates.length >= 2);
+  assert.equal(
+    pairedEnEntry.alternates.some((alt) => alt.hreflang === 'rw-RW' && alt.href.includes('/rw/guides/')),
+    true
+  );
+
+  const xml = buildXmlSitemap({
+    baseUrl: 'https://aieducation.rw',
+    articles: [...STARTER_SEO_ARTICLES, unpairedGuide, draftGuide]
+  });
+  assert.equal(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'), true);
+  assert.equal(xml.includes('secret-draft-guide'), false);
+
+  // 4. robots.txt protects private/admin paths and declares Sitemap
+  const robots = buildRobotsTxt({ baseUrl: 'https://aieducation.rw' });
+  assert.equal(robots.includes('Disallow: /admin'), true);
+  assert.equal(robots.includes('Disallow: /dashboard'), true);
+  assert.equal(robots.includes('Disallow: /api/'), true);
+  assert.equal(robots.includes('Sitemap: https://aieducation.rw/sitemap.xml'), true);
+
+  // 5. Metadata & JSON-LD resolver handles public courses, paired guides, private admin, and 404 properly
+  const homeMeta = resolveSeoForRoute({
+    route: 'home',
+    lang: 'en',
+    baseUrl: 'https://aieducation.rw'
+  });
+  assert.equal(homeMeta.noIndex, false);
+  assert.equal(homeMeta.canonicalUrl, 'https://aieducation.rw/');
+  assert.equal(JSON.stringify(homeMeta.jsonLd).includes('EducationalOrganization'), true);
+
+  const guideMeta = resolveSeoForRoute({
+    route: 'guide-detail',
+    lang: 'en',
+    baseUrl: 'https://aieducation.rw',
+    selectedArticle: STARTER_SEO_ARTICLES[0],
+    pairedArticle: STARTER_SEO_ARTICLES[1]
+  });
+  assert.equal(guideMeta.ogType, 'article');
+  assert.equal(guideMeta.noIndex, false);
+  assert.ok(guideMeta.alternateRwUrl?.includes('/rw/guides/'));
+  assert.equal(JSON.stringify(guideMeta.jsonLd).includes('"@type":"Article"'), true);
+
+  const topicMeta = resolveSeoForRoute({
+    route: 'topic-detail',
+    lang: 'rw',
+    baseUrl: 'https://aieducation.rw',
+    selectedTopic: SEO_TOPICS[0]
+  });
+  assert.equal(topicMeta.canonicalUrl, 'https://aieducation.rw/rw/topics/ai-for-education-rwanda');
+
+  const adminMeta = resolveSeoForRoute({
+    route: 'admin',
+    lang: 'en',
+    baseUrl: 'https://aieducation.rw'
+  });
+  assert.equal(adminMeta.noIndex, true);
+
+  const notFoundMeta = resolveSeoForRoute({
+    route: 'not-found',
+    lang: 'en',
+    baseUrl: 'https://aieducation.rw'
+  });
+  assert.equal(notFoundMeta.isNotFound, true);
+  assert.equal(notFoundMeta.noIndex, true);
+});
+
 
 

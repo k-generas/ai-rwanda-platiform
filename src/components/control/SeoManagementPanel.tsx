@@ -1,18 +1,34 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
+  ArrowRight,
+  BookOpen,
   CheckCircle2,
+  Copy,
   ExternalLink,
+  Eye,
+  FilePlus2,
   Globe,
   Image as ImageIcon,
+  Plus,
   Save,
   Search,
   Share2,
+  Trash2,
   Upload
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
-import type { Course, Language, SeoPageConfig, SeoPageKey } from '../../types';
+import type {
+  Course,
+  Language,
+  SeoArticle,
+  SeoArticleCategory,
+  SeoArticleStatus,
+  SeoPageConfig,
+  SeoPageKey,
+  SeoRedirect
+} from '../../types';
 import { UPLOAD_RULES, uploadPlatformFile } from '../../lib/uploads';
 import {
   DEFAULT_OG_IMAGE_PATH,
@@ -20,6 +36,11 @@ import {
   resolveAbsoluteMediaUrl,
   resolveCanonicalBaseUrl
 } from '../../lib/seo';
+import {
+  SEO_TOPICS,
+  STARTER_SEO_ARTICLES,
+  mergePublishedArticles
+} from '../../lib/seoContent';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
 
 interface SeoManagementPanelProps {
@@ -30,11 +51,22 @@ interface SeoManagementPanelProps {
   onRefreshPublic: () => void;
 }
 
+type SeoTabId = 'courses' | 'pages' | 'articles' | 'redirects' | 'console';
+
 function getCharBadge(len: number, minRecommended: number, maxRecommended: number) {
   if (len === 0) return { label: 'Auto fallback', cls: 'text-[#5D5D66] bg-[#F4F5F7]' };
   if (len < minRecommended) return { label: `${len} chars (short)`, cls: 'text-[#D97706] bg-[#FFFBEB]' };
   if (len > maxRecommended) return { label: `${len} chars (long)`, cls: 'text-[#DC2626] bg-[#FEF2F2]' };
   return { label: `${len} chars (ideal)`, cls: 'text-[#0D7A5F] bg-[#F2FBF8]' };
+}
+
+function slugifyTitle(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 120);
 }
 
 export function SeoManagementPanel({
@@ -44,8 +76,8 @@ export function SeoManagementPanel({
   onRefreshData,
   onRefreshPublic
 }: SeoManagementPanelProps) {
-  const { courses, seoPages, settings } = data;
-  const [activeTab, setActiveTab] = useState<'courses' | 'pages'>('courses');
+  const { courses, seoPages, seoArticles = [], seoRedirects = [], settings, access } = data;
+  const [activeTab, setActiveTab] = useState<SeoTabId>('courses');
   const [courseSearch, setCourseSearch] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState<string>(courses[0]?.id || 'challenge-28');
   const [selectedPageKey, setSelectedPageKey] = useState<SeoPageKey>('home');
@@ -129,13 +161,137 @@ export function SeoManagementPanel({
     setPageNoIndex(Boolean(activePageOverride?.noIndex));
   }, [activePageDef, activePageOverride]);
 
+  // Guides & Articles CMS state
+  const combinedArticlesList = useMemo(() => {
+    const byId = new Map<string, SeoArticle>();
+    const fsBySlug = new Set(seoArticles.map((a) => a.slug));
+    STARTER_SEO_ARTICLES.forEach((starter) => {
+      if (!fsBySlug.has(starter.slug)) {
+        byId.set(starter.id, starter);
+      }
+    });
+    seoArticles.forEach((fsItem) => byId.set(fsItem.id, fsItem));
+    return Array.from(byId.values());
+  }, [seoArticles]);
+
+  const [articleStatusFilter, setArticleStatusFilter] = useState<'all' | SeoArticleStatus>('all');
+  const [articleSearch, setArticleSearch] = useState('');
+  const [selectedArticleId, setSelectedArticleId] = useState<string>(
+    combinedArticlesList[0]?.id || 'new'
+  );
+  const [articlePreviewMode, setArticlePreviewMode] = useState(false);
+
+  const [artTitle, setArtTitle] = useState('');
+  const [artSlug, setArtSlug] = useState('');
+  const [artSlugEdited, setArtSlugEdited] = useState(false);
+  const [artLanguage, setArtLanguage] = useState<Language>('en');
+  const [artPairedSlug, setArtPairedSlug] = useState('');
+  const [artCategory, setArtCategory] = useState<SeoArticleCategory>('education');
+  const [artAuthorName, setArtAuthorName] = useState('AI Education Rwanda Curriculum Team');
+  const [artAuthorRole, setArtAuthorRole] = useState('Curriculum & Pedagogy');
+  const [artReadingMinutes, setArtReadingMinutes] = useState(5);
+  const [artExcerpt, setArtExcerpt] = useState('');
+  const [artContentMarkdown, setArtContentMarkdown] = useState('');
+  const [artPracticalStepsText, setArtPracticalStepsText] = useState('');
+  const [artRwandaContext, setArtRwandaContext] = useState('');
+  const [artFeaturedImgUrl, setArtFeaturedImgUrl] = useState(DEFAULT_OG_IMAGE_PATH);
+  const [artFeaturedImgAlt, setArtFeaturedImgAlt] = useState('');
+  const [artMetaTitle, setArtMetaTitle] = useState('');
+  const [artMetaDesc, setArtMetaDesc] = useState('');
+  const [artOgTitle, setArtOgTitle] = useState('');
+  const [artOgDesc, setArtOgDesc] = useState('');
+  const [artKeywords, setArtKeywords] = useState('');
+  const [artRelatedCourseIds, setArtRelatedCourseIds] = useState<string[]>(['challenge-28']);
+  const [artRelatedGuideSlugs, setArtRelatedGuideSlugs] = useState('');
+  const [artNoIndex, setArtNoIndex] = useState(false);
+
+  const selectedArticleRecord = useMemo(
+    () => combinedArticlesList.find((a) => a.id === selectedArticleId) ?? null,
+    [combinedArticlesList, selectedArticleId]
+  );
+
+  const loadArticleIntoEditor = (art: SeoArticle | null) => {
+    if (!art) {
+      setArtTitle('');
+      setArtSlug('');
+      setArtSlugEdited(false);
+      setArtLanguage('en');
+      setArtPairedSlug('');
+      setArtCategory('education');
+      setArtAuthorName('AI Education Rwanda Curriculum Team');
+      setArtAuthorRole('Curriculum & Pedagogy');
+      setArtReadingMinutes(5);
+      setArtExcerpt('');
+      setArtContentMarkdown('');
+      setArtPracticalStepsText('');
+      setArtRwandaContext('');
+      setArtFeaturedImgUrl(DEFAULT_OG_IMAGE_PATH);
+      setArtFeaturedImgAlt('AI Education Rwanda practical learning guide');
+      setArtMetaTitle('');
+      setArtMetaDesc('');
+      setArtOgTitle('');
+      setArtOgDesc('');
+      setArtKeywords('');
+      setArtRelatedCourseIds(['challenge-28']);
+      setArtRelatedGuideSlugs('');
+      setArtNoIndex(false);
+      return;
+    }
+    setArtTitle(art.title || '');
+    setArtSlug(art.slug || '');
+    setArtSlugEdited(true);
+    setArtLanguage(art.language || 'en');
+    setArtPairedSlug(art.pairedSlug || '');
+    setArtCategory(art.category || 'education');
+    setArtAuthorName(art.authorName || 'AI Education Rwanda Curriculum Team');
+    setArtAuthorRole(art.authorRole || '');
+    setArtReadingMinutes(art.readingMinutes || 5);
+    setArtExcerpt(art.excerpt || '');
+    setArtContentMarkdown(art.contentMarkdown || '');
+    setArtPracticalStepsText((art.practicalSteps || []).join('\n'));
+    setArtRwandaContext(art.rwandaContext || '');
+    setArtFeaturedImgUrl(art.featuredImageUrl || DEFAULT_OG_IMAGE_PATH);
+    setArtFeaturedImgAlt(art.featuredImageAlt || 'AI Education Rwanda guide cover');
+    setArtMetaTitle(art.metaTitle || '');
+    setArtMetaDesc(art.metaDescription || '');
+    setArtOgTitle(art.ogTitle || '');
+    setArtOgDesc(art.ogDescription || '');
+    setArtKeywords(art.keywords || '');
+    setArtRelatedCourseIds(art.relatedCourseIds || []);
+    setArtRelatedGuideSlugs((art.relatedGuideSlugs || []).join(', '));
+    setArtNoIndex(Boolean(art.noIndex));
+  };
+
+  useEffect(() => {
+    if (selectedArticleId === 'new') {
+      loadArticleIntoEditor(null);
+    } else if (selectedArticleRecord) {
+      loadArticleIntoEditor(selectedArticleRecord);
+    }
+  }, [selectedArticleId, selectedArticleRecord]);
+
+  const filteredArticles = useMemo(() => {
+    const q = articleSearch.trim().toLowerCase();
+    return combinedArticlesList.filter((a) => {
+      if (articleStatusFilter !== 'all' && a.status !== articleStatusFilter) return false;
+      if (!q) return true;
+      return (
+        a.title.toLowerCase().includes(q) ||
+        a.slug.toLowerCase().includes(q) ||
+        a.category.toLowerCase().includes(q)
+      );
+    });
+  }, [combinedArticlesList, articleStatusFilter, articleSearch]);
+
+  // URL Redirects state
+  const [redirFromPath, setRedirFromPath] = useState('');
+  const [redirToPath, setRedirToPath] = useState('');
+  const [redirStatusCode, setRedirStatusCode] = useState<301 | 302>(301);
+  const [redirNote, setRedirNote] = useState('');
+
   const buildCourseWritePayload = (c: Course) => {
     const cleanSlug =
-      courseSlug
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-')
-        .replace(/(^-|-$)/g, '') || c.slug || c.id;
+      slugifyTitle(courseSlug) || c.slug || c.id;
     const trimmedSeoTitle = courseSeoTitle.trim().slice(0, 160);
     const trimmedSeoDesc = courseSeoDesc.trim().slice(0, 320);
     const trimmedOgTitle = courseOgTitle.trim().slice(0, 160);
@@ -161,6 +317,7 @@ export function SeoManagementPanel({
       ...(c.endDate ? { endDate: c.endDate } : {}),
       ...(c.coverImageUrl ? { coverImageUrl: c.coverImageUrl } : {}),
       ...(c.promoVideoUrl ? { promoVideoUrl: c.promoVideoUrl } : {}),
+      ...(c.promoVideoAssetId ? { promoVideoAssetId: c.promoVideoAssetId } : {}),
       ...(c.prerequisitesText ? { prerequisitesText: c.prerequisitesText } : {}),
       ...(trimmedSeoTitle ? { seoTitle: trimmedSeoTitle } : {}),
       ...(trimmedSeoDesc ? { seoDescription: trimmedSeoDesc } : {}),
@@ -265,16 +422,294 @@ export function SeoManagementPanel({
     }
   };
 
-  const handleUploadOgImage = async (file: File, target: 'course' | 'page') => {
+  const handleSaveArticle = async (nextStatus: SeoArticleStatus) => {
+    setStatusMsg(null);
+    const cleanTitle = artTitle.trim();
+    const cleanSlug = slugifyTitle(artSlug || cleanTitle);
+    const cleanExcerpt = artExcerpt.trim();
+    const cleanBody = artContentMarkdown.trim();
+    const cleanAlt = artFeaturedImgAlt.trim();
+
+    if (cleanTitle.length < 5) {
+      setStatusMsg({ ok: false, text: 'Article title must be at least 5 characters.' });
+      return;
+    }
+    if (cleanSlug.length < 2) {
+      setStatusMsg({ ok: false, text: 'URL slug must be at least 2 characters.' });
+      return;
+    }
+    if (cleanExcerpt.length < 20) {
+      setStatusMsg({ ok: false, text: 'Summary excerpt must be at least 20 characters.' });
+      return;
+    }
+    if (cleanBody.length < (nextStatus === 'published' ? 80 : 40)) {
+      setStatusMsg({
+        ok: false,
+        text:
+          nextStatus === 'published'
+            ? 'Guide body must be at least 80 characters before publishing.'
+            : 'Guide body must be at least 40 characters.'
+      });
+      return;
+    }
+    if (cleanAlt.length < 3) {
+      setStatusMsg({
+        ok: false,
+        text: 'Descriptive image alt text (minimum 3 characters) is required for accessibility & SEO.'
+      });
+      return;
+    }
+
+    const existingFsDoc =
+      seoArticles.find((a) => a.id === selectedArticleId) ||
+      seoArticles.find((a) => a.slug === cleanSlug) ||
+      null;
+
+    // Slug collision check against other articles or existing courses
+    const slugCollidesWithOther = combinedArticlesList.some(
+      (a) =>
+        a.slug === cleanSlug &&
+        a.id !== (existingFsDoc?.id || selectedArticleId)
+    );
+    const slugCollidesWithCourse = courses.some((c) => c.slug === cleanSlug);
+    if (slugCollidesWithOther || slugCollidesWithCourse) {
+      setStatusMsg({
+        ok: false,
+        text: `The slug "${cleanSlug}" is already used by another guide or course.`
+      });
+      return;
+    }
+
+    const docId = existingFsDoc?.id || `guide_${Date.now()}`;
+    const resolvedMetaTitle = (artMetaTitle.trim() || `${cleanTitle} | AI Education Rwanda`).slice(0, 160);
+    const resolvedMetaDesc = (artMetaDesc.trim() || cleanExcerpt).slice(0, 320);
+    if (resolvedMetaDesc.length < 20) {
+      setStatusMsg({ ok: false, text: 'Meta description must be at least 20 characters.' });
+      return;
+    }
+
+    const stepsList = artPracticalStepsText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 20);
+    const relatedSlugs = artRelatedGuideSlugs
+      .split(',')
+      .map((s) => slugifyTitle(s))
+      .filter(Boolean)
+      .slice(0, 10);
+
+    setBusy(true);
+    try {
+      const payload: Record<string, unknown> = {
+        id: docId,
+        slug: cleanSlug,
+        language: artLanguage,
+        ...(artPairedSlug.trim() ? { pairedSlug: slugifyTitle(artPairedSlug) } : {}),
+        category: artCategory,
+        title: cleanTitle.slice(0, 180),
+        excerpt: cleanExcerpt.slice(0, 420),
+        contentMarkdown: cleanBody.slice(0, 40000),
+        practicalSteps: stepsList,
+        ...(artRwandaContext.trim() ? { rwandaContext: artRwandaContext.trim().slice(0, 2000) } : {}),
+        metaTitle: resolvedMetaTitle,
+        metaDescription: resolvedMetaDesc,
+        ...(artOgTitle.trim() ? { ogTitle: artOgTitle.trim().slice(0, 160) } : {}),
+        ...(artOgDesc.trim() ? { ogDescription: artOgDesc.trim().slice(0, 320) } : {}),
+        featuredImageUrl: (artFeaturedImgUrl.trim() || DEFAULT_OG_IMAGE_PATH).slice(0, 600),
+        featuredImageAlt: cleanAlt.slice(0, 240),
+        ...(artKeywords.trim() ? { keywords: artKeywords.trim().slice(0, 300) } : {}),
+        authorName: (artAuthorName.trim() || 'AI Education Rwanda Curriculum Team').slice(0, 120),
+        ...(artAuthorRole.trim() ? { authorRole: artAuthorRole.trim().slice(0, 120) } : {}),
+        relatedCourseIds: artRelatedCourseIds.slice(0, 10),
+        relatedGuideSlugs: relatedSlugs,
+        status: nextStatus,
+        noIndex: artNoIndex,
+        readingMinutes: Math.max(1, Math.min(120, Math.round(Number(artReadingMinutes) || 5))),
+        updatedBy: user.email || user.uid,
+        createdAt: existingFsDoc?.createdAt ?? serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+
+      if (nextStatus === 'published') {
+        payload.publishedAt = existingFsDoc?.publishedAt ?? serverTimestamp();
+      } else if (existingFsDoc?.publishedAt) {
+        payload.publishedAt = existingFsDoc.publishedAt;
+      }
+
+      await setDoc(doc(db, 'seoArticles', docId), payload);
+      await onWriteAudit({
+        action:
+          nextStatus === 'published'
+            ? 'PUBLISH_SEO_GUIDE'
+            : nextStatus === 'unpublished'
+              ? 'UNPUBLISH_SEO_GUIDE'
+              : 'SAVE_SEO_GUIDE_DRAFT',
+        targetCollection: 'seoArticles',
+        targetId: docId,
+        newState: `slug=${cleanSlug}, lang=${artLanguage}, status=${nextStatus}`,
+        summary: `${nextStatus === 'published' ? 'Published' : nextStatus === 'unpublished' ? 'Unpublished' : 'Saved draft'} SEO guide "${cleanTitle}" (${artLanguage})`
+      });
+
+      setSelectedArticleId(docId);
+      onRefreshPublic();
+      await onRefreshData();
+      setStatusMsg({
+        ok: true,
+        text:
+          nextStatus === 'published'
+            ? `Published guide at ${artLanguage === 'rw' ? `/rw/guides/${cleanSlug}` : `/guides/${cleanSlug}`}.`
+            : nextStatus === 'unpublished'
+              ? `Unpublished "${cleanTitle}" and removed from search index.`
+              : `Saved draft "${cleanTitle}".`
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `seoArticles/${docId}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteArticle = async (art: SeoArticle) => {
+    if (!access.isSuperadmin) return;
+    if (!seoArticles.some((a) => a.id === art.id)) {
+      setStatusMsg({ ok: false, text: 'Built-in starter guides can be unpublished by saving an Unpublished override.' });
+      return;
+    }
+    setBusy(true);
+    setStatusMsg(null);
+    try {
+      await deleteDoc(doc(db, 'seoArticles', art.id));
+      await onWriteAudit({
+        action: 'DELETE_SEO_GUIDE',
+        targetCollection: 'seoArticles',
+        targetId: art.id,
+        previousState: art.slug,
+        summary: `Deleted SEO guide "${art.title}"`
+      });
+      setSelectedArticleId('new');
+      onRefreshPublic();
+      await onRefreshData();
+      setStatusMsg({ ok: true, text: `Deleted guide "${art.title}".` });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `seoArticles/${art.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateRedirect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const cleanFrom = `/${redirFromPath.trim().replace(/^\/+/, '').replace(/\/+$/, '')}`;
+    const rawTo = redirToPath.trim();
+    const cleanTo = /^https?:\/\//i.test(rawTo)
+      ? rawTo
+      : rawTo === '/'
+        ? '/'
+        : `/${rawTo.replace(/^\/+/, '').replace(/\/+$/, '')}`;
+
+    if (cleanFrom.length < 2 || cleanFrom === '/') {
+      setStatusMsg({ ok: false, text: 'Source path must be a non-root path starting with / (e.g. /old-course).' });
+      return;
+    }
+    if (!cleanTo) {
+      setStatusMsg({ ok: false, text: 'Destination path or URL is required.' });
+      return;
+    }
+    if (cleanFrom === cleanTo) {
+      setStatusMsg({ ok: false, text: 'Redirect loop blocked: source and destination paths cannot match.' });
+      return;
+    }
+
+    const id = `redir_${Date.now()}`;
+    setBusy(true);
+    try {
+      await setDoc(doc(db, 'seoRedirects', id), {
+        id,
+        fromPath: cleanFrom.slice(0, 240),
+        toPath: cleanTo.slice(0, 240),
+        statusCode: redirStatusCode,
+        isActive: true,
+        ...(redirNote.trim() ? { note: redirNote.trim().slice(0, 240) } : {}),
+        updatedBy: user.email || user.uid,
+        updatedAt: serverTimestamp()
+      });
+      await onWriteAudit({
+        action: 'CREATE_SEO_REDIRECT',
+        targetCollection: 'seoRedirects',
+        targetId: id,
+        newState: `${cleanFrom} -> ${cleanTo} (${redirStatusCode})`,
+        summary: `Created ${redirStatusCode} redirect ${cleanFrom} -> ${cleanTo}`
+      });
+      setRedirFromPath('');
+      setRedirToPath('');
+      setRedirNote('');
+      onRefreshPublic();
+      await onRefreshData();
+      setStatusMsg({ ok: true, text: `Saved ${redirStatusCode} redirect from ${cleanFrom} to ${cleanTo}.` });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `seoRedirects/${id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleRedirect = async (r: SeoRedirect) => {
+    setBusy(true);
+    try {
+      await setDoc(doc(db, 'seoRedirects', r.id), {
+        ...r,
+        isActive: !r.isActive,
+        updatedBy: user.email || user.uid,
+        updatedAt: serverTimestamp()
+      });
+      await onWriteAudit({
+        action: 'TOGGLE_SEO_REDIRECT',
+        targetCollection: 'seoRedirects',
+        targetId: r.id,
+        newState: `isActive=${!r.isActive}`,
+        summary: `${!r.isActive ? 'Enabled' : 'Paused'} redirect ${r.fromPath} -> ${r.toPath}`
+      });
+      onRefreshPublic();
+      await onRefreshData();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `seoRedirects/${r.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteRedirect = async (r: SeoRedirect) => {
+    if (!access.isSuperadmin) return;
+    setBusy(true);
+    try {
+      await deleteDoc(doc(db, 'seoRedirects', r.id));
+      await onWriteAudit({
+        action: 'DELETE_SEO_REDIRECT',
+        targetCollection: 'seoRedirects',
+        targetId: r.id,
+        previousState: `${r.fromPath} -> ${r.toPath}`,
+        summary: `Deleted redirect ${r.fromPath}`
+      });
+      onRefreshPublic();
+      await onRefreshData();
+      setStatusMsg({ ok: true, text: `Deleted redirect ${r.fromPath}.` });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `seoRedirects/${r.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUploadOgImage = async (file: File, target: 'course' | 'page' | 'article') => {
     setUploadingOg(true);
     setStatusMsg(null);
     try {
       const uploaded = await uploadPlatformFile(file, 'course_media', user);
-      if (target === 'course') {
-        setCourseOgImage(uploaded.url);
-      } else {
-        setPageOgImage(uploaded.url);
-      }
+      if (target === 'course') setCourseOgImage(uploaded.url);
+      else if (target === 'page') setPageOgImage(uploaded.url);
+      else setArtFeaturedImgUrl(uploaded.url);
       setStatusMsg({
         ok: true,
         text: `Uploaded ${uploaded.filename}. Save changes below to publish.`
@@ -282,7 +717,7 @@ export function SeoManagementPanel({
     } catch (err) {
       setStatusMsg({
         ok: false,
-        text: err instanceof Error ? err.message : 'OpenGraph image upload failed.'
+        text: err instanceof Error ? err.message : 'Image upload failed.'
       });
     } finally {
       setUploadingOg(false);
@@ -336,59 +771,97 @@ export function SeoManagementPanel({
     160
   );
 
+  const artPreviewTitle = artMetaTitle.trim() || `${artTitle.trim() || 'Practical AI Guide'} | AI Education Rwanda`;
+  const artPreviewDesc = artMetaDesc.trim() || artExcerpt.trim() || 'Bilingual practical guide for learners and organizations in Rwanda.';
+  const artPreviewSlug = slugifyTitle(artSlug || artTitle || 'guide-slug');
+  const artPreviewUrl = `${baseUrl}${artLanguage === 'rw' ? '/rw' : ''}/guides/${artPreviewSlug}`;
+
+  const publishedGuidesCount = mergePublishedArticles(seoArticles, true).length;
+  const readinessChecks = [
+    {
+      label: 'Canonical domain configured (settings/platformSettings)',
+      ok: Boolean(baseUrl && /^https?:\/\//i.test(baseUrl)),
+      detail: baseUrl
+    },
+    {
+      label: 'XML Sitemap & Sitemap Index enabled',
+      ok: settings?.sitemapEnabled !== false,
+      detail: `${baseUrl}/sitemap.xml · ${baseUrl}/sitemap-index.xml`
+    },
+    {
+      label: 'Search engine indexing allowed in /robots.txt',
+      ok: settings?.robotsAllowIndexing !== false,
+      detail: settings?.robotsAllowIndexing === false ? 'Currently Disallow: /' : 'Allow: / (blocks /admin & /dashboard)'
+    },
+    {
+      label: 'Google Search Console meta verification token',
+      ok: Boolean(settings?.googleSiteVerification?.trim()),
+      detail: settings?.googleSiteVerification?.trim()
+        ? 'Meta tag <meta name="google-site-verification" ...> active'
+        : 'Add token in Settings & Integrations -> XML Sitemap & Crawler Rules'
+    },
+    {
+      label: 'Published Bilingual Guides & Sector Topic Hubs',
+      ok: publishedGuidesCount >= 2,
+      detail: `${publishedGuidesCount} published guide(s) · ${SEO_TOPICS.length} Rwanda topic hubs`
+    },
+    {
+      label: 'PII-Free Consent-Aware Analytics (optional GA4)',
+      ok: Boolean(settings?.gaMeasurementId?.trim()),
+      detail: settings?.gaMeasurementId?.trim() || 'Optional — configure GA4 Measurement ID in Settings'
+    }
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header & Mode Switcher */}
       <div className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">
-            Search &amp; Social Optimization
+            Search, Bilingual Publishing &amp; Crawler Operations
           </p>
           <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
-            SEO Metadata &amp; OpenGraph Manager
+            SEO, Guides CMS &amp; Redirects Manager
           </h2>
           <p className="text-[15px] text-[#5D5D66] mt-1">
-            Customize Google search titles, descriptions, keywords, and social sharing previews for every course and public landing page.
+            Manage Course &amp; Landing Page meta tags, publish EN/RW Rwanda AI guides, configure 301/302 redirects, and verify Search Console readiness.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex bg-[#F4F5F7] p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('courses');
-                setStatusMsg(null);
-              }}
-              className={`px-4 py-2 text-[15px] font-medium rounded-lg transition-colors ${
-                activeTab === 'courses'
-                  ? 'bg-white text-[#0D0D0F] shadow-xs'
-                  : 'text-[#5D5D66] hover:text-[#0D0D0F]'
-              }`}
-            >
-              Course SEO ({courses.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('pages');
-                setStatusMsg(null);
-              }}
-              className={`px-4 py-2 text-[15px] font-medium rounded-lg transition-colors ${
-                activeTab === 'pages'
-                  ? 'bg-white text-[#0D0D0F] shadow-xs'
-                  : 'text-[#5D5D66] hover:text-[#0D0D0F]'
-              }`}
-            >
-              Landing Pages ({PUBLIC_SEO_PAGES.length})
-            </button>
+          <div className="inline-flex flex-wrap bg-[#F4F5F7] p-1 rounded-xl gap-1">
+            {(
+              [
+                { id: 'courses', label: `Course SEO (${courses.length})` },
+                { id: 'pages', label: `Landing Pages (${PUBLIC_SEO_PAGES.length})` },
+                { id: 'articles', label: `Guides CMS (${combinedArticlesList.length})` },
+                { id: 'redirects', label: `Redirects (${seoRedirects.length})` },
+                { id: 'console', label: 'Search Console' }
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(t.id);
+                  setStatusMsg(null);
+                }}
+                className={`px-3.5 py-2 text-[14px] font-medium rounded-lg transition-colors ${
+                  activeTab === t.id
+                    ? 'bg-white text-[#0D0D0F] shadow-xs'
+                    : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
 
           <a
             href="/sitemap.xml"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#0D0D0F]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[14px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#0D0D0F]"
           >
             <span>sitemap.xml</span>
             <ExternalLink className="w-4 h-4 text-[#5D5D66]" />
@@ -412,7 +885,6 @@ export function SeoManagementPanel({
       {/* TAB 1: COURSE SEO & OPENGRAPH */}
       {activeTab === 'courses' && selectedCourse && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Course Picker Column */}
           <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-5 space-y-4">
             <div>
               <label className="block text-[15px] font-semibold text-[#0D0D0F] mb-2">
@@ -474,7 +946,6 @@ export function SeoManagementPanel({
             </div>
           </div>
 
-          {/* Course SEO Form + Live Previews */}
           <div className="lg:col-span-8 space-y-6">
             <form
               onSubmit={handleSaveCourseSeo}
@@ -666,7 +1137,6 @@ export function SeoManagementPanel({
               </div>
             </form>
 
-            {/* Live Previews for Course */}
             <SeoPreviewGrid
               previewLang={previewLang}
               onChangeLang={setPreviewLang}
@@ -949,6 +1419,732 @@ export function SeoManagementPanel({
           </div>
         </div>
       )}
+
+      {/* TAB 3: BILINGUAL GUIDES & ARTICLES CMS */}
+      {activeTab === 'articles' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Article Selector Column */}
+          <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[16px] font-bold font-display text-[#0D0D0F]">
+                Guides &amp; Articles
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedArticleId('new');
+                  setStatusMsg(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+              >
+                <FilePlus2 className="w-4 h-4" />
+                <span>New Guide</span>
+              </button>
+            </div>
+
+            <div className="flex gap-1.5">
+              {(['all', 'published', 'draft', 'unpublished'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setArticleStatusFilter(st)}
+                  className={`px-2.5 py-1 text-xs font-semibold uppercase rounded-md border ${
+                    articleStatusFilter === st
+                      ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                      : 'bg-white text-[#5D5D66] border-black/10'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#8E8E98] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={articleSearch}
+                onChange={(e) => setArticleSearch(e.target.value)}
+                placeholder="Search title, slug, sector..."
+                className="w-full pl-9 pr-3 py-2 text-[14px] border border-black/15 rounded-lg bg-[#FAFAFA]"
+              />
+            </div>
+
+            <div className="max-h-[540px] overflow-y-auto admin-scroll divide-y divide-black/[0.06] border border-black/[0.06] rounded-xl">
+              {filteredArticles.map((art) => {
+                const isSelected = selectedArticleId === art.id;
+                const isBuiltIn = !seoArticles.some((s) => s.id === art.id);
+                return (
+                  <button
+                    key={art.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedArticleId(art.id);
+                      setStatusMsg(null);
+                    }}
+                    className={`w-full text-left p-3.5 transition-colors ${
+                      isSelected ? 'bg-[#F2FBF8]' : 'hover:bg-[#F9F9FB]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold uppercase text-[#0D7A5F]">
+                        {art.language} · {art.category}
+                      </span>
+                      <span
+                        className={`text-xs font-semibold px-2 py-0.5 rounded ${
+                          art.status === 'published'
+                            ? 'bg-[#E6F4F0] text-[#0D7A5F]'
+                            : art.status === 'draft'
+                              ? 'bg-[#FFFBEB] text-[#D97706]'
+                              : 'bg-[#F4F5F7] text-[#5D5D66]'
+                        }`}
+                      >
+                        {art.status}{isBuiltIn ? ' (starter)' : ''}
+                      </span>
+                    </div>
+                    <p className="text-[15px] font-semibold text-[#0D0D0F] mt-1 line-clamp-1">
+                      {art.title}
+                    </p>
+                    <p className="text-xs font-mono text-[#5D5D66] truncate mt-0.5">
+                      {art.language === 'rw' ? `/rw/guides/${art.slug}` : `/guides/${art.slug}`}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Guide Editor Column */}
+          <div className="lg:col-span-8 space-y-6">
+            <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
+                <div>
+                  <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                    {selectedArticleId === 'new' ? 'New Guide Draft' : `Editing Guide (${selectedArticleRecord?.status || 'draft'})`}
+                  </p>
+                  <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+                    {artTitle.trim() || 'Untitled Rwanda AI Guide'}
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setArticlePreviewMode((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg hover:border-black/35"
+                  >
+                    <Eye className="w-4 h-4 text-[#0D7A5F]" />
+                    <span>{articlePreviewMode ? 'Back to Editor' : 'Reader Preview'}</span>
+                  </button>
+                  {access.isSuperadmin && selectedArticleRecord && seoArticles.some((s) => s.id === selectedArticleRecord.id) && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleDeleteArticle(selectedArticleRecord)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-[#DC2626] border border-[#DC2626]/25 rounded-lg hover:bg-[#FEF2F2]"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {articlePreviewMode ? (
+                <div className="bg-[#FAFAFA] border border-black/[0.06] rounded-xl p-6 space-y-4">
+                  <p className="text-xs font-mono text-[#0D7A5F] uppercase">
+                    {artLanguage.toUpperCase()} · {artCategory} · {artReadingMinutes} min read
+                  </p>
+                  <h2 className="text-2xl font-display font-bold text-[#0D0D0F]">{artTitle || 'Guide Title'}</h2>
+                  <p className="text-[15px] text-[#4B4B55]">{artExcerpt}</p>
+                  <div className="border-t border-black/[0.08] pt-4 whitespace-pre-wrap text-[15px] text-[#0D0D0F] leading-relaxed">
+                    {artContentMarkdown}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="sm:col-span-2">
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Guide Headline
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={180}
+                        value={artTitle}
+                        onChange={(e) => {
+                          setArtTitle(e.target.value);
+                          if (!artSlugEdited) setArtSlug(slugifyTitle(e.target.value));
+                        }}
+                        placeholder="e.g. How Small Businesses in Kigali Use AI for Customer Inquiry Triage"
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Language
+                      </label>
+                      <select
+                        value={artLanguage}
+                        onChange={(e) => setArtLanguage(e.target.value as Language)}
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
+                      >
+                        <option value="en">English (en-RW)</option>
+                        <option value="rw">Kinyarwanda (rw-RW)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Permanent URL Slug
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={140}
+                        value={artSlug}
+                        onChange={(e) => {
+                          setArtSlugEdited(true);
+                          setArtSlug(e.target.value);
+                        }}
+                        placeholder="how-to-learn-ai-in-rwanda"
+                        className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Sector Topic Hub
+                      </label>
+                      <select
+                        value={artCategory}
+                        onChange={(e) => setArtCategory(e.target.value as SeoArticleCategory)}
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
+                      >
+                        {SEO_TOPICS.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.shortLabel.en}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Paired Translation Slug ({artLanguage === 'en' ? 'RW' : 'EN'})
+                      </label>
+                      <select
+                        value={artPairedSlug}
+                        onChange={(e) => setArtPairedSlug(e.target.value)}
+                        className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg bg-white"
+                      >
+                        <option value="">None (standalone)</option>
+                        {combinedArticlesList
+                          .filter((a) => a.language !== artLanguage)
+                          .map((a) => (
+                            <option key={a.id} value={a.slug}>
+                              {a.slug}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      Summary Excerpt (20–420 chars)
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={420}
+                      value={artExcerpt}
+                      onChange={(e) => setArtExcerpt(e.target.value)}
+                      placeholder="Clear, practical overview answering the reader's core question..."
+                      className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      Guide Content (Markdown headings ## / ### &amp; paragraphs)
+                    </label>
+                    <textarea
+                      rows={9}
+                      maxLength={40000}
+                      value={artContentMarkdown}
+                      onChange={(e) => setArtContentMarkdown(e.target.value)}
+                      placeholder={'## Why Practical AI Workflows Matter\n\nExplain real steps clearly...'}
+                      className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Actionable Steps (one per line)
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={artPracticalStepsText}
+                        onChange={(e) => setArtPracticalStepsText(e.target.value)}
+                        placeholder={'Define your goal\nCheck outputs carefully'}
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Rwanda Local Context Note
+                      </label>
+                      <textarea
+                        rows={4}
+                        maxLength={2000}
+                        value={artRwandaContext}
+                        onChange={(e) => setArtRwandaContext(e.target.value)}
+                        placeholder="Notes on smartphone bandwidth, Kinyarwanda nuance, RWF workflows, or Law No. 058/2021 privacy..."
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Author Name
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={artAuthorName}
+                        onChange={(e) => setArtAuthorName(e.target.value)}
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Author Role / Team
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={artAuthorRole}
+                        onChange={(e) => setArtAuthorRole(e.target.value)}
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Reading Time (minutes)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={120}
+                        value={artReadingMinutes}
+                        onChange={(e) => setArtReadingMinutes(Number(e.target.value))}
+                        className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Featured Image URL
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          maxLength={600}
+                          value={artFeaturedImgUrl}
+                          onChange={(e) => setArtFeaturedImgUrl(e.target.value)}
+                          className="flex-1 px-3.5 py-2 text-[14px] font-mono border border-black/15 rounded-lg"
+                        />
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer text-sm font-medium">
+                          <Upload className="w-4 h-4 text-[#0D7A5F]" />
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept={UPLOAD_RULES.course_media.acceptAttr}
+                            disabled={uploadingOg}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) void handleUploadOgImage(file, 'article');
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                        Descriptive Alt Text (required)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={240}
+                        value={artFeaturedImgAlt}
+                        onChange={(e) => setArtFeaturedImgAlt(e.target.value)}
+                        placeholder="Describe image clearly for screen readers & Google Images"
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-black/[0.06] space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-[16px] font-semibold text-[#0D0D0F]">
+                        Search Snippet &amp; Internal Linking
+                      </h4>
+                      <label className="inline-flex items-center gap-2 text-sm font-medium text-[#0D0D0F] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={artNoIndex}
+                          onChange={(e) => setArtNoIndex(e.target.checked)}
+                        />
+                        <span>Exclude from search (`noindex`)</span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                          Meta Title ({artPreviewTitle.length} chars)
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={160}
+                          value={artMetaTitle}
+                          onChange={(e) => setArtMetaTitle(e.target.value)}
+                          placeholder={`${artTitle || 'Guide Title'} | AI Education Rwanda`}
+                          className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                          Target Keywords
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={300}
+                          value={artKeywords}
+                          onChange={(e) => setArtKeywords(e.target.value)}
+                          placeholder="AI guide Rwanda, prompting, education"
+                          className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                        Meta Description ({artPreviewDesc.length} chars)
+                      </label>
+                      <textarea
+                        rows={2}
+                        maxLength={320}
+                        value={artMetaDesc}
+                        onChange={(e) => setArtMetaDesc(e.target.value)}
+                        placeholder={artExcerpt}
+                        className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                      />
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-medium text-[#0D0D0F] mb-1.5">
+                        Recommended Courses Linked From This Guide
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {courses.slice(0, 8).map((c) => {
+                          const checked = artRelatedCourseIds.includes(c.id);
+                          return (
+                            <label
+                              key={c.id}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border cursor-pointer ${
+                                checked
+                                  ? 'bg-[#F2FBF8] border-[#0D7A5F]/40 text-[#0D7A5F] font-medium'
+                                  : 'bg-[#FAFAFA] border-black/10 text-[#5D5D66]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setArtRelatedCourseIds((prev) =>
+                                    prev.includes(c.id)
+                                      ? prev.filter((id) => id !== c.id)
+                                      : [...prev, c.id]
+                                  )
+                                }
+                              />
+                              <span>{c.code}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs font-mono text-[#5D5D66] truncate max-w-sm">
+                      URL: {artPreviewUrl}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSaveArticle('draft')}
+                        className="px-4 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 bg-white"
+                      >
+                        Save Draft
+                      </button>
+                      {selectedArticleRecord?.status === 'published' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleSaveArticle('unpublished')}
+                          className="px-4 py-2 text-[15px] font-medium text-[#D97706] border border-[#D97706]/30 rounded-lg hover:bg-[#FFFBEB]"
+                        >
+                          Unpublish
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSaveArticle('published')}
+                        className="inline-flex items-center gap-1.5 px-5 py-2 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>{busy ? 'Saving...' : 'Publish Guide'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <SeoPreviewGrid
+              previewLang={artLanguage}
+              onChangeLang={setArtLanguage}
+              searchTitle={artPreviewTitle}
+              searchUrl={artPreviewUrl}
+              searchDescription={artPreviewDesc}
+              ogTitle={artOgTitle.trim() || artPreviewTitle}
+              ogDescription={artOgDesc.trim() || artPreviewDesc}
+              ogImage={resolveAbsoluteMediaUrl(artFeaturedImgUrl, baseUrl)}
+              noIndex={artNoIndex}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: URL REDIRECTS MANAGER */}
+      {activeTab === 'redirects' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+              Add Search-Preserving Redirect
+            </h3>
+            <p className="text-[15px] text-[#5D5D66]">
+              Preserve Google rankings and prevent 404 errors whenever a course slug or guide URL changes. Applied automatically on server SSR and client routing.
+            </p>
+            <form onSubmit={handleCreateRedirect} className="space-y-4">
+              <div>
+                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  Old Source Path (fromPath)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={redirFromPath}
+                  onChange={(e) => setRedirFromPath(e.target.value)}
+                  placeholder="/courses/old-slug"
+                  className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  New Destination Path (toPath)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={redirToPath}
+                  onChange={(e) => setRedirToPath(e.target.value)}
+                  placeholder="/courses/28-day-practical-ai-challenge"
+                  className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    HTTP Status
+                  </label>
+                  <select
+                    value={redirStatusCode}
+                    onChange={(e) => setRedirStatusCode(Number(e.target.value) as 301 | 302)}
+                    className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
+                  >
+                    <option value={301}>301 Permanent</option>
+                    <option value={302}>302 Temporary</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    Note (optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={240}
+                    value={redirNote}
+                    onChange={(e) => setRedirNote(e.target.value)}
+                    placeholder="Slug migration"
+                    className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{busy ? 'Saving...' : 'Save Redirect Rule'}</span>
+              </button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+              Configured Redirect Rules ({seoRedirects.length})
+            </h3>
+            {seoRedirects.length === 0 ? (
+              <div className="bg-[#FAFAFA] border border-black/[0.06] rounded-xl p-6 text-[15px] text-[#5D5D66]">
+                No custom redirect rules configured yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-black/[0.06] border border-black/[0.06] rounded-xl">
+                {seoRedirects.map((r) => (
+                  <div key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+                        <span className="font-semibold text-[#0D0D0F]">{r.fromPath}</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#5D5D66]" />
+                        <span className="text-[#0D7A5F]">{r.toPath}</span>
+                        <span className="px-2 py-0.5 text-xs bg-[#F4F5F7] rounded font-semibold">
+                          {r.statusCode}
+                        </span>
+                      </div>
+                      {r.note && <p className="text-xs text-[#5D5D66]">{r.note}</p>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleToggleRedirect(r)}
+                        className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
+                          r.isActive
+                            ? 'bg-[#F2FBF8] text-[#0D7A5F] border-[#0D7A5F]/25'
+                            : 'bg-[#F4F5F7] text-[#5D5D66] border-black/15'
+                        }`}
+                      >
+                        {r.isActive ? 'Active' : 'Paused'}
+                      </button>
+                      {access.isSuperadmin && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleDeleteRedirect(r)}
+                          className="p-2 text-[#DC2626] border border-[#DC2626]/20 rounded-lg hover:bg-[#FEF2F2]"
+                          aria-label={`Delete redirect ${r.fromPath}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: GOOGLE SEARCH CONSOLE & READINESS CHECKLIST */}
+      {activeTab === 'console' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+              Automated Technical SEO &amp; Indexing Readiness
+            </h3>
+            <div className="divide-y divide-black/[0.06] border border-black/[0.06] rounded-xl">
+              {readinessChecks.map((item) => (
+                <div key={item.label} className="p-4 flex items-start justify-between gap-4">
+                  <div className="space-y-0.5">
+                    <p className="text-[15px] font-semibold text-[#0D0D0F]">{item.label}</p>
+                    <p className="text-sm text-[#5D5D66] font-mono break-all">{item.detail}</p>
+                  </div>
+                  <span
+                    className={`text-xs font-semibold px-2.5 py-1 rounded shrink-0 ${
+                      item.ok
+                        ? 'bg-[#F2FBF8] text-[#0D7A5F]'
+                        : 'bg-[#FFFBEB] text-[#D97706]'
+                    }`}
+                  >
+                    {item.ok ? 'Ready' : 'Action Needed'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+              Google Search Console Setup Steps
+            </h3>
+            <ol className="list-decimal pl-5 space-y-3 text-[15px] text-[#4B4B55] leading-relaxed">
+              <li>
+                Open Google Search Console and add property <code className="font-mono text-[#0D0D0F]">{baseUrl}</code>.
+              </li>
+              <li>
+                Choose <strong>HTML Tag</strong> verification, copy the <code className="font-mono text-[#0D0D0F]">content</code> token, and save it in <strong>Settings &amp; Integrations → Google Search Console Verification Token</strong>.
+              </li>
+              <li>
+                Click <strong>Sitemaps</strong> in Search Console and submit <code className="font-mono text-[#0D0D0F]">sitemap-index.xml</code> or <code className="font-mono text-[#0D0D0F]">sitemap.xml</code>.
+              </li>
+              <li>
+                Use <strong>URL Inspection</strong> to verify live SSR tags and rich <code className="font-mono text-[#0D0D0F]">Course</code>, <code className="font-mono text-[#0D0D0F]">Article</code>, and <code className="font-mono text-[#0D0D0F]">Event</code> JSON-LD on key English and <code className="font-mono text-[#0D0D0F]">/rw/</code> URLs.
+              </li>
+            </ol>
+
+            <div className="pt-2 space-y-2">
+              {[
+                { label: 'Sitemap URL', url: `${baseUrl}/sitemap.xml` },
+                { label: 'Sitemap Index', url: `${baseUrl}/sitemap-index.xml` },
+                { label: 'Robots Policy', url: `${baseUrl}/robots.txt` }
+              ].map((ep) => (
+                <div
+                  key={ep.label}
+                  className="flex items-center justify-between gap-2 bg-[#FAFAFA] border border-black/[0.06] rounded-lg px-3 py-2 text-sm"
+                >
+                  <span className="font-mono text-[#0D0D0F] truncate">{ep.url}</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(ep.url);
+                        setStatusMsg({ ok: true, text: `Copied ${ep.label} to clipboard.` });
+                      } catch {
+                        // ignore clipboard errors
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0D7A5F] hover:underline shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1012,7 +2208,6 @@ function SeoPreviewGrid({
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        {/* Google Search Result Snippet */}
         <div className="border border-black/[0.08] rounded-xl p-4 bg-[#FAFAFA] space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#5D5D66] mb-2">
             Google Search Snippet
@@ -1026,7 +2221,6 @@ function SeoPreviewGrid({
           </p>
         </div>
 
-        {/* Social OpenGraph Card */}
         <div className="border border-black/[0.08] rounded-xl overflow-hidden bg-white">
           <div className="aspect-[1.91/1] bg-[#F4F5F7] relative overflow-hidden border-b border-black/[0.06] flex items-center justify-center">
             {ogImage ? (
