@@ -1,12 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Eye,
   History,
   Languages,
+  Lock,
   Plus,
   RotateCcw,
   Save,
@@ -119,6 +125,8 @@ export function StructuredLessonEditor({
   } | null>(null);
   const videoUploadAbortRef = useRef<AbortController | null>(null);
   const [newBlockType, setNewBlockType] = useState<LessonBlockType>('rich_text');
+  const [adminSampleOpen, setAdminSampleOpen] = useState(false);
+  const [adminSampleLang, setAdminSampleLang] = useState<Language>('en');
 
   // Editable Draft State
   const [draft, setDraft] = useState<StructuredLessonRecord | null>(null);
@@ -183,42 +191,12 @@ export function StructuredLessonEditor({
         loadDraftFromLesson(target);
         setSelectedLessonId(target.id);
       }
-    } else if (selectedCourseId === 'challenge-28') {
-      // Virtual starter for Day 1 from static syllabus if Firestore hasn't been synced yet
-      const base = LESSONS_28[0];
-      const virtualId = 'challenge-28_day_1';
-      if (!draft || draft.id !== virtualId) {
-        const enBlocks = convertStaticLessonToBlocks(base, 'en');
-        const rwBlocks = convertStaticLessonToBlocks(base, 'rw');
-        loadDraftFromLesson({
-          id: virtualId,
-          courseId: 'challenge-28',
-          moduleId: courseModules[0]?.id || '',
-          orderIndex: 0,
-          dayNumber: 1,
-          weekNumber: 1,
-          isSample: true,
-          isRequired: true,
-          estimatedMinutes: base.durationMinutes,
-          enStatus: 'published',
-          rwStatus: 'published',
-          titleEn: base.title.en,
-          titleRw: base.title.rw,
-          summaryEn: base.introduction.en,
-          summaryRw: base.introduction.rw,
-          objectivesEn: base.objectives.en,
-          objectivesRw: base.objectives.rw,
-          blocksEnJson: serializeLessonBlocks(enBlocks),
-          blocksRwJson: serializeLessonBlocks(rwBlocks)
-        });
-        setSelectedLessonId(virtualId);
-      }
     } else if (draft && draft.courseId !== selectedCourseId) {
       setDraft(null);
       setBlocksEn([]);
       setBlocksRw([]);
     }
-  }, [courseLessons, courseModules, selectedCourseId, selectedLessonId, draft, loadDraftFromLesson]);
+  }, [courseLessons, selectedCourseId, selectedLessonId, draft, loadDraftFromLesson]);
 
   const persistLesson = useCallback(
     async (
@@ -315,7 +293,7 @@ export function StructuredLessonEditor({
       orderIndex: Math.min(200, courseLessons.length),
       dayNumber: nextDay,
       weekNumber: Math.min(52, Math.max(1, Math.ceil(nextDay / 7))),
-      isSample: nextDay === 1,
+      isSample: false,
       isRequired: true,
       estimatedMinutes: 15,
       enStatus: 'draft',
@@ -338,6 +316,70 @@ export function StructuredLessonEditor({
     setSelectedLessonId(newId);
     loadDraftFromLesson(newRec);
   }, [courseLessons, courseModules, loadDraftFromLesson, persistLesson, selectedCourseId]);
+
+  const sampleGuideLesson = LESSONS_28[0];
+  const sampleGuideBlocks = useMemo(
+    () => convertStaticLessonToBlocks(sampleGuideLesson, adminSampleLang),
+    [sampleGuideLesson, adminSampleLang]
+  );
+
+  const handleCreateDraftFromSampleStructure = useCallback(async () => {
+    const nextDay =
+      courseLessons.length > 0
+        ? Math.min(365, Math.max(...courseLessons.map((l) => l.dayNumber || 1)) + 1)
+        : 1;
+    const newId = `${selectedCourseId}_lesson_${Date.now().toString(36)}`;
+    const sampleEnBlocks = convertStaticLessonToBlocks(sampleGuideLesson, 'en');
+    const sampleRwBlocks = convertStaticLessonToBlocks(sampleGuideLesson, 'rw');
+    const newRec: StructuredLessonRecord = {
+      id: newId,
+      courseId: selectedCourseId,
+      moduleId: courseModules[0]?.id || '',
+      orderIndex: Math.min(200, courseLessons.length),
+      dayNumber: nextDay,
+      weekNumber: Math.min(52, Math.max(1, Math.ceil(nextDay / 7))),
+      isSample: false,
+      isRequired: true,
+      estimatedMinutes: sampleGuideLesson.durationMinutes || 15,
+      enStatus: 'draft',
+      rwStatus: 'draft',
+      releaseAtMs: 0,
+      titleEn: `Day ${nextDay}: ${sampleGuideLesson.title.en} (Draft Template)`,
+      titleRw: `Umunsi wa ${nextDay}: ${sampleGuideLesson.title.rw} (Draft)`,
+      summaryEn: sampleGuideLesson.introduction.en,
+      summaryRw: sampleGuideLesson.introduction.rw,
+      deliverableEn: sampleGuideLesson.deliverable?.en || '',
+      deliverableRw: sampleGuideLesson.deliverable?.rw || '',
+      levelTag: sampleGuideLesson.levelTag || 'Practical AI',
+      tools: sampleGuideLesson.tools || [],
+      objectivesEn: sampleGuideLesson.objectives.en,
+      objectivesRw: sampleGuideLesson.objectives.rw,
+      blocksEnJson: serializeLessonBlocks(sampleEnBlocks),
+      blocksRwJson: serializeLessonBlocks(sampleRwBlocks)
+    };
+
+    await persistLesson(newRec, sampleEnBlocks, sampleRwBlocks, true);
+    setSelectedLessonId(newId);
+    loadDraftFromLesson(newRec);
+    setAdminSampleOpen(false);
+    setStatusMessage('Created a new hidden draft from the Admin Sample Guide structure.');
+  }, [courseLessons, courseModules, loadDraftFromLesson, persistLesson, sampleGuideLesson, selectedCourseId]);
+
+  const handleCopySampleBlocksIntoDraft = useCallback(() => {
+    if (!draft) return;
+    const sampleEnBlocks = convertStaticLessonToBlocks(sampleGuideLesson, 'en');
+    const sampleRwBlocks = convertStaticLessonToBlocks(sampleGuideLesson, 'rw');
+    setBlocksEn(sampleEnBlocks);
+    setBlocksRw(sampleRwBlocks);
+    setDraft({
+      ...draft,
+      enStatus: 'draft',
+      rwStatus: 'draft',
+      isSample: false
+    });
+    setAdminSampleOpen(false);
+    setStatusMessage('Copied sample block structure into current draft (kept hidden as Draft).');
+  }, [draft, sampleGuideLesson]);
 
   useEffect(() => {
     if (quickCreateNonce > 0 && quickCreateNonce !== lastCreateNonceRef.current) {
@@ -570,6 +612,20 @@ export function StructuredLessonEditor({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => setAdminSampleOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium rounded-lg border transition-colors ${
+                adminSampleOpen
+                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                  : 'bg-[#F9F9FB] text-[#0D0D0F] border-black/15 hover:border-[#0D7A5F]'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 text-[#0D7A5F]" />
+              <span>Sample Guide (Admin Only)</span>
+              {adminSampleOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
               onClick={handleCreateLesson}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
             >
@@ -645,6 +701,81 @@ export function StructuredLessonEditor({
         </div>
       </div>
 
+      {/* Admin-Only Sample Reference Drawer */}
+      {adminSampleOpen && (
+        <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-black/[0.06]">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.06em] text-[#0D7A5F]">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Admin-Only Authoring Reference · Never Visible to Students</span>
+              </div>
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] text-[#0D0D0F] font-display">
+                Model 16-Section Lesson Example ({sampleGuideLesson.title[adminSampleLang]})
+              </h3>
+              <p className="text-sm text-[#5D5D66] max-w-2xl">
+                Use this reference structure when authoring new lessons so every lesson follows the AER standard. Copy its structure into a hidden draft and replace with your own course content.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setAdminSampleLang('en')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded ${
+                    adminSampleLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminSampleLang('rw')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded ${
+                    adminSampleLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                  }`}
+                >
+                  RW
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleCreateDraftFromSampleStructure}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create New Draft from Sample</span>
+              </button>
+              {draft && (
+                <button
+                  type="button"
+                  onClick={handleCopySampleBlocksIntoDraft}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+                >
+                  <Copy className="w-4 h-4" />
+                  <span>Copy Structure to Current Draft</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setAdminSampleOpen(false)}
+                className="px-3 py-2 text-sm text-[#5D5D66] hover:text-[#0D0D0F]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+
+          <div className="max-h-[420px] overflow-y-auto admin-scroll pr-2 border border-black/[0.06] rounded-xl p-5 bg-[#F9F9FB]">
+            <LessonBlocksRenderer
+              lang={adminSampleLang}
+              blocks={sampleGuideBlocks}
+              courseId={selectedCourseId}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Workspace Split: Left Outline Rail + Right Lesson Editor */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside className="lg:col-span-4 xl:col-span-3 bg-white border border-black/[0.08] rounded-2xl p-4 space-y-3 lg:sticky lg:top-0">
@@ -711,18 +842,37 @@ export function StructuredLessonEditor({
 
         <div className="lg:col-span-8 xl:col-span-9 min-w-0">
           {!draft ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-10 text-center space-y-3">
-              <p className="text-[15px] font-medium text-[#0D0D0F]">
-                This course does not have any structured lessons yet.
-              </p>
-              <button
-                type="button"
-                onClick={handleCreateLesson}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Create First 16-Part Structured Lesson</span>
-              </button>
+            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 sm:p-10 space-y-5">
+              <div className="max-w-xl mx-auto text-center space-y-3">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.06em] text-[#5D5D66]">
+                  <Lock className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                  <span>Course Draft Workspace · No Live Student Lessons Yet</span>
+                </div>
+                <p className="text-[17px] font-semibold text-[#0D0D0F]">
+                  This course does not have any structured lessons yet.
+                </p>
+                <p className="text-sm text-[#5D5D66]">
+                  Every lesson you create starts hidden in Draft mode until you explicitly publish it and its parent module &amp; course. Open the Admin-Only Sample Guide anytime to see a model 16-section lesson.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleCreateLesson}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Create Blank 16-Part Draft Lesson</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdminSampleOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8]"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>View Admin-Only Sample Guide</span>
+                  </button>
+                </div>
+              </div>
             </div>
           ) : historyOpen ? (
         /* VERSION HISTORY PANEL */
@@ -836,6 +986,123 @@ export function StructuredLessonEditor({
       ) : (
         /* STRUCTURED 14-BLOCK EDITOR */
         <div className="space-y-6">
+          {/* 4-Step Guided Lesson Authoring Progress Bar */}
+          {(() => {
+            const hasEn = draft.titleEn.trim().length > 0 && blocksEn.length > 0;
+            const hasRw = draft.titleRw.trim().length > 0 && blocksRw.length > 0;
+            const isEnPublished = draft.enStatus === 'published';
+            const isRwPublished = draft.rwStatus === 'published';
+
+            const lessonSteps = [
+              { id: 'en', num: '01', label: 'English Content', done: hasEn },
+              { id: 'rw', num: '02', label: 'Kinyarwanda', done: hasRw },
+              { id: 'preview', num: '03', label: 'Learner Preview', done: previewMode || (hasEn && hasRw) },
+              { id: 'publish', num: '04', label: 'Publish Lesson', done: isEnPublished }
+            ];
+
+            return (
+              <div className="bg-white border border-black/[0.08] rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                    {lessonSteps.map((st, idx) => (
+                      <React.Fragment key={st.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (st.id === 'en') {
+                              setPreviewMode(false);
+                              setActiveLang('en');
+                            } else if (st.id === 'rw') {
+                              setPreviewMode(false);
+                              setActiveLang('rw');
+                            } else if (st.id === 'preview') {
+                              setPreviewMode(true);
+                            } else if (st.id === 'publish') {
+                              const nextRec: StructuredLessonRecord = {
+                                ...draft,
+                                enStatus: 'published',
+                                rwStatus: hasRw ? 'published' : draft.rwStatus
+                              };
+                              setDraft(nextRec);
+                              persistLesson(nextRec, blocksEn, blocksRw, true);
+                            }
+                          }}
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${
+                            st.done
+                              ? 'border-[#0D7A5F]/35 bg-[#F2FBF8] text-[#0D7A5F]'
+                              : 'border-black/10 bg-[#F9F9FB] text-[#5D5D66] hover:border-black/25'
+                          }`}
+                        >
+                          {st.done ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                          ) : (
+                            <span className="font-mono text-xs tabular-nums">{st.num}</span>
+                          )}
+                          <span>{st.label}</span>
+                        </button>
+                        {idx < lessonSteps.length - 1 && (
+                          <ArrowRight className="w-3.5 h-3.5 text-black/25 hidden sm:block" />
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
+
+                  <div>
+                    {!hasEn ? (
+                      <span className="text-xs font-medium text-[#B45309]">
+                        Add a title and at least 1 English block to continue
+                      </span>
+                    ) : !hasRw ? (
+                      <button
+                        type="button"
+                        onClick={handleCopyEnToRwDraft}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                      >
+                        <span>Next: Copy EN to Kinyarwanda</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    ) : !isEnPublished ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextRec: StructuredLessonRecord = {
+                            ...draft,
+                            enStatus: 'published',
+                            rwStatus: hasRw ? 'published' : draft.rwStatus
+                          };
+                          setDraft(nextRec);
+                          persistLesson(nextRec, blocksEn, blocksRw, true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                      >
+                        <span>Publish Lesson ({hasRw && !isRwPublished ? 'EN + RW' : 'EN'})</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D7A5F] bg-[#F2FBF8] border border-[#0D7A5F]/35 rounded-lg"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>Published · Preview Live Lesson</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {draft.isSample && draft.enStatus !== 'published' && (
+                  <div className="flex items-start gap-2.5 p-3 rounded-xl border border-[#B45309]/30 bg-[#FFFBEB] text-sm text-[#92400E]">
+                    <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                    <p>
+                      This lesson is flagged as a <strong>Free Sample</strong>, but because <strong>EN Publish State is Draft</strong>, students and public visitors cannot see it yet. Set EN Publish State to <strong>Published</strong> (and publish its parent module &amp; course) when ready.
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Lesson Identity & Settings */}
           <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5 grid grid-cols-2 sm:grid-cols-6 gap-3 text-[15px]">
             <div>

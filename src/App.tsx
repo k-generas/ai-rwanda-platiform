@@ -208,19 +208,30 @@ function PlatformShell() {
         seoRedirectsSnap,
         settingsSnap
       ] = await Promise.all([
-        getDocs(collection(db, 'courses')).catch(() => null),
-        getDocs(collection(db, 'modules')).catch(() => null),
+        getDocs(query(collection(db, 'courses'), where('status', 'in', ['active', 'upcoming', 'scheduled']))).catch(() => null),
+        getDocs(query(collection(db, 'modules'), where('isPublished', '==', true))).catch(() => null),
         getDocs(collection(db, 'cohorts')).catch(() => null),
         getDocs(query(collection(db, 'learningPaths'), where('isPublished', '==', true))).catch(() => null),
-        getDocs(query(collection(db, 'lessons'), where('isSample', '==', true))).catch(async () => {
+        getDocs(
+          query(
+            collection(db, 'lessons'),
+            where('isSample', '==', true),
+            where('enStatus', '==', 'published')
+          )
+        ).catch(async () => {
           const safeNow = Math.max(0, Date.now() - 2000);
           const snap = await getDocs(
-            query(collection(db, 'lessons'), where('releaseAtMs', '<=', safeNow))
+            query(
+              collection(db, 'lessons'),
+              where('isSample', '==', true),
+              where('enStatus', '==', 'published'),
+              where('releaseAtMs', '<=', safeNow)
+            )
           ).catch(() => null);
           if (!snap) return null;
           return {
             empty: snap.empty,
-            docs: snap.docs.filter((d) => Boolean((d.data() as StructuredLessonRecord).isSample))
+            docs: snap.docs
           };
         }),
         getDocs(
@@ -306,7 +317,13 @@ function PlatformShell() {
         setCourses(mapped);
       }
 
-      if (modulesSnap) setModules(modulesSnap.docs.map((d) => d.data() as CourseModule));
+      if (modulesSnap) {
+        setModules(
+          modulesSnap.docs
+            .map((d) => d.data() as CourseModule)
+            .filter((m) => Boolean(m.isPublished))
+        );
+      }
       if (cohortsSnap) setCohorts(cohortsSnap.docs.map((d) => d.data() as Cohort));
       if (pathsSnap) setLearningPaths(pathsSnap.docs.map((d) => d.data() as LearningPath));
       if (progSnap) setProgrammes(progSnap.docs.map((d) => d.data() as ProgrammeRecord));
@@ -314,7 +331,9 @@ function PlatformShell() {
       if (resSnap) setResources(resSnap.docs.map((d) => d.data() as ResourceItem));
 
       if (sampleSnap && !sampleSnap.empty) {
-        const samples = sampleSnap.docs.map((docSnap) => docSnap.data() as StructuredLessonRecord);
+        const samples = sampleSnap.docs
+          .map((docSnap) => docSnap.data() as StructuredLessonRecord)
+          .filter((l) => l.enStatus === 'published' && Boolean(l.isSample));
         setStructuredLessons((prev) => {
           const byId = new Map<string, StructuredLessonRecord>();
           prev.forEach((l) => byId.set(l.id, l));
@@ -453,9 +472,76 @@ function PlatformShell() {
         setMyReferralPayouts(myPayoutsSnap.docs.map((d) => d.data() as ReferralPayoutRequest));
       }
 
-      // Load full structured lessons for staff or actively enrolled courses
+      // Load full structured lessons/modules/courses for staff, or published lessons only for enrolled learners
       if (isEduStaff) {
-        const allLessonsSnap = await getDocs(collection(db, 'lessons'));
+        const [allCoursesSnap, allModulesSnap, allLessonsSnap] = await Promise.all([
+          getDocs(collection(db, 'courses')).catch(() => null),
+          getDocs(collection(db, 'modules')).catch(() => null),
+          getDocs(collection(db, 'lessons'))
+        ]);
+        if (allCoursesSnap && !allCoursesSnap.empty) {
+          const staffMapped = allCoursesSnap.docs.map((d) => {
+            const raw = d.data() as Record<string, unknown>;
+            const fallback = COURSES.find((c) => c.id === raw.id) ?? COURSES[0];
+            return {
+              ...fallback,
+              id: String(raw.id || fallback.id),
+              slug: String(raw.slug || fallback.slug),
+              code: String(raw.code || fallback.code),
+              status: (raw.status as Course['status']) || fallback.status,
+              category: (raw.category as Course['category']) || fallback.category,
+              visibility: (raw.visibility as Course['visibility']) || 'public',
+              isFree: Boolean(raw.isFree),
+              priceRwf: Number(raw.priceRwf ?? fallback.priceRwf),
+              durationDays: Number(raw.durationDays ?? fallback.durationDays),
+              capacity: raw.capacity !== undefined ? Number(raw.capacity) : 0,
+              certificateEligible: raw.certificateEligible !== false,
+              levelRange: String(raw.levelRange || fallback.levelRange),
+              startDate: raw.startDate ? String(raw.startDate) : undefined,
+              endDate: raw.endDate ? String(raw.endDate) : undefined,
+              coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
+              promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
+              promoVideoAssetId: raw.promoVideoAssetId ? String(raw.promoVideoAssetId) : undefined,
+              prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
+              seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
+              seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
+              ogTitle: raw.ogTitle ? String(raw.ogTitle) : undefined,
+              ogDescription: raw.ogDescription ? String(raw.ogDescription) : undefined,
+              ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
+              seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
+              noIndex: typeof raw.noIndex === 'boolean' ? raw.noIndex : undefined,
+              updatedAt: raw.updatedAt,
+              title: {
+                en: String(raw.titleEn || fallback.title.en),
+                rw: String(raw.titleRw || fallback.title.rw)
+              },
+              subtitle: {
+                en: String(raw.subtitleEn || fallback.subtitle.en),
+                rw: String(raw.subtitleRw || fallback.subtitle.rw)
+              },
+              description: {
+                en: String(raw.descriptionEn || fallback.description.en),
+                rw: String(raw.descriptionRw || fallback.description.rw)
+              },
+              outcomes: {
+                en: Array.isArray(raw.outcomesEn) ? (raw.outcomesEn as string[]) : fallback.outcomes.en,
+                rw: Array.isArray(raw.outcomesRw) ? (raw.outcomesRw as string[]) : fallback.outcomes.rw
+              },
+              audience: {
+                en: Array.isArray(raw.audienceEn) ? (raw.audienceEn as string[]) : fallback.audience.en,
+                rw: Array.isArray(raw.audienceRw) ? (raw.audienceRw as string[]) : fallback.audience.rw
+              },
+              deviceNote: {
+                en: typeof raw.deviceNoteEn === 'string' && raw.deviceNoteEn.trim() ? raw.deviceNoteEn : fallback.deviceNote.en,
+                rw: typeof raw.deviceNoteRw === 'string' && raw.deviceNoteRw.trim() ? raw.deviceNoteRw : fallback.deviceNote.rw
+              }
+            };
+          });
+          setCourses(staffMapped);
+        }
+        if (allModulesSnap) {
+          setModules(allModulesSnap.docs.map((d) => d.data() as CourseModule));
+        }
         setStructuredLessons(allLessonsSnap.docs.map((d) => d.data() as StructuredLessonRecord));
       } else {
         const activeCourseIds = Array.from(
@@ -464,27 +550,34 @@ function PlatformShell() {
         if (activeCourseIds.length > 0) {
           const snaps = await Promise.all(
             activeCourseIds.map((cid) =>
-              getDocs(query(collection(db, 'lessons'), where('courseId', '==', cid))).catch(
-                async () => {
-                  const safeNow = Math.max(0, Date.now() - 2000);
-                  const releasedSnap = await getDocs(
-                    query(collection(db, 'lessons'), where('releaseAtMs', '<=', safeNow))
-                  ).catch(() => null);
-                  if (!releasedSnap) return null;
-                  return {
-                    docs: releasedSnap.docs.filter(
-                      (d) => (d.data() as StructuredLessonRecord).courseId === cid
-                    )
-                  };
-                }
-              )
+              getDocs(
+                query(
+                  collection(db, 'lessons'),
+                  where('courseId', '==', cid),
+                  where('enStatus', '==', 'published')
+                )
+              ).catch(async () => {
+                const safeNow = Math.max(0, Date.now() - 2000);
+                const releasedSnap = await getDocs(
+                  query(
+                    collection(db, 'lessons'),
+                    where('courseId', '==', cid),
+                    where('enStatus', '==', 'published'),
+                    where('releaseAtMs', '<=', safeNow)
+                  )
+                ).catch(() => null);
+                if (!releasedSnap) return null;
+                return { docs: releasedSnap.docs };
+              })
             )
           );
           const merged = new Map<string, StructuredLessonRecord>();
           snaps.forEach((snap) => {
             snap?.docs.forEach((d) => {
               const rec = d.data() as StructuredLessonRecord;
-              merged.set(rec.id, rec);
+              if (rec.enStatus === 'published') {
+                merged.set(rec.id, rec);
+              }
             });
           });
           if (merged.size > 0) {
@@ -1287,10 +1380,13 @@ function PlatformShell() {
 
   const visibleCourses = courses.filter((c) => {
     if (access.isStaff) return true;
+    const isPublishedCourse =
+      c.status === 'active' || c.status === 'upcoming' || c.status === 'scheduled';
+    if (!isPublishedCourse) return false;
     const isEnrolled = enrollments.some((e) => e.courseId === c.id && e.status === 'active');
-    if (isEnrolled) return c.status !== 'archived';
+    if (isEnrolled) return true;
     const isPublicVis = !c.visibility || c.visibility === 'public';
-    return isPublicVis && c.status !== 'draft' && c.status !== 'archived';
+    return isPublicVis;
   });
 
   const handleNotificationTarget = (target: NotificationActionTarget) => {

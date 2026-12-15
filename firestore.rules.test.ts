@@ -20,4 +20,7 @@ export const dirtyDozenCases = [
   { id: 15, name: 'Referral Payout Auto-Approval', collection: 'referralPayouts', operation: 'create', expected: 'PERMISSION_DENIED' },
   { id: 16, name: 'Unauthorized SEO Metadata Tampering', collection: 'seoPages', operation: 'create', expected: 'PERMISSION_DENIED' },
   { id: 17, name: 'Unauthorized Course Media & Video Scraping', collection: 'courseMedia', operation: 'create', expected: 'PERMISSION_DENIED' },
+  { id: 18, name: 'Draft Course Catalog Read Leak', collection: 'courses', operation: 'get', expected: 'PERMISSION_DENIED' },
+  { id: 19, name: 'Unpublished Module Read Leak', collection: 'modules', operation: 'list', expected: 'PERMISSION_DENIED' },
+  { id: 20, name: 'Draft Sample Lesson Public Leak', collection: 'lessons', operation: 'get', expected: 'PERMISSION_DENIED' },
 ] as const;

@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Edit3,
   Eye,
@@ -227,9 +231,12 @@ export function CourseBuilderPanel({
   const [pathCourseIds, setPathCourseIds] = useState<string[]>([]);
   const [pathPublished, setPathPublished] = useState(true);
 
-  // Preview state
+  // Preview & Admin-only sample guide state
   const [previewLang, setPreviewLang] = useState<Language>('en');
   const [previewLessonId, setPreviewLessonId] = useState<string>('');
+  const [previewVisibilityMode, setPreviewVisibilityMode] = useState<'public_live' | 'all_drafts'>('public_live');
+  const [adminSampleGuideOpen, setAdminSampleGuideOpen] = useState<boolean>(false);
+  const [adminSampleLang, setAdminSampleLang] = useState<Language>('en');
 
   const courseModules = useMemo(
     () =>
@@ -345,6 +352,29 @@ export function CourseBuilderPanel({
     }
   };
 
+  const handleSaveCourseAndContinue = async () => {
+    setBusy(true);
+    setBusyMsg(null);
+    try {
+      await setDoc(doc(db, 'courses', courseDraft.id), buildFirestoreCoursePayload(courseDraft));
+      await onWriteAudit({
+        action: 'UPDATE_COURSE_METADATA',
+        targetCollection: 'courses',
+        targetId: courseDraft.id,
+        newState: `${courseDraft.code} (${courseDraft.status})`,
+        summary: `Saved course metadata & settings for ${courseDraft.title.en}`
+      });
+      onRefreshPublic();
+      await onRefreshData();
+      setTab('curriculum');
+      setBusyMsg('Step 1 saved. Next: Build or edit modules and lessons in Step 2.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `courses/${courseDraft.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const commitScaffoldToFirestore = async (params: {
     targetCourse: Course;
     weeks: number;
@@ -357,7 +387,7 @@ export function CourseBuilderPanel({
       weekCount: params.weeks,
       daysCount: params.days,
       levelTag: params.targetCourse.levelRange,
-      markFirstDayAsSample: true
+      markFirstDayAsSample: false
     });
 
     const modBatch = writeBatch(db);
@@ -371,7 +401,7 @@ export function CourseBuilderPanel({
         summaryEn: m.summaryEn.slice(0, 1000),
         summaryRw: m.summaryRw.slice(0, 1000),
         releaseAtMs: 0,
-        isPublished: true,
+        isPublished: m.isPublished,
         updatedAt: serverTimestamp()
       });
     });
@@ -698,7 +728,14 @@ export function CourseBuilderPanel({
   };
 
   const handleBulkLessonAction = async (
-    mode: 'publish_en' | 'publish_rw' | 'make_sample' | 'lock_paid' | 'set_release' | 'clear_release'
+    mode:
+      | 'publish_en'
+      | 'unpublish_en'
+      | 'publish_rw'
+      | 'make_sample'
+      | 'lock_paid'
+      | 'set_release'
+      | 'clear_release'
   ) => {
     if (selectedLessonIds.length === 0) return;
     setBusy(true);
@@ -713,6 +750,8 @@ export function CourseBuilderPanel({
           const ref = doc(db, 'lessons', lid);
           if (mode === 'publish_en') {
             batch.update(ref, { enStatus: 'published', updatedAt: serverTimestamp() });
+          } else if (mode === 'unpublish_en') {
+            batch.update(ref, { enStatus: 'draft', updatedAt: serverTimestamp() });
           } else if (mode === 'publish_rw') {
             batch.update(ref, { rwStatus: 'published', updatedAt: serverTimestamp() });
           } else if (mode === 'make_sample') {
@@ -740,6 +779,66 @@ export function CourseBuilderPanel({
       setBusyMsg(`Applied bulk action to ${selectedLessonIds.length} lessons.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `lessons/bulk_${activeCourse.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePublishReadyCurriculum = async (targetModuleId?: string) => {
+    setBusy(true);
+    setBusyMsg(null);
+    try {
+      const targetMods = targetModuleId
+        ? courseModules.filter((m) => m.id === targetModuleId)
+        : courseModules.filter((m) => !m.isPublished);
+      const targetLessons = courseLessons.filter((l) => {
+        if (targetModuleId && l.moduleId !== targetModuleId) return false;
+        const hasBlocks = parseLessonBlocks(l.blocksEnJson).length > 0;
+        return hasBlocks && l.enStatus !== 'published';
+      });
+
+      if (targetMods.length > 0) {
+        for (let i = 0; i < targetMods.length; i += 20) {
+          const batch = writeBatch(db);
+          targetMods.slice(i, i + 20).forEach((m) => {
+            batch.update(doc(db, 'modules', m.id), {
+              isPublished: true,
+              updatedAt: serverTimestamp()
+            });
+          });
+          await batch.commit();
+        }
+      }
+
+      if (targetLessons.length > 0) {
+        for (let i = 0; i < targetLessons.length; i += 20) {
+          const batch = writeBatch(db);
+          targetLessons.slice(i, i + 20).forEach((l) => {
+            const hasRwBlocks = parseLessonBlocks(l.blocksRwJson).length > 0;
+            batch.update(doc(db, 'lessons', l.id), {
+              enStatus: 'published',
+              ...(hasRwBlocks && l.rwStatus !== 'published' ? { rwStatus: 'published' } : {}),
+              updatedAt: serverTimestamp()
+            });
+          });
+          await batch.commit();
+        }
+      }
+
+      await onWriteAudit({
+        action: 'PUBLISH_READY_CURRICULUM',
+        targetCollection: 'courses',
+        targetId: activeCourse.id,
+        newState: `${targetMods.length} modules, ${targetLessons.length} lessons published`,
+        summary: `Published ${targetMods.length} module(s) and ${targetLessons.length} ready draft lesson(s) in ${activeCourse.code}`
+      });
+      onRefreshPublic();
+      await onRefreshData();
+      setBusyMsg(
+        `Published ${targetMods.length} module(s) and ${targetLessons.length} ready lesson(s).`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `courses/${activeCourse.id}`);
     } finally {
       setBusy(false);
     }
@@ -850,7 +949,7 @@ export function CourseBuilderPanel({
         titleRw: newModTitleRw.trim() || newModTitleEn.trim(),
         ...(trimmedRelease ? { releaseAt: trimmedRelease } : {}),
         releaseAtMs,
-        isPublished: true,
+        isPublished: false,
         updatedAt: serverTimestamp()
       });
       setNewModTitleEn('');
@@ -858,6 +957,7 @@ export function CourseBuilderPanel({
       setNewModReleaseAt('');
       onRefreshPublic();
       await onRefreshData();
+      setBusyMsg('Added draft module. Add lessons below, then click Publish Module.');
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, `modules/${modId}`);
     }
@@ -895,7 +995,7 @@ export function CourseBuilderPanel({
         orderIndex: courseLessons.filter((l) => l.moduleId === moduleId).length,
         dayNumber: nextDay,
         weekNumber: Math.max(1, weekIndex),
-        isSample: nextDay === 1,
+        isSample: false,
         isRequired: true,
         estimatedMinutes: 15,
         enStatus: 'draft',
@@ -1027,6 +1127,122 @@ export function CourseBuilderPanel({
           </div>
         </div>
 
+        {/* Guided 4-Step Authoring & Publishing Flow */}
+        {(() => {
+          const step1Ready = checklist.items
+            .filter((i) => i.actionTab === 'overview' && i.required)
+            .every((i) => i.passed);
+          const publishedModCount = courseModules.filter((m) => m.isPublished).length;
+          const publishedLessonCount = courseLessons.filter((l) => l.enStatus === 'published').length;
+          const step2Ready = publishedModCount > 0 && publishedLessonCount > 0;
+          const isCourseLive =
+            courseDraft.status === 'active' ||
+            courseDraft.status === 'upcoming' ||
+            courseDraft.status === 'scheduled';
+          const nextSuggestedTab: BuilderTab = !step1Ready
+            ? 'overview'
+            : !step2Ready
+              ? 'curriculum'
+              : !isCourseLive
+                ? 'checklist'
+                : 'preview';
+          const nextSuggestedLabel = !step1Ready
+            ? 'Next: Finish Course Details'
+            : !step2Ready
+              ? 'Next: Build & Publish Lessons'
+              : !isCourseLive
+                ? 'Next: Review & Publish Course'
+                : 'Preview Live Course';
+
+          return (
+            <div className="space-y-3 pt-2 border-t border-black/[0.06]">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                {(
+                  [
+                    {
+                      step: '01',
+                      id: 'overview' as BuilderTab,
+                      title: 'Course Info (Draft)',
+                      meta: step1Ready ? 'Ready' : 'Needs details',
+                      done: step1Ready
+                    },
+                    {
+                      step: '02',
+                      id: 'curriculum' as BuilderTab,
+                      title: 'Modules & Lessons',
+                      meta: `${publishedLessonCount}/${courseLessons.length} lessons live`,
+                      done: step2Ready
+                    },
+                    {
+                      step: '03',
+                      id: 'preview' as BuilderTab,
+                      title: 'Student Preview',
+                      meta: 'Verify public view',
+                      done: isCourseLive
+                    },
+                    {
+                      step: '04',
+                      id: 'checklist' as BuilderTab,
+                      title: 'Publish Publicly',
+                      meta: isCourseLive ? `Live (${courseDraft.status})` : `Draft (${checklist.passedCount}/${checklist.totalCount})`,
+                      done: isCourseLive && checklist.readyToPublish
+                    }
+                  ]
+                ).map((item) => {
+                  const isActive = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`text-left px-3.5 py-2.5 rounded-xl border transition-colors ${
+                        isActive
+                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                          : 'bg-[#F9F9FB] text-[#0D0D0F] border-black/[0.08] hover:border-black/25'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                        <span className={isActive ? 'text-[#34D399]' : 'text-[#0D7A5F]'}>
+                          STEP {item.step}
+                        </span>
+                        <span className={isActive ? 'text-white/75' : item.done ? 'text-[#0D7A5F]' : 'text-[#5D5D66]'}>
+                          {item.meta}
+                        </span>
+                      </div>
+                      <p className="text-[15px] font-semibold mt-0.5 truncate">{item.title}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#F9F9FB] border border-black/[0.08] text-sm">
+                <div className="flex items-center gap-2 text-[#0D0D0F]">
+                  {isCourseLive ? (
+                    <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
+                  )}
+                  <span>
+                    {isCourseLive
+                      ? `Public Status: ${courseDraft.status.toUpperCase()} — Only published modules (${publishedModCount}) and published lessons (${publishedLessonCount}) are visible to learners.`
+                      : `Draft Isolation Active (${courseDraft.status.toUpperCase()}) — Students and public visitors cannot see this course, its modules, or any draft sample lessons until published.`}
+                  </span>
+                </div>
+                {tab !== nextSuggestedTab && (
+                  <button
+                    type="button"
+                    onClick={() => setTab(nextSuggestedTab)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8] whitespace-nowrap shrink-0"
+                  >
+                    <span>{nextSuggestedLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Sub-Tabs */}
         <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F5F7] rounded-xl">
           {(
@@ -1034,10 +1250,10 @@ export function CourseBuilderPanel({
               ['overview', '1. Overview & Settings'],
               ['curriculum', '2. Curriculum & Modules'],
               ['media', `3. Cloud Video & Media (${activeCourseMedia.length})`],
-              ['checklist', `4. Publishing Checklist (${checklist.passedCount}/${checklist.totalCount})`],
-              ['paths', `5. Learning Paths (${learningPaths.length})`],
-              ['preview', '6. Learner Preview'],
-              ['blueprint', '7. Blueprint & Inventory (62)']
+              ['preview', '4. Learner Preview'],
+              ['checklist', `5. Checklist & Publish (${checklist.passedCount}/${checklist.totalCount})`],
+              ['paths', `Learning Paths (${learningPaths.length})`],
+              ['blueprint', 'Blueprint Inventory (62)']
             ] as const
           ).map(([id, label]) => (
             <button
@@ -1588,14 +1804,25 @@ export function CourseBuilderPanel({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-black/[0.06]">
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{busy ? 'Saving...' : 'Save Course Metadata & Settings'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{busy ? 'Saving...' : 'Save Course Metadata'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleSaveCourseAndContinue}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+              >
+                <span>Save &amp; Next: Modules &amp; Lessons</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
             {access.isSuperadmin && (
               <div className="flex items-center gap-2">
@@ -1661,10 +1888,73 @@ export function CourseBuilderPanel({
               )}
             </div>
 
+            {/* Admin-Only Sample Reference Drawer */}
+            <div className="border border-black/[0.08] rounded-xl bg-[#F9F9FB] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setAdminSampleGuideOpen((v) => !v)}
+                className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-[#F1F2F4] transition-colors"
+              >
+                <div className="flex items-center gap-2 text-[15px] font-medium text-[#0D0D0F]">
+                  <BookOpen className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                  <span>Admin-Only Sample Lesson Guide (Hidden from Students)</span>
+                  <span className="text-sm font-normal text-[#5D5D66]">
+                    · Reference 16-section structure while authoring
+                  </span>
+                </div>
+                {adminSampleGuideOpen ? (
+                  <ChevronUp className="w-4 h-4 text-[#5D5D66]" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5D5D66]" />
+                )}
+              </button>
+              {adminSampleGuideOpen && (
+                <div className="p-5 bg-white border-t border-black/[0.06] space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[#0D7A5F]">
+                        Admin Authoring Sample · Never Published to Student Catalog
+                      </p>
+                      <p className="text-sm text-[#5D5D66]">
+                        Reference example from {LESSONS_28[0].title[adminSampleLang]}. Inside any lesson&rsquo;s Block Editor, click &ldquo;Apply Blueprint 16-Section Standard&rdquo; to insert blank template blocks.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg text-sm">
+                      <button
+                        type="button"
+                        onClick={() => setAdminSampleLang('en')}
+                        className={`px-3 py-1 rounded-md font-medium ${
+                          adminSampleLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                        }`}
+                      >
+                        EN Sample
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAdminSampleLang('rw')}
+                        className={`px-3 py-1 rounded-md font-medium ${
+                          adminSampleLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                        }`}
+                      >
+                        RW Sample
+                      </button>
+                    </div>
+                  </div>
+                  <div className="max-h-[420px] overflow-y-auto admin-scroll border border-black/[0.06] rounded-xl p-4">
+                    <LessonBlocksRenderer
+                      lang={adminSampleLang}
+                      blocks={convertStaticLessonToBlocks(LESSONS_28[0], adminSampleLang)}
+                      courseId={activeCourse.id}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Universal Curriculum Scaffold Generator for ANY course */}
             <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-[15px]">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">Auto-Scaffold</span>
+                <span className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">Auto-Scaffold (Drafts Only)</span>
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-[#5D5D66]">Weeks:</span>
                   <input
@@ -1688,14 +1978,24 @@ export function CourseBuilderPanel({
                   />
                 </label>
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleGenerateGenericScaffold}
-                className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] hover:bg-[#232329] rounded-lg"
-              >
-                {busy ? 'Scaffolding...' : `Generate ${scaffoldWeeks}w / ${scaffoldDays}d 16-Part Scaffold`}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleGenerateGenericScaffold}
+                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] hover:bg-[#232329] rounded-lg"
+                >
+                  {busy ? 'Scaffolding...' : `Generate ${scaffoldWeeks}w / ${scaffoldDays}d Draft Scaffold`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('preview')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8]"
+                >
+                  <span>Next: Preview as Student</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1759,6 +2059,14 @@ export function CourseBuilderPanel({
                     className="px-2.5 py-1 bg-[#0D0D0F] text-white rounded-lg"
                   >
                     Publish EN
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleBulkLessonAction('unpublish_en')}
+                    className="px-2.5 py-1 border border-black/15 rounded-lg"
+                  >
+                    Set EN Draft
                   </button>
                   <button
                     type="button"
@@ -1932,6 +2240,22 @@ export function CourseBuilderPanel({
                           >
                             {mod.isPublished ? 'Set Draft' : 'Publish Module'}
                           </button>
+                          {courseLessons.some(
+                            (l) =>
+                              l.moduleId === mod.id &&
+                              l.enStatus !== 'published' &&
+                              parseLessonBlocks(l.blocksEnJson).length > 0
+                          ) && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handlePublishReadyCurriculum(mod.id)}
+                              className="px-2.5 py-1.5 bg-[#0D7A5F] text-white rounded-lg"
+                              title="Publish this module and all lessons in it that already have content blocks"
+                            >
+                              Publish Module + Ready Lessons
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleAddLessonToModule(mod.id, mIdx + 1)}
@@ -2488,21 +2812,33 @@ export function CourseBuilderPanel({
 
             <div className="divide-y divide-black/[0.06]">
               {checklist.items.map((item) => (
-                <div key={item.id} className="py-3 flex items-start gap-3 text-[15px]">
-                  {item.passed ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-1" />
-                  ) : (
-                    <XCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-1" />
-                  )}
-                  <div>
-                    <p className="font-medium text-[#0D0D0F]">
-                      {item.label}{' '}
-                      <span className="text-sm text-[#5D5D66]">
-                        ({item.required ? 'Required' : 'Recommended'})
-                      </span>
-                    </p>
-                    <p className="text-sm text-[#5D5D66] mt-0.5">{item.detail}</p>
+                <div key={item.id} className="py-3 flex items-start justify-between gap-3 text-[15px]">
+                  <div className="flex items-start gap-3">
+                    {item.passed ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-1" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-1" />
+                    )}
+                    <div>
+                      <p className="font-medium text-[#0D0D0F]">
+                        {item.label}{' '}
+                        <span className="text-sm text-[#5D5D66]">
+                          ({item.required ? 'Required' : 'Recommended'})
+                        </span>
+                      </p>
+                      <p className="text-sm text-[#5D5D66] mt-0.5">{item.detail}</p>
+                    </div>
                   </div>
+                  {!item.passed && item.actionTab && (
+                    <button
+                      type="button"
+                      onClick={() => setTab(item.actionTab!)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-[#0D7A5F] bg-[#F9F9FB] border border-[#0D7A5F]/30 rounded-lg hover:bg-[#F2FBF8] shrink-0 whitespace-nowrap"
+                    >
+                      <span>{item.actionLabel || 'Fix This'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -2513,14 +2849,32 @@ export function CourseBuilderPanel({
             <p className="text-[15px] text-[#5D5D66]">
               Current status: <strong className="uppercase text-[#0D0D0F]">{courseDraft.status}</strong>
             </p>
+            {(courseModules.some((m) => !m.isPublished) ||
+              courseLessons.some(
+                (l) => l.enStatus !== 'published' && parseLessonBlocks(l.blocksEnJson).length > 0
+              )) && (
+              <div className="p-3.5 rounded-xl bg-[#F9F9FB] border border-black/[0.08] space-y-2.5 text-sm">
+                <p className="text-[#0D0D0F] font-medium">
+                  Draft modules or draft lessons are ready to publish.
+                </p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handlePublishReadyCurriculum()}
+                  className="w-full px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                >
+                  Publish All Ready Modules &amp; Draft Lessons
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-2 text-[15px]">
               {(
                 [
-                  ['draft', 'Draft (Internal Only)'],
-                  ['in_review', 'In Review (Education Team)'],
-                  ['active', 'Active (Published & Enrollable)'],
-                  ['upcoming', 'Upcoming (Waitlist Open)'],
-                  ['scheduled', 'Scheduled Release'],
+                  ['draft', 'Draft (Internal Only — Hidden from Public)'],
+                  ['in_review', 'In Review (Education Team Only)'],
+                  ['active', 'Active (Published & Enrollable Publicly)'],
+                  ['upcoming', 'Upcoming (Public Waitlist Open)'],
+                  ['scheduled', 'Scheduled Release (Public Preview)'],
                   ['archived', 'Archived (Hidden from Public)']
                 ] as const
               ).map(([statusKey, label]) => (
@@ -2540,8 +2894,11 @@ export function CourseBuilderPanel({
               ))}
             </div>
             {!checklist.readyToPublish && (
-              <p className="text-[15px] text-[#D97706]">
-                Complete all required checklist items before setting status to Active (Published).
+              <p className="text-[15px] text-[#D97706] flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-1" />
+                <span>
+                  Complete every required item on the left (using the fix buttons) before setting status to Active (Published).
+                </span>
               </p>
             )}
           </div>
@@ -2711,103 +3068,167 @@ export function CourseBuilderPanel({
         </div>
       )}
 
-      {/* TAB 5: FULL COURSE LEARNER PREVIEW */}
-      {tab === 'preview' && (
-        <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08]">
-            <div className="flex items-center gap-2 text-[15px] font-medium text-[#0D7A5F]">
-              <Eye className="w-4 h-4" />
-              <span>Full Course Learner Preview</span>
-            </div>
-            <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
-              <button
-                type="button"
-                onClick={() => setPreviewLang('en')}
-                className={`px-3 py-1.5 text-sm rounded-md ${
-                  previewLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
-                }`}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewLang('rw')}
-                className={`px-3 py-1.5 text-sm rounded-md ${
-                  previewLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
-                }`}
-              >
-                Kinyarwanda
-              </button>
-            </div>
-          </div>
+      {/* TAB 4: FULL COURSE LEARNER PREVIEW */}
+      {tab === 'preview' && (() => {
+        const publishedModIds = new Set(
+          courseModules.filter((m) => m.isPublished).map((m) => m.id)
+        );
+        const visiblePreviewLessons =
+          previewVisibilityMode === 'public_live'
+            ? courseLessons.filter(
+                (l) =>
+                  l.enStatus === 'published' &&
+                  (!l.moduleId || publishedModIds.has(l.moduleId))
+              )
+            : courseLessons;
+        const activePreviewLesson =
+          visiblePreviewLessons.find((l) => l.id === previewLessonId) ||
+          visiblePreviewLessons[0] ||
+          null;
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-4 space-y-3 border border-black/[0.08] rounded-xl p-4 bg-[#F9F9FB]">
-              <h4 className="text-[15px] font-semibold text-[#0D0D0F] flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-[#0D7A5F]" />
-                <span>Curriculum Outline</span>
-              </h4>
-              {courseLessons.length === 0 ? (
-                <p className="text-[15px] text-[#5D5D66]">
-                  No structured Firestore lessons yet. Use Tab 2 to add lessons or import the 28-Day Blueprint.
-                </p>
-              ) : (
-                <div className="space-y-1.5 max-h-[420px] overflow-y-auto admin-scroll pr-1">
-                  {courseLessons.map((les) => (
-                    <button
-                      key={les.id}
-                      type="button"
-                      onClick={() => setPreviewLessonId(les.id)}
-                      className={`w-full text-left px-3 py-2 rounded-lg text-[15px] transition-colors ${
-                        (previewLessonId || courseLessons[0].id) === les.id
-                          ? 'bg-[#0D0D0F] text-white'
-                          : 'bg-white text-[#0D0D0F] hover:bg-black/5'
-                      }`}
-                    >
-                      <span className="font-mono text-sm mr-1.5">D{les.dayNumber}</span>
-                      <span>{previewLang === 'en' ? les.titleEn : les.titleRw}</span>
-                    </button>
-                  ))}
+        return (
+          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08]">
+              <div>
+                <div className="flex items-center gap-2 text-[15px] font-medium text-[#0D7A5F]">
+                  <Eye className="w-4 h-4" />
+                  <span>Step 3 · Learner Preview ({activeCourse.code})</span>
                 </div>
-              )}
+                <p className="text-sm text-[#5D5D66] mt-0.5">
+                  {previewVisibilityMode === 'public_live'
+                    ? `Showing ${visiblePreviewLessons.length} published lessons that learners see once course is Active.`
+                    : `Admin full view: showing all ${visiblePreviewLessons.length} lessons including drafts.`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewVisibilityMode('public_live')}
+                    className={`px-3 py-1.5 rounded-md font-medium ${
+                      previewVisibilityMode === 'public_live'
+                        ? 'bg-white text-[#0D0D0F]'
+                        : 'text-[#5D5D66]'
+                    }`}
+                  >
+                    Student Live View ({courseLessons.filter((l) => l.enStatus === 'published').length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewVisibilityMode('all_drafts')}
+                    className={`px-3 py-1.5 rounded-md font-medium ${
+                      previewVisibilityMode === 'all_drafts'
+                        ? 'bg-white text-[#0D0D0F]'
+                        : 'text-[#5D5D66]'
+                    }`}
+                  >
+                    Include Drafts ({courseLessons.length})
+                  </button>
+                </div>
+                <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLang('en')}
+                    className={`px-3 py-1.5 text-sm rounded-md ${
+                      previewLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLang('rw')}
+                    className={`px-3 py-1.5 text-sm rounded-md ${
+                      previewLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                    }`}
+                  >
+                    Kinyarwanda
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab('checklist')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                >
+                  <span>Next: Checklist &amp; Publish</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
-            <div className="lg:col-span-8">
-              {courseLessons.length > 0 &&
-                (() => {
-                  const activePreviewLesson =
-                    courseLessons.find((l) => l.id === previewLessonId) || courseLessons[0];
-                  const blocks = parseLessonBlocks(
-                    previewLang === 'en'
-                      ? activePreviewLesson.blocksEnJson
-                      : activePreviewLesson.blocksRwJson
-                  );
-                  return (
-                    <div className="space-y-5">
-                      <div>
-                        <h3 className="text-2xl font-display font-bold text-[#0D0D0F]">
-                          {previewLang === 'en'
-                            ? activePreviewLesson.titleEn
-                            : activePreviewLesson.titleRw}
-                        </h3>
-                        <p className="text-[15px] text-[#5D5D66] mt-1">
-                          {previewLang === 'en'
-                            ? activePreviewLesson.summaryEn
-                            : activePreviewLesson.summaryRw}
-                        </p>
-                      </div>
-                      <LessonBlocksRenderer
-                        lang={previewLang}
-                        blocks={blocks}
-                        courseId={activeCourse.id}
-                      />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-4 space-y-3 border border-black/[0.08] rounded-xl p-4 bg-[#F9F9FB]">
+                <h4 className="text-[15px] font-semibold text-[#0D0D0F] flex items-center gap-1.5">
+                  <Layers className="w-4 h-4 text-[#0D7A5F]" />
+                  <span>Curriculum Outline ({visiblePreviewLessons.length})</span>
+                </h4>
+                {visiblePreviewLessons.length === 0 ? (
+                  <p className="text-[15px] text-[#5D5D66]">
+                    {previewVisibilityMode === 'public_live'
+                      ? 'No published lessons yet. Publish modules and lessons in Step 2, or switch to "Include Drafts" to inspect drafts.'
+                      : 'No structured lessons created yet. Go to Step 2 to add modules and lessons.'}
+                  </p>
+                ) : (
+                  <div className="space-y-1.5 max-h-[420px] overflow-y-auto admin-scroll pr-1">
+                    {visiblePreviewLessons.map((les) => (
+                      <button
+                        key={les.id}
+                        type="button"
+                        onClick={() => setPreviewLessonId(les.id)}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-[15px] transition-colors ${
+                          activePreviewLesson?.id === les.id
+                            ? 'bg-[#0D0D0F] text-white'
+                            : 'bg-white text-[#0D0D0F] hover:bg-black/5'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                          <span>D{les.dayNumber}</span>
+                          <span>{les.enStatus === 'published' ? 'Published' : 'Draft'}</span>
+                        </div>
+                        <span className="block truncate mt-0.5">
+                          {previewLang === 'en' ? les.titleEn : les.titleRw}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-8">
+                {activePreviewLesson ? (
+                  <div className="space-y-5">
+                    <div>
+                      <h3 className="text-2xl font-display font-bold text-[#0D0D0F]">
+                        {previewLang === 'en'
+                          ? activePreviewLesson.titleEn
+                          : activePreviewLesson.titleRw}
+                      </h3>
+                      <p className="text-[15px] text-[#5D5D66] mt-1">
+                        {previewLang === 'en'
+                          ? activePreviewLesson.summaryEn
+                          : activePreviewLesson.summaryRw}
+                      </p>
                     </div>
-                  );
-                })()}
+                    <LessonBlocksRenderer
+                      lang={previewLang}
+                      blocks={parseLessonBlocks(
+                        previewLang === 'en'
+                          ? activePreviewLesson.blocksEnJson
+                          : activePreviewLesson.blocksRwJson
+                      )}
+                      courseId={activeCourse.id}
+                    />
+                  </div>
+                ) : (
+                  <div className="p-8 border border-dashed border-black/15 rounded-xl text-center text-[15px] text-[#5D5D66]">
+                    Nothing is visible to students yet while all modules/lessons are in Draft.
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB 6: BLUEPRINT MASTER & 62-ITEM PRODUCTION INVENTORY */}
       {tab === 'blueprint' && (() => {
@@ -3031,7 +3452,7 @@ export function CourseBuilderPanel({
                   className="mt-0.5"
                 />
                 <span className="text-[#0D0D0F] leading-snug">
-                  Auto-create {newScaffoldWeeks} weekly modules &amp; {newDays} bilingual 16-section starter lessons immediately
+                  Auto-create {newScaffoldWeeks} draft modules &amp; {newDays} draft 16-section starter lessons (hidden from students until published)
                 </span>
               </label>
               <button
@@ -3039,7 +3460,7 @@ export function CourseBuilderPanel({
                 disabled={busy}
                 className="w-full px-4 py-2.5 font-medium text-white bg-[#0D0D0F] rounded-lg"
               >
-                {busy ? 'Creating...' : 'Create Draft Course'}
+                {busy ? 'Creating...' : 'Create Draft Course & Open Step 2'}
               </button>
             </form>
           </div>

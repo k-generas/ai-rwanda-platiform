@@ -843,10 +843,60 @@ export function CoursesView({
 
   // LESSON READER VIEW
   if (activeCourse && selectedDay !== null) {
+    const publishedModuleIds = new Set(
+      modules
+        .filter((m) => m.courseId === activeCourse.id && (isAdmin || m.isPublished))
+        .map((m) => m.id)
+    );
     const courseStructuredLessons = structuredLessons
-      .filter((l) => l.courseId === activeCourse.id)
+      .filter((l) => {
+        if (l.courseId !== activeCourse.id) return false;
+        if (isAdmin) return true;
+        const lessonPublished =
+          l.enStatus === 'published' || (lang === 'rw' && l.rwStatus === 'published');
+        if (!lessonPublished) return false;
+        if (l.moduleId && modules.some((m) => m.courseId === activeCourse.id)) {
+          return publishedModuleIds.has(l.moduleId);
+        }
+        return true;
+      })
       .sort((a, b) => (a.dayNumber ?? 0) - (b.dayNumber ?? 0));
     const structuredRec = courseStructuredLessons.find((l) => l.dayNumber === selectedDay) ?? null;
+
+    if (activeCourse.id !== 'challenge-28' && !structuredRec) {
+      return (
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+          <button
+            type="button"
+            onClick={() => onSelectDay(null)}
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#5D5D66] hover:text-[#0D0D0F]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{lang === 'en' ? 'Back to Course Syllabus' : 'Subira ku rutonde rw’amasomo'}</span>
+          </button>
+          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 sm:p-12 text-center space-y-4">
+            <Lock className="w-8 h-8 text-[#5D5D66] mx-auto" />
+            <h2 className="text-[24px] tracking-[-0.02em] font-display font-bold text-[#0D0D0F]">
+              {lang === 'en'
+                ? `Day ${selectedDay} is not published yet`
+                : `Umunsi wa ${selectedDay} nturashyirwa ahagaragara`}
+            </h2>
+            <p className="text-[15px] text-[#5D5D66] max-w-lg mx-auto leading-relaxed">
+              {lang === 'en'
+                ? 'This lesson is currently being prepared by our instructors and is only visible to staff until published.'
+                : 'Iri somo riracyategurwa n’abarimu kandi rizagaragara nirirangira gushyirwa ahagaragara.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => onSelectDay(null)}
+              className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+            >
+              {lang === 'en' ? 'View Published Lessons' : 'Reba amasomo yashyizwe ahagaragara'}
+            </button>
+          </div>
+        </div>
+      );
+    }
 
     const baseLesson = LESSONS_28.find((l) => l.dayNumber === selectedDay) || LESSONS_28[0];
     const override = activeCourse.id === 'challenge-28' ? customLessonsMap[selectedDay] : undefined;
@@ -874,6 +924,7 @@ export function CoursesView({
       : modules.find(
           (m) => m.courseId === activeCourse.id && m.orderIndex === lesson.weekNumber - 1
         ) ?? null;
+    const modulePublished = !parentModule || Boolean(parentModule.isPublished) || isAdmin;
     const releaseLock = resolveLessonReleaseLock({
       courseModule: parentModule,
       lesson: structuredRec,
@@ -881,10 +932,11 @@ export function CoursesView({
     });
 
     const accessAllowed = Boolean(
-      structuredRec?.isSample ||
-        (activeCourse.id === 'challenge-28' && lesson.isSample) ||
-        isFreeCourse ||
-        hasFullAccess
+      modulePublished &&
+        (structuredRec?.isSample ||
+          (activeCourse.id === 'challenge-28' && lesson.isSample) ||
+          isFreeCourse ||
+          hasFullAccess)
     );
     const unlocked = !releaseLock.locked && accessAllowed;
     const totalCourseDays = Math.max(
@@ -2083,17 +2135,29 @@ export function CoursesView({
           const courseModules = modules
             .filter((m) => m.courseId === activeCourse.id && (m.isPublished || isAdmin))
             .sort((a, b) => a.orderIndex - b.orderIndex);
+          const publishedModIds = new Set(courseModules.map((m) => m.id));
           const courseStructuredLessons = structuredLessons
-            .filter((l) => l.courseId === activeCourse.id)
+            .filter((l) => {
+              if (l.courseId !== activeCourse.id) return false;
+              if (isAdmin) return true;
+              const isPub = l.enStatus === 'published' || (lang === 'rw' && l.rwStatus === 'published');
+              if (!isPub) return false;
+              if (l.moduleId && modules.some((m) => m.courseId === activeCourse.id)) {
+                return publishedModIds.has(l.moduleId);
+              }
+              return true;
+            })
             .sort((a, b) => (a.dayNumber ?? 0) - (b.dayNumber ?? 0));
           const hasStructured = courseModules.length > 0 && courseStructuredLessons.length > 0;
           const sampleDays = hasStructured
             ? courseStructuredLessons.filter((l) => l.isSample).map((l) => l.dayNumber)
             : activeCourse.id === 'challenge-28'
               ? [1, 2, 8, 15, 22]
-              : [1];
+              : [];
           const resumeDay =
-            lastVisitedByCourse[activeCourse.id] || activeEnrollment?.currentDay || 1;
+            lastVisitedByCourse[activeCourse.id] ||
+            activeEnrollment?.currentDay ||
+            (hasStructured ? courseStructuredLessons[0]?.dayNumber ?? 1 : 1);
           const qSyll = syllabusSearch.trim().toLowerCase();
 
           return (
@@ -2101,33 +2165,37 @@ export function CoursesView({
               {/* Quick Navigation Strip */}
               <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSelectDay(resumeDay)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>
-                      {lang === 'en'
-                        ? `Jump to Day ${resumeDay}`
-                        : `Fungura Umunsi wa ${resumeDay}`}
-                    </span>
-                  </button>
-                  <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                    <span className="text-[#5D5D66] ml-1">
-                      {lang === 'en' ? 'Free Samples:' : 'Ubuntu:'}
-                    </span>
-                    {sampleDays.map((sDay) => (
-                      <button
-                        key={sDay}
-                        type="button"
-                        onClick={() => onSelectDay(sDay)}
-                        className="px-2.5 py-1.5 font-mono text-sm bg-white border border-black/15 rounded-lg hover:border-[#0D7A5F]"
-                      >
-                        D{sDay}
-                      </button>
-                    ))}
-                  </div>
+                  {(hasStructured || activeCourse.id === 'challenge-28') && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectDay(resumeDay)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'en'
+                          ? `Jump to Day ${resumeDay}`
+                          : `Fungura Umunsi wa ${resumeDay}`}
+                      </span>
+                    </button>
+                  )}
+                  {sampleDays.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-sm">
+                      <span className="text-[#5D5D66] ml-1">
+                        {lang === 'en' ? 'Free Samples:' : 'Ubuntu:'}
+                      </span>
+                      {sampleDays.map((sDay) => (
+                        <button
+                          key={sDay}
+                          type="button"
+                          onClick={() => onSelectDay(sDay)}
+                          className="px-2.5 py-1.5 font-mono text-sm bg-white border border-black/15 rounded-lg hover:border-[#0D7A5F]"
+                        >
+                          D{sDay}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">

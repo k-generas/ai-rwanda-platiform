@@ -270,8 +270,8 @@ export interface CourseScaffoldLessonItem {
   isSample: boolean;
   isRequired: boolean;
   estimatedMinutes: number;
-  enStatus: 'published';
-  rwStatus: 'published';
+  enStatus: 'draft' | 'published';
+  rwStatus: 'draft' | 'translation_needed' | 'published';
   titleEn: string;
   titleRw: string;
   summaryEn: string;
@@ -313,9 +313,9 @@ export function buildCourseScaffoldPayload(params: {
       orderIndex: wk,
       titleEn: `Module ${wk} — ${params.courseTitleEn} (Phase ${wk})`,
       titleRw: `Igice cya ${wk} — ${params.courseTitleRw} (Icyiciro ${wk})`,
-      summaryEn: `Structured weekly learning module ${wk} following the AI Education Rwanda 16-part delivery standard.`,
-      summaryRw: `Igice cya ${wk} cy’amasomo gikurikiza imiterere y’ubuziranenge ya AI Education Rwanda.`,
-      isPublished: true
+      summaryEn: `Draft weekly learning module ${wk}. Edit title, add lessons, and publish when ready.`,
+      summaryRw: `Igice cya ${wk} kirimo gutegurwa. Hindura umutwe, ongeramo amasomo hanyuma ushyire ahagaragara.`,
+      isPublished: false
     };
   });
 
@@ -323,7 +323,7 @@ export function buildCourseScaffoldPayload(params: {
   const lessons: CourseScaffoldLessonItem[] = Array.from({ length: safeDays }, (_, idx) => {
     const day = idx + 1;
     const wk = Math.min(safeWeeks, Math.floor(idx / daysPerWeek) + 1);
-    const isSample = params.markFirstDayAsSample !== false && (day === 1 || (safeDays >= 8 && day % 7 === 1));
+    const isSample = Boolean(params.markFirstDayAsSample) && (day === 1 || (safeDays >= 8 && day % 7 === 1));
     const blocksEn = blueprintPreset.buildBlocks();
     const blocksRw = blueprintPreset.buildBlocks();
     return {
@@ -336,12 +336,12 @@ export function buildCourseScaffoldPayload(params: {
       isSample,
       isRequired: true,
       estimatedMinutes: 15,
-      enStatus: 'published',
-      rwStatus: 'published',
-      titleEn: `Day ${day} — Practical AI Lesson`,
-      titleRw: `Umunsi wa ${day} — Isomo Ngiro rya AI`,
-      summaryEn: `Day ${day} of ${params.courseTitleEn}: practical concepts, Rwanda-relevant example, step-by-step exercise, and verification check.`,
-      summaryRw: `Umunsi wa ${day} muri ${params.courseTitleRw}: ubumenyi ngiro, urugero rwo mu Rwanda, umwitozo n’isuzuma.`,
+      enStatus: 'draft',
+      rwStatus: 'draft',
+      titleEn: `Day ${day} — Draft Lesson (Replace Title)`,
+      titleRw: `Umunsi wa ${day} — Isomo Rirategurwa`,
+      summaryEn: `Draft summary for Day ${day} of ${params.courseTitleEn}. Replace with your lesson objectives, instructions, and Rwanda example before publishing.`,
+      summaryRw: `Incamake y’Umunsi wa ${day} muri ${params.courseTitleRw}. Hindura ubu busobanuro mbere yo gushyira ahagaragara.`,
       objectivesEn: [
         `Understand the core objective of Day ${day}.`,
         'Apply the concept in a guided workflow or prompt test.',
@@ -409,6 +409,8 @@ export interface CourseChecklistItem {
   passed: boolean;
   required: boolean;
   detail: string;
+  actionTab?: 'overview' | 'curriculum' | 'preview';
+  actionLabel?: string;
 }
 
 export interface CourseChecklistResult {
@@ -427,10 +429,16 @@ export function evaluateCoursePublishChecklist(
   const courseLessons = lessons.filter((l) => l.courseId === course.id);
   const requiredLessons = courseLessons.filter((l) => l.isRequired !== false);
   const lessonsWithEnBlocks = requiredLessons.filter((l) => parseLessonBlocks(l.blocksEnJson).length > 0);
+  const publishedRequiredLessons = requiredLessons.filter((l) => l.enStatus === 'published');
   const lessonsWithRw = courseLessons.filter(
     (l) => l.rwStatus === 'published' || parseLessonBlocks(l.blocksRwJson).length > 0
   );
-  const sampleCount = courseLessons.filter((l) => l.isSample).length;
+  const publishedSampleCount = courseLessons.filter(
+    (l) => l.isSample && l.enStatus === 'published'
+  ).length;
+  const draftSampleCount = courseLessons.filter(
+    (l) => l.isSample && l.enStatus !== 'published'
+  ).length;
 
   const items: CourseChecklistItem[] = [
     {
@@ -438,28 +446,36 @@ export function evaluateCoursePublishChecklist(
       label: 'Bilingual Course Title & Subtitle (EN & RW)',
       required: true,
       passed: Boolean(course.title.en.trim() && course.title.rw.trim() && course.subtitle.en.trim()),
-      detail: course.title.en && course.title.rw ? 'Both EN and RW titles set' : 'Add both EN and RW course titles'
+      detail: course.title.en && course.title.rw ? 'Both EN and RW titles set' : 'Add both EN and RW course titles',
+      actionTab: 'overview',
+      actionLabel: 'Fix Course Info'
     },
     {
       id: 'outcomes',
       label: 'Course Description & Learning Outcomes',
       required: true,
       passed: Boolean(course.description.en.trim().length > 20 && course.outcomes.en.length > 0),
-      detail: `${course.outcomes.en.length} learning outcomes defined`
+      detail: `${course.outcomes.en.length} learning outcomes defined`,
+      actionTab: 'overview',
+      actionLabel: 'Add Outcomes'
     },
     {
       id: 'pricing',
       label: 'Tuition Pricing & Duration Configured',
       required: true,
       passed: (course.isFree || course.priceRwf >= 0) && course.durationDays >= 1,
-      detail: course.isFree ? 'Free course' : `${course.priceRwf.toLocaleString()} RWF · ${course.durationDays} days`
+      detail: course.isFree ? 'Free course' : `${course.priceRwf.toLocaleString()} RWF · ${course.durationDays} days`,
+      actionTab: 'overview',
+      actionLabel: 'Edit Pricing'
     },
     {
       id: 'modules',
       label: 'At Least 1 Published Curriculum Module',
       required: true,
       passed: courseModules.some((m) => m.isPublished),
-      detail: `${courseModules.filter((m) => m.isPublished).length}/${courseModules.length} published modules`
+      detail: `${courseModules.filter((m) => m.isPublished).length}/${courseModules.length} published modules`,
+      actionTab: 'curriculum',
+      actionLabel: 'Go to Modules'
     },
     {
       id: 'lesson_blocks',
@@ -468,22 +484,48 @@ export function evaluateCoursePublishChecklist(
       passed: courseLessons.length > 0 && lessonsWithEnBlocks.length === requiredLessons.length,
       detail:
         courseLessons.length === 0
-          ? 'No Firestore lessons synced yet (use "Import 28-Day Blueprint" or add lessons)'
-          : `${lessonsWithEnBlocks.length}/${requiredLessons.length} required lessons have structured blocks`
+          ? 'No lessons created yet. Add modules and lessons in Step 2.'
+          : `${lessonsWithEnBlocks.length}/${requiredLessons.length} required lessons have structured blocks`,
+      actionTab: 'curriculum',
+      actionLabel: 'Edit Lessons'
+    },
+    {
+      id: 'published_lessons',
+      label: 'Required Lessons Published (Not Draft)',
+      required: true,
+      passed:
+        courseLessons.length > 0 &&
+        requiredLessons.length > 0 &&
+        publishedRequiredLessons.length === requiredLessons.length,
+      detail:
+        courseLessons.length === 0
+          ? 'Create and publish at least one lesson first'
+          : `${publishedRequiredLessons.length}/${requiredLessons.length} required lessons published (${requiredLessons.length - publishedRequiredLessons.length} still in draft)`,
+      actionTab: 'curriculum',
+      actionLabel: 'Publish Lessons'
     },
     {
       id: 'rw_coverage',
       label: 'Kinyarwanda Lesson Content Coverage',
       required: false,
       passed: courseLessons.length > 0 && lessonsWithRw.length === courseLessons.length,
-      detail: `${lessonsWithRw.length}/${courseLessons.length} lessons have Kinyarwanda blocks`
+      detail: `${lessonsWithRw.length}/${courseLessons.length} lessons have Kinyarwanda blocks`,
+      actionTab: 'curriculum',
+      actionLabel: 'Translate Lessons'
     },
     {
       id: 'sample_preview',
-      label: 'Free Sample Preview Lesson Enabled',
+      label: 'Published Free Sample Preview Lesson',
       required: false,
-      passed: sampleCount > 0,
-      detail: `${sampleCount} free sample preview lesson(s)`
+      passed: publishedSampleCount > 0,
+      detail:
+        publishedSampleCount > 0
+          ? `${publishedSampleCount} published sample lesson(s) open for public preview`
+          : draftSampleCount > 0
+            ? `${draftSampleCount} lesson(s) marked sample, but still in draft (hidden from public until published)`
+            : 'No published free sample lesson enabled yet',
+      actionTab: 'curriculum',
+      actionLabel: 'Configure Samples'
     }
   ];
 

@@ -33,6 +33,24 @@
       ]
     },
     {
+      "collectionGroup": "lessons",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isSample", "order": "ASCENDING" },
+        { "fieldPath": "enStatus", "order": "ASCENDING" },
+        { "fieldPath": "releaseAtMs", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "lessons",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "courseId", "order": "ASCENDING" },
+        { "fieldPath": "enStatus", "order": "ASCENDING" },
+        { "fieldPath": "releaseAtMs", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "supportTickets",
       "queryScope": "COLLECTION",
       "fields": [

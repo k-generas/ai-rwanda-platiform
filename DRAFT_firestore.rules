@@ -896,19 +896,37 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isSuperadmin();
     }
 
-    // Public course catalog, managed by education staff
+    // Public course catalog, managed by education staff (draft/in_review/archived blocked from non-staff)
     match /courses/{courseId} {
-      allow get: if isValidId(courseId);
-      allow list: if true;
+      allow get: if isValidId(courseId) && (
+        isAnyStaff() ||
+        (
+          existing().status in ['active', 'upcoming', 'scheduled'] &&
+          (!('visibility' in existing()) ||
+            existing().visibility in ['public', 'unlisted'] ||
+            (isSignedIn()
+              && isAccountActive()
+              && exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId))
+              && get(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId)).data.status == 'active'))
+        )
+      );
+      allow list: if isAnyStaff() || resource.data.status in ['active', 'upcoming', 'scheduled'];
       allow create: if isValidId(courseId) && isEducationStaff() && isValidCourse(incoming()) && incoming().updatedAt == request.time;
       allow update: if isValidId(courseId) && isEducationStaff() && isValidCourse(incoming()) && incoming().updatedAt == request.time;
       allow delete: if isValidId(courseId) && isSuperadmin();
     }
 
-    // Course modules (browsable for syllabus outline, managed by education staff)
+    // Course modules (only published modules readable outside staff)
     match /modules/{moduleId} {
-      allow get: if isValidId(moduleId);
-      allow list: if true;
+      allow get: if isValidId(moduleId) && (
+        isAnyStaff() ||
+        (
+          existing().isPublished == true &&
+          (!exists(/databases/$(database)/documents/courses/$(existing().courseId)) ||
+            get(/databases/$(database)/documents/courses/$(existing().courseId)).data.status in ['active', 'upcoming', 'scheduled'])
+        )
+      );
+      allow list: if isAnyStaff() || resource.data.isPublished == true;
       allow create, update: if isValidId(moduleId) && isEducationStaff() && isValidModule(incoming()) && incoming().updatedAt == request.time;
       allow delete: if isValidId(moduleId) && isEducationStaff();
     }
@@ -924,11 +942,22 @@ service cloud.firestore {
           || request.time.toMillis() >= get(/databases/$(database)/documents/modules/$(existing().moduleId)).data.releaseAtMs);
     }
 
-    // Bilingual lessons (staff bypasses releaseAtMs; learners cannot read unreleased lessons)
+    function isLessonPubliclyPublishedOnGet() {
+      return existing().enStatus == 'published'
+        && (!exists(/databases/$(database)/documents/courses/$(existing().courseId))
+          || get(/databases/$(database)/documents/courses/$(existing().courseId)).data.status in ['active', 'upcoming', 'scheduled'])
+        && (!('moduleId' in existing())
+          || !(existing().moduleId is string)
+          || existing().moduleId == ''
+          || !exists(/databases/$(database)/documents/modules/$(existing().moduleId))
+          || get(/databases/$(database)/documents/modules/$(existing().moduleId)).data.isPublished == true);
+    }
+
+    // Bilingual lessons (drafts & unreleased lessons strictly hidden from learners and public visitors)
     match /lessons/{lessonId} {
       allow get: if isValidId(lessonId) && (
         isEducationStaff() ||
-        (isLessonTimeReleasedOnGet() && (
+        (isLessonPubliclyPublishedOnGet() && isLessonTimeReleasedOnGet() && (
           existing().isSample == true ||
           (isSignedIn()
             && isAccountActive()
@@ -937,7 +966,8 @@ service cloud.firestore {
         ))
       );
       allow list: if isEducationStaff() || (
-        (!('releaseAtMs' in resource.data) || !(resource.data.releaseAtMs is number) || request.time.toMillis() >= resource.data.releaseAtMs)
+        resource.data.enStatus == 'published'
+        && (!('releaseAtMs' in resource.data) || !(resource.data.releaseAtMs is number) || request.time.toMillis() >= resource.data.releaseAtMs)
         && (
           resource.data.isSample == true ||
           (isSignedIn()
