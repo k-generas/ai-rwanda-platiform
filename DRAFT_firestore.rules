@@ -127,7 +127,7 @@ service cloud.firestore {
 
     function isValidCourse(data) {
       return data.keys().hasAll(['id', 'slug', 'code', 'status', 'priceRwf', 'durationDays', 'titleEn', 'titleRw', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'slug', 'code', 'status', 'category', 'visibility', 'isFree', 'priceRwf', 'durationDays', 'capacity', 'enrolledCount', 'certificateEligible', 'levelRange', 'ownerUid', 'startDate', 'endDate', 'coverImageUrl', 'promoVideoUrl', 'promoVideoAssetId', 'prerequisitesText', 'seoTitle', 'seoDescription', 'ogTitle', 'ogDescription', 'ogImageUrl', 'seoKeywords', 'noIndex', 'titleEn', 'titleRw', 'subtitleEn', 'subtitleRw', 'descriptionEn', 'descriptionRw', 'outcomesEn', 'outcomesRw', 'audienceEn', 'audienceRw', 'deviceNoteEn', 'deviceNoteRw', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slug', 'code', 'status', 'category', 'visibility', 'isFree', 'priceRwf', 'durationDays', 'capacity', 'enrolledCount', 'certificateEligible', 'levelRange', 'ownerUid', 'startDate', 'endDate', 'coverImageUrl', 'promoVideoUrl', 'promoVideoAssetId', 'prerequisitesText', 'prerequisitesRw', 'gradingConfigJson', 'practicalProjectsJson', 'allowCustomProject', 'seoTitle', 'seoDescription', 'ogTitle', 'ogDescription', 'ogImageUrl', 'seoKeywords', 'noIndex', 'titleEn', 'titleRw', 'subtitleEn', 'subtitleRw', 'descriptionEn', 'descriptionRw', 'outcomesEn', 'outcomesRw', 'audienceEn', 'audienceRw', 'deviceNoteEn', 'deviceNoteRw', 'updatedAt'])
         && isValidId(data.id)
         && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 128
         && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
@@ -150,6 +150,10 @@ service cloud.firestore {
         && (!('promoVideoUrl' in data) || (data.promoVideoUrl is string && data.promoVideoUrl.size() <= 1000))
         && (!('promoVideoAssetId' in data) || (data.promoVideoAssetId is string && data.promoVideoAssetId.size() <= 128))
         && (!('prerequisitesText' in data) || (data.prerequisitesText is string && data.prerequisitesText.size() <= 500))
+        && (!('prerequisitesRw' in data) || (data.prerequisitesRw is string && data.prerequisitesRw.size() <= 500))
+        && (!('gradingConfigJson' in data) || (data.gradingConfigJson is string && data.gradingConfigJson.size() <= 4000))
+        && (!('practicalProjectsJson' in data) || (data.practicalProjectsJson is string && data.practicalProjectsJson.size() <= 30000))
+        && (!('allowCustomProject' in data) || data.allowCustomProject is bool)
         && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 160))
         && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
         && (!('ogTitle' in data) || (data.ogTitle is string && data.ogTitle.size() <= 160))
@@ -277,7 +281,7 @@ service cloud.firestore {
 
     function isValidEnrollment(data) {
       return data.keys().hasAll(['id', 'userId', 'courseId', 'userEmail', 'userName', 'status', 'paymentRef', 'amountRwf', 'completedDays', 'currentDay', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'userId', 'courseId', 'userEmail', 'userName', 'status', 'accessType', 'paymentRef', 'amountRwf', 'couponCode', 'referralCode', 'discountRwf', 'cohortId', 'cohortName', 'completedDays', 'currentDay', 'grantedBy', 'grantReason', 'expiresAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'courseId', 'userEmail', 'userName', 'status', 'accessType', 'paymentRef', 'amountRwf', 'couponCode', 'referralCode', 'discountRwf', 'cohortId', 'cohortName', 'completedDays', 'completedLessonIds', 'currentDay', 'grantedBy', 'grantReason', 'expiresAt', 'createdAt', 'updatedAt'])
         && isValidCompositeId(data.id)
         && isValidId(data.userId)
         && isValidId(data.courseId)
@@ -294,6 +298,7 @@ service cloud.firestore {
         && (!('cohortName' in data) || (data.cohortName is string && data.cohortName.size() <= 120))
         && data.completedDays is list && data.completedDays.size() <= 365
         && (data.completedDays.size() == 0 || data.completedDays[0] is number)
+        && (!('completedLessonIds' in data) || (data.completedLessonIds is list && data.completedLessonIds.size() <= 365 && (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string)))
         && data.currentDay is number && data.currentDay >= 1 && data.currentDay <= 365
         && (!('grantedBy' in data) || (data.grantedBy is string && data.grantedBy.size() <= 128))
         && (!('grantReason' in data) || (data.grantReason is string && data.grantReason.size() <= 400))
@@ -320,13 +325,15 @@ service cloud.firestore {
 
     function isValidSubmission(data) {
       return data.keys().hasAll(['id', 'userId', 'userName', 'userEmail', 'courseId', 'projectKey', 'title', 'problemStatement', 'toolsUsed', 'documentationSummary', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'userId', 'userName', 'userEmail', 'courseId', 'projectKey', 'title', 'problemStatement', 'toolsUsed', 'artifactUrl', 'documentationSummary', 'status', 'score', 'reviewerFeedback', 'assignedReviewerUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userName', 'userEmail', 'courseId', 'projectKey', 'customProjectId', 'customProjectTitle', 'title', 'problemStatement', 'toolsUsed', 'artifactUrl', 'documentationSummary', 'status', 'score', 'criterionScoresJson', 'reviewerFeedback', 'assignedReviewerUid', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.userId)
         && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
         && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 200
         && isValidId(data.courseId)
         && data.projectKey in ['study_assistant', 'auto_registration', 'customer_inquiry', 'content_planning', 'research_assistant', 'independent_final', 'custom']
+        && (!('customProjectId' in data) || (data.customProjectId is string && data.customProjectId.size() <= 128))
+        && (!('customProjectTitle' in data) || (data.customProjectTitle is string && data.customProjectTitle.size() <= 180))
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
         && data.problemStatement is string && data.problemStatement.size() >= 10 && data.problemStatement.size() <= 2000
         && data.toolsUsed is list && data.toolsUsed.size() >= 1 && data.toolsUsed.size() <= 10 && data.toolsUsed[0] is string
@@ -334,6 +341,7 @@ service cloud.firestore {
         && data.documentationSummary is string && data.documentationSummary.size() >= 10 && data.documentationSummary.size() <= 3000
         && data.status in ['submitted', 'under_review', 'approved', 'needs_revision']
         && (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100))
+        && (!('criterionScoresJson' in data) || (data.criterionScoresJson is string && data.criterionScoresJson.size() <= 4000))
         && (!('reviewerFeedback' in data) || (data.reviewerFeedback is string && data.reviewerFeedback.size() <= 1500))
         && (!('assignedReviewerUid' in data) || (data.assignedReviewerUid is string && data.assignedReviewerUid.size() <= 128))
         && data.createdAt is timestamp
@@ -568,7 +576,7 @@ service cloud.firestore {
 
     function isValidRubric(data) {
       return data.keys().hasAll(['id', 'courseId', 'problemWeight', 'approachWeight', 'implementationWeight', 'testingWeight', 'docsWeight', 'passThreshold', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'courseId', 'problemWeight', 'approachWeight', 'implementationWeight', 'testingWeight', 'docsWeight', 'passThreshold', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'courseId', 'problemWeight', 'approachWeight', 'implementationWeight', 'testingWeight', 'docsWeight', 'passThreshold', 'criteriaJson', 'updatedBy', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.courseId)
         && data.problemWeight is number && data.problemWeight >= 0 && data.problemWeight <= 100
@@ -577,6 +585,7 @@ service cloud.firestore {
         && data.testingWeight is number && data.testingWeight >= 0 && data.testingWeight <= 100
         && data.docsWeight is number && data.docsWeight >= 0 && data.docsWeight <= 100
         && data.passThreshold is number && data.passThreshold >= 0 && data.passThreshold <= 100
+        && (!('criteriaJson' in data) || (data.criteriaJson is string && data.criteriaJson.size() <= 20000))
         && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
         && data.updatedAt is timestamp;
     }
@@ -994,7 +1003,7 @@ service cloud.firestore {
       allow get: if isValidId(pathId) && (existing().isPublished == true || isEducationStaff());
       allow list: if resource.data.isPublished == true || isEducationStaff();
       allow create, update: if isValidId(pathId) && isEducationStaff() && isValidLearningPath(incoming()) && incoming().updatedAt == request.time;
-      allow delete: if isValidId(pathId) && isSuperadmin();
+      allow delete: if isValidId(pathId) && isEducationStaff();
     }
 
     // Payment records (learners can only initiate pending requests; verification/refunds restricted to Admin/Superadmin)
@@ -1064,7 +1073,7 @@ service cloud.firestore {
             && isAccountActive()
             && existing().status == 'active'
             && incoming().status == existing().status
-            && incoming().diff(existing()).affectedKeys().hasOnly(['completedDays', 'currentDay', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['completedDays', 'completedLessonIds', 'currentDay', 'updatedAt']))
         );
       allow delete: if isValidCompositeId(enrollmentId) && isSuperadmin();
     }
@@ -1112,7 +1121,7 @@ service cloud.firestore {
             && isAccountActive()
             && existing().status in ['submitted', 'needs_revision']
             && incoming().status == 'submitted'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'problemStatement', 'toolsUsed', 'artifactUrl', 'documentationSummary', 'status', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['projectKey', 'customProjectId', 'customProjectTitle', 'title', 'problemStatement', 'toolsUsed', 'artifactUrl', 'documentationSummary', 'status', 'updatedAt']))
         );
       allow delete: if isValidId(submissionId) && isSuperadmin();
     }
@@ -1248,7 +1257,7 @@ service cloud.firestore {
               || ('enrolledCount' in existing() && incoming().enrolledCount == existing().enrolledCount + 1))
             && (existing().capacity == 0 || incoming().enrolledCount <= existing().capacity))
         );
-      allow delete: if isValidId(cohortId) && isSuperadmin();
+      allow delete: if isValidId(cohortId) && isEducationStaff();
     }
 
     // Promotional coupons (learners may get exact uppercase coupon ID & atomically increment usedCount +1 during checkout)
@@ -1268,7 +1277,7 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt'])
             && incoming().usedCount == existing().usedCount + 1)
         );
-      allow delete: if isValidId(couponId) && isSuperadmin();
+      allow delete: if isValidId(couponId) && isAdmin();
     }
 
     // Dynamic programmes, workshops, bootcamps & upcoming cohorts (atomic +1/-1 registeredCount on RSVP)
@@ -1302,7 +1311,7 @@ service cloud.firestore {
       allow get: if isValidId(quizId) && (existing().isPublished == true || isReviewStaff());
       allow list: if resource.data.isPublished == true || isReviewStaff();
       allow create, update: if isValidId(quizId) && isEducationStaff() && isValidDynamicQuiz(incoming()) && incoming().updatedAt == request.time;
-      allow delete: if isValidId(quizId) && isSuperadmin();
+      allow delete: if isValidId(quizId) && isEducationStaff();
     }
 
     // Editable grading rubric weights per course
@@ -1369,7 +1378,7 @@ service cloud.firestore {
       allow get: if isValidId(resourceId) && (existing().isPublished == true || isEducationStaff());
       allow list: if resource.data.isPublished == true || isEducationStaff();
       allow create, update: if isValidId(resourceId) && isEducationStaff() && isValidResource(incoming()) && incoming().updatedAt == request.time;
-      allow delete: if isValidId(resourceId) && isSuperadmin();
+      allow delete: if isValidId(resourceId) && isEducationStaff();
     }
 
     // Immutable admin & founder audit logs (RLS: Superadmin sees all; other staff can ONLY read their own actions)

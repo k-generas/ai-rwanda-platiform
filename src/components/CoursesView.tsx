@@ -62,6 +62,8 @@ import { syncLearnerDailyPractice } from '../lib/streakSync';
 import {
   calculateCouponDiscount,
   formatReleaseDateLabel,
+  parseCourseGradingPolicy,
+  parseCourseProjects,
   resolveLessonReleaseLock
 } from '../lib/domain';
 import {
@@ -372,6 +374,7 @@ export function CoursesView({
     try {
       await updateDoc(doc(db, 'enrollments', `${user.uid}_${activeCourse.id}`), {
         completedDays: arrayUnion(dayNumber),
+        ...(structuredRec?.id ? { completedLessonIds: arrayUnion(structuredRec.id) } : {}),
         currentDay: Math.min(totalCourseDays, dayNumber + 1),
         updatedAt: serverTimestamp()
       });
@@ -437,6 +440,7 @@ export function CoursesView({
           amountRwf: 0,
           ...(pickedCohort ? { cohortId: pickedCohort.id, cohortName: pickedCohort.name } : {}),
           completedDays: [],
+          completedLessonIds: [],
           currentDay: 1,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
@@ -777,6 +781,7 @@ export function CoursesView({
               : {}),
             ...(pickedCohort ? { cohortId: pickedCohort.id, cohortName: pickedCohort.name } : {}),
             completedDays: [],
+            completedLessonIds: [],
             currentDay: 1,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp()
@@ -959,7 +964,10 @@ export function CoursesView({
       ? (lang === 'en' ? structuredRec.objectivesEn : structuredRec.objectivesRw) ?? []
       : lesson.objectives[lang];
 
-    const isCompleted = activeEnrollment?.completedDays.includes(displayDay) ?? false;
+    const isCompleted = Boolean(
+      activeEnrollment?.completedDays.includes(displayDay) ||
+        (structuredRec?.id && activeEnrollment?.completedLessonIds?.includes(structuredRec.id))
+    );
     const chosenOption = quizAnswer[displayDay] ?? null;
 
     if (activeCourse.id === 'challenge-28' && displayDay === 2 && !useStructuredReader && unlocked) {
@@ -1012,7 +1020,10 @@ export function CoursesView({
       const daySample = Boolean(sRec?.isSample || staticRec?.isSample);
       const dayUnlocked =
         !dReleaseLock.locked && Boolean(daySample || isFreeCourse || hasFullAccess);
-      const dayDone = Boolean(activeEnrollment?.completedDays.includes(dayNum));
+      const dayDone = Boolean(
+        activeEnrollment?.completedDays.includes(dayNum) ||
+          (sRec?.id && activeEnrollment?.completedLessonIds?.includes(sRec.id))
+      );
       const dayTitle = sRec
         ? lang === 'en'
           ? sRec.titleEn
@@ -1060,7 +1071,13 @@ export function CoursesView({
             </p>
             <p className="text-sm font-semibold text-[#0D0D0F] tabular-nums">
               {activeEnrollment
-                ? `${activeEnrollment.completedDays.length}/${totalCourseDays} ${lang === 'en' ? 'completed' : 'byarangiye'}`
+                ? `${Math.min(
+                    totalCourseDays,
+                    Math.max(
+                      activeEnrollment.completedDays.length,
+                      activeEnrollment.completedLessonIds?.length ?? 0
+                    )
+                  )}/${totalCourseDays} ${lang === 'en' ? 'completed' : 'byarangiye'}`
                 : `${totalCourseDays} ${lang === 'en' ? 'days' : 'iminsi'}`}
             </p>
           </div>
@@ -1814,13 +1831,20 @@ export function CoursesView({
   // COURSE DETAIL VIEW
   if (activeCourse) {
     const weeks = [1, 2, 3, 4];
-    const completedCount = activeEnrollment?.completedDays.length ?? 0;
+    const completedCount = Math.max(
+      activeEnrollment?.completedDays.length ?? 0,
+      activeEnrollment?.completedLessonIds?.length ?? 0
+    );
     const activeCohorts = cohorts.filter(
       (ch) => ch.courseId === activeCourse.id && ch.status !== 'archived'
     );
     const waitlistsEnabled = platformSettings?.enableWaitlists !== false;
     const couponsEnabled = platformSettings?.enableCoupons !== false;
     const isFreeCourse = Boolean(activeCourse.isFree || activeCourse.priceRwf === 0);
+    const displayPrerequisites =
+      lang === 'rw'
+        ? activeCourse.prerequisitesRw || activeCourse.prerequisitesText
+        : activeCourse.prerequisitesText;
 
     return (
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
@@ -1846,12 +1870,12 @@ export function CoursesView({
               {activeCourse.description[lang]}
             </p>
 
-            {activeCourse.prerequisitesText && (
+            {displayPrerequisites && (
               <div className="mb-6 bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 text-sm text-[#5D5D66]">
                 <strong className="text-[#0D0D0F]">
                   {lang === 'en' ? 'Prerequisites: ' : 'Ibisabwa mbere: '}
                 </strong>
-                {activeCourse.prerequisitesText}
+                {displayPrerequisites}
               </div>
             )}
 
@@ -2219,7 +2243,13 @@ export function CoursesView({
                         : 'bg-white text-[#5D5D66] border-black/10'
                     }`}
                   >
-                    {lang === 'en' ? '7 Levels & Grading Rubric' : 'Ibyiciro & Amanota'}
+                    {activeCourse.id === 'challenge-28'
+                      ? lang === 'en'
+                        ? '7 Levels & Grading Rubric'
+                        : 'Ibyiciro & Amanota'
+                      : lang === 'en'
+                        ? 'Grading & Projects'
+                        : 'Amanota & Imishinga'}
                   </button>
                   {onNavigate && (
                     <button
@@ -2227,120 +2257,207 @@ export function CoursesView({
                       onClick={() => onNavigate('projects')}
                       className="px-3 py-1.5 text-sm font-medium bg-white border border-black/15 rounded-lg hover:border-black/30"
                     >
-                      {lang === 'en' ? '6 Projects & Toolkits' : 'Imishinga 6'}
+                      {lang === 'en' ? 'Projects & Toolkits' : 'Imishinga & Ibikoresho'}
                     </button>
                   )}
                 </div>
               </div>
 
-              {detailTab === 'blueprint' ? (
-                <div className="space-y-8 pt-2">
-                  {/* Blueprint Master Specification PDF Link & Course Scope */}
-                  <div className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-mono text-[#0D7A5F] mb-1">
-                        ACADEMIC &amp; PRODUCT MASTER BLUEPRINT · VERSION 1.0
-                      </p>
-                      <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
-                        {lang === 'en'
-                          ? 'Grading Structure, 7-Level Alignment & Course Standards'
-                          : 'Imiterere y’Amanota n’Ibyiciro 7'}
-                      </h2>
-                      <p className="text-sm text-[#5D5D66] mt-1 max-w-2xl">
-                        {lang === 'en'
-                          ? 'Every lesson includes 16 structured sections (simple & technical explanations, Rwanda example, guided exercise, downloadable resource, verification check & reflection). Passing requires >=70% overall plus Final Project demonstration.'
-                          : 'Buri somo ririmo ibice 16 birimo imyitozo ngiro, urugero rwo mu Rwanda, impapuro n’isuzuma. Gutahukana impamyabumenyi bisaba nibura 70%.'}
-                      </p>
-                    </div>
-                    <a
-                      href="/assets/aistudio/first_28_day_AI_COURSE_f519e752.pdf"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#0D0D0F] text-white rounded-lg hover:bg-[#232329]"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>
-                        {lang === 'en' ? 'Open Master Blueprint PDF' : 'Fungura Inyandiko ya Blueprint'}
-                      </span>
-                    </a>
-                  </div>
+              {detailTab === 'blueprint' ? (() => {
+                const coursePolicy = parseCourseGradingPolicy(
+                  activeCourse,
+                  platformSettings?.certificateMinQuizAvg ?? 70,
+                  platformSettings?.certificateMinProjectScore ?? 70
+                );
+                const customProjects = parseCourseProjects(activeCourse);
+                const isChallengeBlueprint =
+                  activeCourse.id === 'challenge-28' && !activeCourse.gradingConfigJson;
 
-                  {/* Section 6 Assessment Weights */}
-                  <div>
-                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
-                      {lang === 'en'
-                        ? 'Section 6 Assessment Weighting (100%)'
-                        : 'Uko Amanota Agabanywa (100%)'}
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {BLUEPRINT_GRADING_BREAKDOWN.map((w) => (
-                        <div
-                          key={w.id}
-                          className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold text-[#0D0D0F]">
-                              {w.label[lang]}
-                            </span>
-                            <span className="text-[15px] font-mono font-semibold text-[#0D7A5F] tabular-nums">
-                              {w.weightPct}%
-                            </span>
-                          </div>
-                          <p className="text-sm text-[#5D5D66] leading-relaxed">
-                            {w.requirement[lang]}
+                return (
+                  <div className="space-y-8 pt-2">
+                    <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <p className="text-sm font-mono text-[#0D7A5F] mb-1">
+                            {activeCourse.code} ·{' '}
+                            {lang === 'en' ? 'COURSE GRADING & CERTIFICATE POLICY' : 'IMITERERE Y’AMANOTA'}
+                          </p>
+                          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                            {lang === 'en'
+                              ? 'Grading Structure & Certificate Requirements'
+                              : 'Imiterere y’Amanota n’Ibisabwa'}
+                          </h2>
+                          <p className="text-sm text-[#5D5D66] mt-1 max-w-2xl">
+                            {activeCourse.certificateEligible === false
+                              ? lang === 'en'
+                                ? 'This course is non-certificate (focused on practical skills).'
+                                : 'Iri somo ntiritanga impamyabumenyi.'
+                              : lang === 'en'
+                                ? `Minimum overall score: ${coursePolicy.minCombinedScore}%. ${coursePolicy.requireAllLessons ? 'All published lessons must be completed.' : 'Partial lesson completion accepted.'}`
+                                : `Amanota fatizo: ${coursePolicy.minCombinedScore}%.`}
                           </p>
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                        {isChallengeBlueprint && (
+                          <a
+                            href="/assets/aistudio/first_28_day_AI_COURSE_f519e752.pdf"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#0D0D0F] text-white rounded-lg hover:bg-[#232329]"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>
+                              {lang === 'en' ? 'Open Master Blueprint PDF' : 'Fungura Inyandiko ya Blueprint'}
+                            </span>
+                          </a>
+                        )}
+                      </div>
 
-                  {/* 7-Criterion Final Project Rubric */}
-                  <div>
-                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
-                      {lang === 'en'
-                        ? 'Final Project Rubric (7 Criteria · 30% Capstone)'
-                        : 'Ibipimo 7 by’Umushinga wa Nyuma (30%)'}
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {FINAL_PROJECT_RUBRIC_7.map((c) => (
-                        <div
-                          key={c.id}
-                          className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex items-start justify-between gap-4"
-                        >
-                          <div>
-                            <p className="text-sm font-semibold text-[#0D0D0F]">{c.criterion[lang]}</p>
-                            <p className="text-sm text-[#5D5D66] mt-0.5">{c.description[lang]}</p>
-                          </div>
-                          <span className="text-sm font-mono font-semibold text-[#0D7A5F] tabular-nums shrink-0">
-                            {c.weightPct}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 7-Level Skills Matrix */}
-                  <div>
-                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
-                      {lang === 'en' ? 'Seven-Level AI Skills Progression' : 'Ibyiciro 7 by’Ubumenyi'}
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {LEARNING_LEVELS.map((lvl) => (
-                        <div
-                          key={lvl.level}
-                          className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
-                        >
-                          <p className="text-sm font-mono text-[#0D7A5F] tabular-nums">
-                            Level 0{lvl.level} {lvl.codeRange ? `· ${lvl.codeRange}` : ''}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                          <p className="text-[#5D5D66]">{lang === 'en' ? 'Grading Mode' : 'Uburyo'}</p>
+                          <p className="font-mono font-semibold text-[#0D0D0F] mt-1">
+                            {coursePolicy.mode.replace('_', ' ')}
                           </p>
-                          <p className="text-[15px] font-semibold text-[#0D0D0F]">{lvl.title[lang]}</p>
-                          <p className="text-sm text-[#5D5D66]">{lvl.outcome[lang]}</p>
                         </div>
-                      ))}
+                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                          <p className="text-[#5D5D66]">{lang === 'en' ? 'Quizzes Weight' : 'Amasuzuma'}</p>
+                          <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                            {coursePolicy.quizWeightPct}% (min {coursePolicy.minQuizAvg}%)
+                          </p>
+                        </div>
+                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                          <p className="text-[#5D5D66]">{lang === 'en' ? 'Projects Weight' : 'Imishinga'}</p>
+                          <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                            {coursePolicy.projectWeightPct}% (min {coursePolicy.minProjectScore}%)
+                          </p>
+                        </div>
+                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                          <p className="text-[#5D5D66]">{lang === 'en' ? 'Lesson Progress' : 'Amasomo'}</p>
+                          <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                            {coursePolicy.completionWeightPct}%
+                          </p>
+                        </div>
+                      </div>
                     </div>
+
+                    {customProjects.length > 0 && (
+                      <div>
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                          {lang === 'en'
+                            ? `Practical Projects (${customProjects.length})`
+                            : `Imishinga Ngiro (${customProjects.length})`}
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {customProjects.map((proj) => (
+                            <div
+                              key={proj.id}
+                              className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
+                            >
+                              <p className="text-xs font-mono text-[#0D7A5F]">
+                                Project {proj.number} · {proj.tools.join(' · ')}
+                              </p>
+                              <p className="text-[15px] font-semibold text-[#0D0D0F]">
+                                {lang === 'en' ? proj.titleEn : proj.titleRw || proj.titleEn}
+                              </p>
+                              <p className="text-sm text-[#5D5D66]">
+                                {lang === 'en' ? proj.summaryEn : proj.summaryRw || proj.summaryEn}
+                              </p>
+                              {(proj.deliverableEn || proj.deliverableRw) && (
+                                <p className="text-xs font-mono text-[#0D0D0F] pt-1">
+                                  {lang === 'en' ? 'Deliverable: ' : 'Ibisabwa: '}
+                                  {lang === 'en'
+                                    ? proj.deliverableEn
+                                    : proj.deliverableRw || proj.deliverableEn}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {isChallengeBlueprint && (
+                      <>
+                        <div>
+                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                            {lang === 'en'
+                              ? 'Section 6 Assessment Weighting (100%)'
+                              : 'Uko Amanota Agabanywa (100%)'}
+                          </h3>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {BLUEPRINT_GRADING_BREAKDOWN.map((w) => (
+                              <div
+                                key={w.id}
+                                className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-sm font-semibold text-[#0D0D0F]">
+                                    {w.label[lang]}
+                                  </span>
+                                  <span className="text-[15px] font-mono font-semibold text-[#0D7A5F] tabular-nums">
+                                    {w.weightPct}%
+                                  </span>
+                                </div>
+                                <p className="text-sm text-[#5D5D66] leading-relaxed">
+                                  {w.requirement[lang]}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                            {lang === 'en'
+                              ? 'Final Project Rubric (7 Criteria · 30% Capstone)'
+                              : 'Ibipimo 7 by’Umushinga wa Nyuma (30%)'}
+                          </h3>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {FINAL_PROJECT_RUBRIC_7.map((c) => (
+                              <div
+                                key={c.id}
+                                className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex items-start justify-between gap-4"
+                              >
+                                <div>
+                                  <p className="text-sm font-semibold text-[#0D0D0F]">
+                                    {c.criterion[lang]}
+                                  </p>
+                                  <p className="text-sm text-[#5D5D66] mt-0.5">{c.description[lang]}</p>
+                                </div>
+                                <span className="text-sm font-mono font-semibold text-[#0D7A5F] tabular-nums shrink-0">
+                                  {c.weightPct}%
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                            {lang === 'en' ? 'Seven-Level AI Skills Progression' : 'Ibyiciro 7 by’Ubumenyi'}
+                          </h3>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {LEARNING_LEVELS.map((lvl) => (
+                              <div
+                                key={lvl.level}
+                                className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
+                              >
+                                <p className="text-sm font-mono text-[#0D7A5F] tabular-nums">
+                                  Level 0{lvl.level} {lvl.codeRange ? `· ${lvl.codeRange}` : ''}
+                                </p>
+                                <p className="text-[15px] font-semibold text-[#0D0D0F]">
+                                  {lvl.title[lang]}
+                                </p>
+                                <p className="text-sm text-[#5D5D66]">{lvl.outcome[lang]}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
-                </div>
-              ) : hasStructured ? (
+                );
+              })() : hasStructured ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -2477,7 +2594,10 @@ export function CoursesView({
                                   });
                                   const unlocked =
                                     !lesLock.locked && (les.isSample || isFreeCourse || hasFullAccess);
-                                  const done = activeEnrollment?.completedDays.includes(les.dayNumber);
+                                  const done = Boolean(
+                                    activeEnrollment?.completedDays.includes(les.dayNumber) ||
+                                      activeEnrollment?.completedLessonIds?.includes(les.id)
+                                  );
                                   return (
                                     <button
                                       key={les.id}
@@ -2674,7 +2794,11 @@ export function CoursesView({
                                   });
                                   const unlocked =
                                     !lesLock.locked && (lesson.isSample || hasFullAccess);
-                                  const done = activeEnrollment?.completedDays.includes(lesson.dayNumber);
+                                  const done = Boolean(
+                                    activeEnrollment?.completedDays.includes(lesson.dayNumber) ||
+                                      (sRec?.id &&
+                                        activeEnrollment?.completedLessonIds?.includes(sRec.id))
+                                  );
                                   return (
                                     <button
                                       key={lesson.dayNumber}

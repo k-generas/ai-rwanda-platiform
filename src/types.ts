@@ -238,6 +238,49 @@ export interface LearningPath {
   updatedAt?: unknown;
 }
 
+export interface CourseGradingPolicy {
+  mode: 'weighted' | 'quizzes_only' | 'project_only' | 'completion_only';
+  quizWeightPct: number;
+  projectWeightPct: number;
+  completionWeightPct: number;
+  minQuizAvg: number;
+  minProjectScore: number;
+  minCombinedScore: number;
+  requireAllLessons: boolean;
+}
+
+export interface CourseProjectDef {
+  id: string;
+  key:
+    | 'study_assistant'
+    | 'auto_registration'
+    | 'customer_inquiry'
+    | 'content_planning'
+    | 'research_assistant'
+    | 'independent_final'
+    | 'custom';
+  number: string;
+  titleEn: string;
+  titleRw: string;
+  summaryEn: string;
+  summaryRw: string;
+  deliverableEn: string;
+  deliverableRw: string;
+  tools: string[];
+  workflowStepsEn: string[];
+  workflowStepsRw: string[];
+  isRequired?: boolean;
+}
+
+export interface RubricCriterionWeight {
+  id: string;
+  labelEn: string;
+  labelRw: string;
+  descriptionEn?: string;
+  descriptionRw?: string;
+  weightPct: number;
+}
+
 export interface Course {
   id: string;
   slug: string;
@@ -259,6 +302,10 @@ export interface Course {
   promoVideoUrl?: string;
   promoVideoAssetId?: string;
   prerequisitesText?: string;
+  prerequisitesRw?: string;
+  gradingConfigJson?: string;
+  practicalProjectsJson?: string;
+  allowCustomProject?: boolean;
   seoTitle?: string;
   seoDescription?: string;
   ogTitle?: string;
@@ -568,6 +615,7 @@ export interface RubricConfig {
   testingWeight: number;
   docsWeight: number;
   passThreshold: number;
+  criteriaJson?: string;
   updatedBy: string;
   updatedAt?: unknown;
 }
@@ -637,6 +685,7 @@ export interface Enrollment {
   cohortId?: string;
   cohortName?: string;
   completedDays: number[];
+  completedLessonIds?: string[];
   currentDay: number;
   grantedBy?: string;
   grantReason?: string;
@@ -702,6 +751,8 @@ export interface ProjectSubmission {
     | 'research_assistant'
     | 'independent_final'
     | 'custom';
+  customProjectId?: string;
+  customProjectTitle?: string;
   title: string;
   problemStatement: string;
   toolsUsed: string[];
@@ -709,6 +760,7 @@ export interface ProjectSubmission {
   documentationSummary: string;
   status: 'submitted' | 'under_review' | 'approved' | 'needs_revision';
   score?: number;
+  criterionScoresJson?: string;
   reviewerFeedback?: string;
   assignedReviewerUid?: string;
   createdAt?: unknown;

@@ -39,6 +39,7 @@ import type {
   Cohort,
   Course,
   CourseModule,
+  CourseProjectDef,
   DynamicQuiz,
   Enrollment,
   EventRegistration,
@@ -71,7 +72,10 @@ import {
   evaluateCertificateEligibility,
   formatReleaseDateLabel,
   gradeDynamicQuiz,
+  parseCourseGradingPolicy,
+  parseCourseProjects,
   parseQuizQuestions,
+  parseRubricCriteria,
   resolveLessonReleaseLock,
   type QuizGradeResult
 } from '../lib/domain';
@@ -231,6 +235,8 @@ export function LearnerDashboard({
     activeEnrollments[0]?.courseId || catalog[0]?.id || 'challenge-28'
   );
   const [projKey, setProjKey] = useState<ProjectSubmission['projectKey']>('study_assistant');
+  const [projTrackId, setProjTrackId] = useState<string>('study_assistant');
+  const [customProjTitle, setCustomProjTitle] = useState('');
   const [projTitle, setProjTitle] = useState('');
   const [projProblem, setProjProblem] = useState('');
   const [projTools, setProjTools] = useState('ChatGPT, Google Gemini');
@@ -625,6 +631,11 @@ export function LearnerDashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQuiz, secondsLeft]);
 
+  const getPublishedLessonIds = (courseId: string) =>
+    structuredLessons
+      .filter((l) => l.courseId === courseId && l.enStatus === 'published')
+      .map((l) => l.id);
+
   const primaryEnrollment =
     activeEnrollments.find((e) => e.courseId === 'challenge-28') || activeEnrollments[0];
   const primaryCourse = catalog.find(
@@ -638,17 +649,23 @@ export function LearnerDashboard({
         submissions,
         existingCerts: certificates,
         minQuizAvg: platformSettings?.certificateMinQuizAvg ?? 70,
-        minProjectScore: platformSettings?.certificateMinProjectScore ?? 70
+        minProjectScore: platformSettings?.certificateMinProjectScore ?? 70,
+        publishedLessonIds: getPublishedLessonIds(primaryEnrollment.courseId)
       })
     : null;
 
-  const totalCompletedLessons = activeEnrollments.reduce(
-    (acc, enr) => acc + enr.completedDays.length,
-    0
-  );
+  const totalCompletedLessons = activeEnrollments.reduce((acc, enr) => {
+    const pubIds = getPublishedLessonIds(enr.courseId);
+    const done =
+      pubIds.length > 0 && Array.isArray(enr.completedLessonIds)
+        ? enr.completedLessonIds.filter((id) => pubIds.includes(id)).length
+        : enr.completedDays.length;
+    return acc + done;
+  }, 0);
   const totalEnrolledDays = activeEnrollments.reduce((acc, enr) => {
+    const pubIds = getPublishedLessonIds(enr.courseId);
     const c = catalog.find((item) => item.id === enr.courseId);
-    return acc + (c?.durationDays || 28);
+    return acc + (pubIds.length > 0 ? pubIds.length : c?.durationDays || 28);
   }, 0);
 
   const passedQuizBuckets = new Set(
@@ -826,6 +843,46 @@ export function LearnerDashboard({
     }
   };
 
+  const selectedProjCourse = useMemo(
+    () => catalog.find((c) => c.id === projCourseId) ?? catalog[0] ?? COURSES[0],
+    [catalog, projCourseId]
+  );
+
+  const courseProjectTracks: CourseProjectDef[] = useMemo(() => {
+    const parsed = parseCourseProjects(selectedProjCourse);
+    if (parsed.length > 0) return parsed;
+    if (selectedProjCourse?.id === 'challenge-28') {
+      return PRACTICAL_PROJECTS.map((p) => ({
+        id: p.key,
+        key: p.key,
+        number: p.number,
+        titleEn: p.title.en,
+        titleRw: p.title.rw,
+        summaryEn: p.summary.en,
+        summaryRw: p.summary.rw,
+        deliverableEn: p.deliverable.en,
+        deliverableRw: p.deliverable.rw,
+        tools: p.tools,
+        workflowStepsEn: p.workflowSteps.en,
+        workflowStepsRw: p.workflowSteps.rw,
+        isRequired: true
+      }));
+    }
+    return [];
+  }, [selectedProjCourse]);
+
+  useEffect(() => {
+    if (courseProjectTracks.length === 0) {
+      setProjTrackId('custom');
+      setProjKey('custom');
+    } else if (!courseProjectTracks.some((p) => p.id === projTrackId)) {
+      if (projTrackId !== 'custom' || selectedProjCourse?.allowCustomProject === false) {
+        setProjTrackId(courseProjectTracks[0].id);
+        setProjKey(courseProjectTracks[0].key);
+      }
+    }
+  }, [courseProjectTracks, projTrackId, selectedProjCourse?.allowCustomProject]);
+
   const handleSubmitProject = async (e: React.FormEvent) => {
     e.preventDefault();
     setProjSaving(true);
@@ -838,6 +895,18 @@ export function LearnerDashboard({
       .filter(Boolean)
       .slice(0, 10);
 
+    const matchedTrack = courseProjectTracks.find((p) => p.id === projTrackId) ?? null;
+    const effectiveKey: ProjectSubmission['projectKey'] = matchedTrack
+      ? matchedTrack.key
+      : projTrackId === 'custom'
+        ? 'custom'
+        : projKey;
+    const effectiveTrackTitle = matchedTrack
+      ? lang === 'en'
+        ? matchedTrack.titleEn
+        : matchedTrack.titleRw || matchedTrack.titleEn
+      : customProjTitle.trim();
+
     try {
       await setDoc(doc(db, 'projectSubmissions', subId), {
         id: subId,
@@ -845,7 +914,9 @@ export function LearnerDashboard({
         userName: profile?.displayName || user.displayName || 'Learner',
         userEmail: user.email || '',
         courseId: projCourseId || 'challenge-28',
-        projectKey: projKey,
+        projectKey: effectiveKey,
+        ...(matchedTrack?.id ? { customProjectId: matchedTrack.id.slice(0, 128) } : {}),
+        ...(effectiveTrackTitle ? { customProjectTitle: effectiveTrackTitle.slice(0, 180) } : {}),
         title: projTitle.trim(),
         problemStatement: projProblem.trim(),
         toolsUsed: toolsList.length > 0 ? toolsList : ['ChatGPT'],
@@ -856,6 +927,7 @@ export function LearnerDashboard({
         updatedAt: serverTimestamp()
       });
       setProjTitle('');
+      setCustomProjTitle('');
       setProjProblem('');
       setProjUrl('');
       setProjSummary('');
@@ -1265,8 +1337,15 @@ export function LearnerDashboard({
             <div className="space-y-4">
               {activeEnrollments.map((enr) => {
                 const course = catalog.find((c) => c.id === enr.courseId) || COURSES[0];
-                const totalDays = Math.max(1, course.durationDays || 28);
-                const doneDays = enr.completedDays.length;
+                const pubIds = getPublishedLessonIds(enr.courseId);
+                const totalDays = Math.max(
+                  1,
+                  pubIds.length > 0 ? pubIds.length : course.durationDays || 28
+                );
+                const doneDays =
+                  pubIds.length > 0 && Array.isArray(enr.completedLessonIds)
+                    ? enr.completedLessonIds.filter((id) => pubIds.includes(id)).length
+                    : enr.completedDays.length;
                 const pct = Math.min(100, Math.round((doneDays / totalDays) * 100));
                 const cohort = enr.cohortId ? cohorts.find((ch) => ch.id === enr.cohortId) : undefined;
                 const nextStructuredLesson = structuredLessons.find(
@@ -1287,7 +1366,8 @@ export function LearnerDashboard({
                   submissions,
                   existingCerts: certificates,
                   minQuizAvg: platformSettings?.certificateMinQuizAvg ?? 70,
-                  minProjectScore: platformSettings?.certificateMinProjectScore ?? 70
+                  minProjectScore: platformSettings?.certificateMinProjectScore ?? 70,
+                  publishedLessonIds: pubIds
                 });
 
                 return (
@@ -1534,51 +1614,85 @@ export function LearnerDashboard({
       )}
 
       {/* TAB 2: ASSESSMENTS & DYNAMIC QUIZZES */}
-      {tab === 'quizzes' && (
+      {tab === 'quizzes' && (() => {
+        const assessCourse = primaryCourse || catalog[0] || COURSES[0];
+        const assessPolicy = parseCourseGradingPolicy(
+          assessCourse,
+          platformSettings?.certificateMinQuizAvg ?? 70,
+          platformSettings?.certificateMinProjectScore ?? 70
+        );
+        const assessRubric =
+          rubrics.find((r) => r.courseId === assessCourse?.id) || activeRubric;
+        const rubricCriteriaDisplay =
+          assessRubric || assessCourse?.id !== 'challenge-28'
+            ? parseRubricCriteria(assessRubric).map((c) => ({
+                name: lang === 'en' ? c.labelEn : c.labelRw || c.labelEn,
+                weight: `${c.weightPct}%`
+              }))
+            : FINAL_PROJECT_RUBRIC_7.map((c) => ({
+                name: c.criterion[lang],
+                weight: `${c.weightPct}%`
+              }));
+        const useChallengeBlueprintBreakdown =
+          assessCourse?.id === 'challenge-28' && !assessCourse?.gradingConfigJson;
+
+        return (
         <div className="space-y-8">
           <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-5">
             <div>
               <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-1">
                 {lang === 'en'
-                  ? `Course Assessment Weighting (${platformSettings?.certificateMinQuizAvg ?? 70}% Minimum Pass Threshold)`
-                  : `Imiterere y’Amasuzuma (${platformSettings?.certificateMinQuizAvg ?? 70}% Fatizo)`}
+                  ? `${assessCourse?.code || 'Course'} Assessment Weighting (${assessPolicy.minCombinedScore}% Minimum Pass Threshold)`
+                  : `Imiterere y’Amasuzuma (${assessPolicy.minCombinedScore}% Fatizo)`}
               </h2>
               <p className="text-sm text-[#5D5D66]">
                 {lang === 'en'
-                  ? 'Passing requires completing all weekly assessments, submitting & demonstrating your final project, and earning >=70% overall.'
-                  : 'Impamyabumenyi itangwa ku warangije amasuzuma yose, akamurika umushinga wa nyuma afite nibura 70%.'}
+                  ? `Mode: ${assessPolicy.mode.replace('_', ' ')} · Quizzes ${assessPolicy.quizWeightPct}% · Projects ${assessPolicy.projectWeightPct}% · Lessons ${assessPolicy.completionWeightPct}%`
+                  : `Uburyo: ${assessPolicy.mode.replace('_', ' ')} · Amasuzuma ${assessPolicy.quizWeightPct}% · Imishinga ${assessPolicy.projectWeightPct}%`}
               </p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-sm">
-              {BLUEPRINT_GRADING_BREAKDOWN.map((w) => (
-                <div key={w.id} className="bg-white border border-black/[0.06] rounded-xl p-3">
-                  <p className="text-[#5D5D66] leading-snug">{w.label[lang]}</p>
-                  <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1.5">
-                    {w.weightPct}%
+            {useChallengeBlueprintBreakdown ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-sm">
+                {BLUEPRINT_GRADING_BREAKDOWN.map((w) => (
+                  <div key={w.id} className="bg-white border border-black/[0.06] rounded-xl p-3">
+                    <p className="text-[#5D5D66] leading-snug">{w.label[lang]}</p>
+                    <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1.5">
+                      {w.weightPct}%
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <div className="bg-white border border-black/[0.06] rounded-xl p-3">
+                  <p className="text-[#5D5D66]">{lang === 'en' ? 'Quizzes & Tests' : 'Amasuzuma'}</p>
+                  <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                    {assessPolicy.quizWeightPct}% (min {assessPolicy.minQuizAvg}%)
                   </p>
                 </div>
-              ))}
-            </div>
+                <div className="bg-white border border-black/[0.06] rounded-xl p-3">
+                  <p className="text-[#5D5D66]">{lang === 'en' ? 'Practical Projects' : 'Imishinga'}</p>
+                  <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                    {assessPolicy.projectWeightPct}% (min {assessPolicy.minProjectScore}%)
+                  </p>
+                </div>
+                <div className="bg-white border border-black/[0.06] rounded-xl p-3">
+                  <p className="text-[#5D5D66]">{lang === 'en' ? 'Lesson Completion' : 'Amasomo'}</p>
+                  <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                    {assessPolicy.completionWeightPct}%{' '}
+                    {assessPolicy.requireAllLessons ? '(100% req.)' : ''}
+                  </p>
+                </div>
+              </div>
+            )}
             <div>
               <p className="text-sm font-semibold text-[#0D0D0F] mb-2">
                 {lang === 'en'
-                  ? 'Final Project 7-Criterion Rubric (30% Weight)'
-                  : 'Ibipimo 7 by’Umushinga wa Nyuma (30%)'}
+                  ? `Project Evaluation Rubric (${rubricCriteriaDisplay.length} Criteria · Pass ≥${assessRubric?.passThreshold ?? 70}%)`
+                  : `Ibipimo by’Umushinga (${rubricCriteriaDisplay.length} · Fatizo ≥${assessRubric?.passThreshold ?? 70}%)`}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[15px]">
-                {(activeRubric
-                  ? [
-                      { name: 'Problem', weight: `${activeRubric.problemWeight}%` },
-                      { name: 'Workflow Design', weight: `${activeRubric.approachWeight}%` },
-                      { name: 'Implementation', weight: `${activeRubric.implementationWeight}%` },
-                      { name: 'Testing & Safety', weight: `${activeRubric.testingWeight}%` },
-                      { name: 'Documentation', weight: `${activeRubric.docsWeight}%` }
-                    ]
-                  : FINAL_PROJECT_RUBRIC_7.map((c) => ({
-                      name: c.criterion[lang],
-                      weight: `${c.weightPct}%`
-                    }))
-                ).map((item) => (
+                {rubricCriteriaDisplay.map((item) => (
                   <div key={item.name} className="bg-white border border-black/[0.06] rounded-lg p-2.5">
                     <p className="text-[#5D5D66] leading-tight">{item.name}</p>
                     <p className="font-mono font-semibold text-[#0D0D0F] tabular-nums mt-1">
@@ -1837,7 +1951,8 @@ export function LearnerDashboard({
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB 3: PROJECT SUBMISSIONS */}
       {tab === 'projects' && (
@@ -1847,9 +1962,13 @@ export function LearnerDashboard({
               {lang === 'en' ? 'Submit Practical Project' : 'Tanga Umushinga Ngiro'}
             </h2>
             <p className="text-sm text-[#5D5D66] mb-5">
-              {lang === 'en'
-                ? 'Choose one of the 6 blueprint projects (including Project 06: Independent Final Project) or submit a custom AI workflow addressing a problem you understand.'
-                : 'Hitamo umwe mu mishinga 6 irimo umushinga wa nyuma wigenga cyangwa utange uwawe.'}
+              {courseProjectTracks.length > 0
+                ? lang === 'en'
+                  ? `Choose one of the ${courseProjectTracks.length} practical tracks for ${selectedProjCourse?.code}${selectedProjCourse?.allowCustomProject !== false ? ', or propose a custom AI workflow solving a real local problem.' : '.'}`
+                  : `Hitamo umwe mu mishinga ${courseProjectTracks.length} y’isomo rya ${selectedProjCourse?.code}.`
+                : lang === 'en'
+                  ? 'Propose and submit a practical AI project solving a real workflow problem for this course.'
+                  : 'Tanga umushinga wihariye ukemura ikibazo cya nyawo muri iri somo.'}
             </p>
 
             <form onSubmit={handleSubmitProject} className="space-y-4">
@@ -1875,20 +1994,46 @@ export function LearnerDashboard({
                   {lang === 'en' ? 'Project Track' : 'Icyiciro cy’umushinga'}
                 </label>
                 <select
-                  value={projKey}
-                  onChange={(e) => setProjKey(e.target.value as ProjectSubmission['projectKey'])}
+                  value={projTrackId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setProjTrackId(nextId);
+                    const matched = courseProjectTracks.find((p) => p.id === nextId);
+                    setProjKey(matched ? matched.key : 'custom');
+                  }}
                   className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg bg-white"
                 >
-                  {PRACTICAL_PROJECTS.map((p) => (
-                    <option key={p.key} value={p.key}>
-                      {p.number}. {p.title[lang]}
+                  {courseProjectTracks.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.number}. {lang === 'en' ? p.titleEn : p.titleRw || p.titleEn}
                     </option>
                   ))}
-                  <option value="custom">
-                    {lang === 'en' ? 'Custom Problem Proposal' : 'Umushinga wihariye'}
-                  </option>
+                  {(selectedProjCourse?.allowCustomProject !== false ||
+                    courseProjectTracks.length === 0) && (
+                    <option value="custom">
+                      {lang === 'en' ? 'Custom Problem Proposal' : 'Umushinga wihariye'}
+                    </option>
+                  )}
                 </select>
               </div>
+
+              {projTrackId === 'custom' && (
+                <div>
+                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    {lang === 'en'
+                      ? 'Custom Track Focus / Category (optional)'
+                      : 'Icyiciro cy’umushinga wihariye'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={180}
+                    value={customProjTitle}
+                    onChange={(e) => setCustomProjTitle(e.target.value)}
+                    placeholder="e.g. Healthcare Intake Workflow"
+                    className="w-full px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
@@ -2027,6 +2172,20 @@ export function LearnerDashboard({
               submissions.map((sub) => {
                 const canEdit = sub.status === 'submitted' || sub.status === 'needs_revision';
                 const isEditing = editingSubId === sub.id;
+                const subRubric =
+                  rubrics.find((r) => r.courseId === sub.courseId) ||
+                  rubrics.find((r) => r.courseId === 'challenge-28') ||
+                  null;
+                const subCriteria = parseRubricCriteria(subRubric);
+                let savedCritMap: Record<string, number> = {};
+                if (sub.criterionScoresJson) {
+                  try {
+                    const raw = JSON.parse(sub.criterionScoresJson) as Record<string, number>;
+                    if (raw && typeof raw === 'object') savedCritMap = raw;
+                  } catch {
+                    savedCritMap = {};
+                  }
+                }
 
                 return (
                   <div
@@ -2034,7 +2193,14 @@ export function LearnerDashboard({
                     className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{sub.title}</h3>
+                      <div>
+                        <p className="text-xs font-mono text-[#0D7A5F]">
+                          {sub.courseId} · {sub.customProjectTitle || sub.projectKey.replace(/_/g, ' ')}
+                        </p>
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                          {sub.title}
+                        </h3>
+                      </div>
                       <span
                         className={`text-sm font-mono uppercase ${
                           sub.status === 'needs_revision'
@@ -2072,6 +2238,21 @@ export function LearnerDashboard({
                       <p className="text-sm font-mono font-semibold text-[#0D0D0F] tabular-nums">
                         Score: {sub.score}/100
                       </p>
+                    )}
+                    {Object.keys(savedCritMap).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {subCriteria.map((c) =>
+                          typeof savedCritMap[c.id] === 'number' ? (
+                            <span
+                              key={c.id}
+                              className="text-xs font-mono bg-[#F4F5F7] border border-black/[0.06] rounded-md px-2 py-1 text-[#0D0D0F]"
+                            >
+                              {lang === 'en' ? c.labelEn : c.labelRw || c.labelEn}:{' '}
+                              {savedCritMap[c.id]}/100 ({c.weightPct}%)
+                            </span>
+                          ) : null
+                        )}
+                      </div>
                     )}
                     {sub.reviewerFeedback && (
                       <p className="text-sm bg-[#F9F9FB] border border-black/[0.06] rounded-lg p-3 text-[#0D0D0F]">

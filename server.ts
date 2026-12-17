@@ -23,6 +23,7 @@ import type {
   VideoAccessLevel
 } from './src/types.ts';
 import { COURSES } from './src/data/curriculum.ts';
+import { mapFirestoreCourseRecord } from './src/lib/domain.ts';
 import {
   DEFAULT_OG_IMAGE_PATH,
   buildRobotsTxt,
@@ -238,60 +239,7 @@ async function runPublicFirestoreStructuredQuery(
 }
 
 function mapRawCourseDoc(raw: Record<string, unknown>): Course {
-  const fallback = COURSES.find((c) => c.id === raw.id) ?? COURSES[0];
-  return {
-    ...fallback,
-    id: String(raw.id || fallback.id),
-    slug: String(raw.slug || fallback.slug),
-    code: String(raw.code || fallback.code),
-    status: (raw.status as Course['status']) || fallback.status,
-    category: (raw.category as Course['category']) || fallback.category,
-    visibility: (raw.visibility as Course['visibility']) || 'public',
-    isFree: Boolean(raw.isFree),
-    priceRwf: Number(raw.priceRwf ?? fallback.priceRwf),
-    durationDays: Number(raw.durationDays ?? fallback.durationDays),
-    capacity: raw.capacity !== undefined ? Number(raw.capacity) : 0,
-    certificateEligible: raw.certificateEligible !== false,
-    levelRange: String(raw.levelRange || fallback.levelRange),
-    startDate: raw.startDate ? String(raw.startDate) : undefined,
-    endDate: raw.endDate ? String(raw.endDate) : undefined,
-    coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
-    promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
-    promoVideoAssetId: raw.promoVideoAssetId ? String(raw.promoVideoAssetId) : undefined,
-    prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
-    seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
-    seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
-    ogTitle: raw.ogTitle ? String(raw.ogTitle) : undefined,
-    ogDescription: raw.ogDescription ? String(raw.ogDescription) : undefined,
-    ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
-    seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
-    noIndex: raw.noIndex === true,
-    updatedAt: raw.updatedAt,
-    title: {
-      en: String(raw.titleEn || fallback.title.en),
-      rw: String(raw.titleRw || fallback.title.rw)
-    },
-    subtitle: {
-      en: String(raw.subtitleEn || fallback.subtitle.en),
-      rw: String(raw.subtitleRw || fallback.subtitle.rw)
-    },
-    description: {
-      en: String(raw.descriptionEn || fallback.description.en),
-      rw: String(raw.descriptionRw || fallback.description.rw)
-    },
-    outcomes: {
-      en: Array.isArray(raw.outcomesEn) ? (raw.outcomesEn as string[]) : fallback.outcomes.en,
-      rw: Array.isArray(raw.outcomesRw) ? (raw.outcomesRw as string[]) : fallback.outcomes.rw
-    },
-    audience: {
-      en: Array.isArray(raw.audienceEn) ? (raw.audienceEn as string[]) : fallback.audience.en,
-      rw: Array.isArray(raw.audienceRw) ? (raw.audienceRw as string[]) : fallback.audience.rw
-    },
-    deviceNote: {
-      en: typeof raw.deviceNoteEn === 'string' && raw.deviceNoteEn.trim() ? raw.deviceNoteEn : fallback.deviceNote.en,
-      rw: typeof raw.deviceNoteRw === 'string' && raw.deviceNoteRw.trim() ? raw.deviceNoteRw : fallback.deviceNote.rw
-    }
-  };
+  return mapFirestoreCourseRecord(raw, COURSES);
 }
 
 interface PublicSeoSnapshot {

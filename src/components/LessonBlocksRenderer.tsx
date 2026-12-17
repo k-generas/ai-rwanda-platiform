@@ -16,6 +16,108 @@ interface LessonBlocksRendererProps {
   courseId?: string;
 }
 
+export function isSafeUrl(raw?: string): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  return /^https?:\/\//i.test(trimmed) || /^\//.test(trimmed);
+}
+
+function renderInlineFormatting(text: string, keyPrefix: string): React.ReactNode[] {
+  const tokenRegex = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  const parts = text.split(tokenRegex);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={`${keyPrefix}_b_${idx}`} className="font-semibold text-[#0D0D0F]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+    if (linkMatch) {
+      const label = linkMatch[1];
+      const href = linkMatch[2].trim();
+      if (isSafeUrl(href)) {
+        return (
+          <a
+            key={`${keyPrefix}_a_${idx}`}
+            href={href}
+            target={href.startsWith('/') ? undefined : '_blank'}
+            rel={href.startsWith('/') ? undefined : 'noreferrer'}
+            className="text-[#0D7A5F] underline underline-offset-2 hover:text-[#095C47]"
+          >
+            {label}
+          </a>
+        );
+      }
+      return <React.Fragment key={`${keyPrefix}_t_${idx}`}>{label}</React.Fragment>;
+    }
+    return <React.Fragment key={`${keyPrefix}_s_${idx}`}>{part}</React.Fragment>;
+  });
+}
+
+function renderFormattedProse(text?: string): React.ReactNode {
+  if (!text || !text.trim()) return null;
+  const lines = text.split(/\r?\n/);
+  const elements: React.ReactNode[] = [];
+  let listType: 'ul' | 'ol' | null = null;
+  let listItems: string[] = [];
+
+  const flushList = (keySeed: number) => {
+    if (!listType || listItems.length === 0) return;
+    if (listType === 'ul') {
+      elements.push(
+        <ul key={`ul_${keySeed}`} className="list-disc pl-5 space-y-1.5 text-[15px] text-[#3F3F46]">
+          {listItems.map((item, i) => (
+            <li key={`uli_${keySeed}_${i}`}>{renderInlineFormatting(item, `uli_${keySeed}_${i}`)}</li>
+          ))}
+        </ul>
+      );
+    } else {
+      elements.push(
+        <ol key={`ol_${keySeed}`} className="list-decimal pl-5 space-y-1.5 text-[15px] text-[#3F3F46]">
+          {listItems.map((item, i) => (
+            <li key={`oli_${keySeed}_${i}`}>{renderInlineFormatting(item, `oli_${keySeed}_${i}`)}</li>
+          ))}
+        </ol>
+      );
+    }
+    listType = null;
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushList(idx);
+      return;
+    }
+    const ulMatch = /^[-*]\s+(.+)$/.exec(trimmed);
+    if (ulMatch) {
+      if (listType && listType !== 'ul') flushList(idx);
+      listType = 'ul';
+      listItems.push(ulMatch[1]);
+      return;
+    }
+    const olMatch = /^\d+\.\s+(.+)$/.exec(trimmed);
+    if (olMatch) {
+      if (listType && listType !== 'ol') flushList(idx);
+      listType = 'ol';
+      listItems.push(olMatch[1]);
+      return;
+    }
+    flushList(idx);
+    elements.push(
+      <p key={`p_${idx}`} className="text-[15px] text-[#3F3F46] leading-relaxed">
+        {renderInlineFormatting(trimmed, `p_${idx}`)}
+      </p>
+    );
+  });
+
+  flushList(lines.length);
+  return <div className="space-y-2.5">{elements}</div>;
+}
+
 export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps) {
   const [copiedBlockId, setCopiedBlockId] = useState<string | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
@@ -53,9 +155,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                   {block.title}
                 </h2>
               )}
-              <div className="text-[15px] text-[#3F3F46] leading-relaxed whitespace-pre-line">
-                {block.body}
-              </div>
+              {renderFormattedProse(block.body)}
             </section>
           );
         }
@@ -78,9 +178,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                   {(block.variant || 'note').replace('_', ' ')}
                 </span>
               </div>
-              <p className="text-[15px] text-[#3F3F46] leading-relaxed whitespace-pre-line">
-                {block.body}
-              </p>
+              {renderFormattedProse(block.body)}
             </section>
           );
         }
@@ -166,7 +264,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               {block.title && (
                 <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">{block.title}</h2>
               )}
-              {block.url ? (
+              {isSafeUrl(block.url) ? (
                 <img
                   src={block.url}
                   alt={block.altText || block.title || 'Lesson visual'}
@@ -223,7 +321,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
                 {block.title || (lang === 'en' ? 'Audio Walkthrough' : 'Isomo mu Majwi')}
               </h2>
-              {block.url ? (
+              {isSafeUrl(block.url) ? (
                 <audio controls src={block.url} className="w-full" />
               ) : (
                 <p className="text-sm text-[#5D5D66]">
@@ -248,7 +346,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                 </h2>
                 {block.caption && <p className="text-sm text-[#5D5D66] mt-0.5">{block.caption}</p>}
               </div>
-              {block.url ? (
+              {isSafeUrl(block.url) ? (
                 <a
                   href={block.url}
                   target="_blank"
@@ -418,9 +516,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                 {block.type}
               </span>
             </div>
-            <p className="text-[15px] text-[#3F3F46] leading-relaxed whitespace-pre-line">
-              {block.body}
-            </p>
+            {renderFormattedProse(block.body)}
           </section>
         );
       })}

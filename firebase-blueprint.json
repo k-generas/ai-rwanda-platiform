@@ -61,9 +61,14 @@
         "ownerUid": { "type": "string", "maxLength": 128 },
         "startDate": { "type": "string", "maxLength": 64 },
         "endDate": { "type": "string", "maxLength": 64 },
-        "coverImageUrl": { "type": "string", "maxLength": 500 },
-        "promoVideoUrl": { "type": "string", "maxLength": 500 },
+        "coverImageUrl": { "type": "string", "maxLength": 1000 },
+        "promoVideoUrl": { "type": "string", "maxLength": 1000 },
+        "promoVideoAssetId": { "type": "string", "maxLength": 128 },
         "prerequisitesText": { "type": "string", "maxLength": 500 },
+        "prerequisitesRw": { "type": "string", "maxLength": 500 },
+        "gradingConfigJson": { "type": "string", "maxLength": 4000 },
+        "practicalProjectsJson": { "type": "string", "maxLength": 30000 },
+        "allowCustomProject": { "type": "boolean" },
         "seoTitle": { "type": "string", "maxLength": 160 },
         "seoDescription": { "type": "string", "maxLength": 320 },
         "ogTitle": { "type": "string", "maxLength": 160 },
@@ -230,6 +235,7 @@
         "cohortId": { "type": "string", "maxLength": 128 },
         "cohortName": { "type": "string", "maxLength": 120 },
         "completedDays": { "type": "array" },
+        "completedLessonIds": { "type": "array" },
         "currentDay": { "type": "number" },
         "grantedBy": { "type": "string", "maxLength": 128 },
         "grantReason": { "type": "string", "maxLength": 400 },
@@ -269,6 +275,8 @@
         "userEmail": { "type": "string", "format": "email", "maxLength": 200 },
         "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "projectKey": { "type": "string", "enum": ["study_assistant", "auto_registration", "customer_inquiry", "content_planning", "research_assistant", "independent_final", "custom"] },
+        "customProjectId": { "type": "string", "maxLength": 128 },
+        "customProjectTitle": { "type": "string", "maxLength": 180 },
         "title": { "type": "string", "minLength": 3, "maxLength": 180 },
         "problemStatement": { "type": "string", "minLength": 10, "maxLength": 2000 },
         "toolsUsed": { "type": "array" },
@@ -276,6 +284,7 @@
         "documentationSummary": { "type": "string", "minLength": 10, "maxLength": 3000 },
         "status": { "type": "string", "enum": ["submitted", "under_review", "approved", "needs_revision"] },
         "score": { "type": "number" },
+        "criterionScoresJson": { "type": "string", "maxLength": 4000 },
         "reviewerFeedback": { "type": "string", "maxLength": 1500 },
         "assignedReviewerUid": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -558,6 +567,7 @@
         "testingWeight": { "type": "number" },
         "docsWeight": { "type": "number" },
         "passThreshold": { "type": "number" },
+        "criteriaJson": { "type": "string", "maxLength": 20000 },
         "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -732,7 +742,7 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "currentStreak", "longestStreak", "lastPracticeDate", "totalPracticeDays", "recentActiveDates", "updatedAt"]
-    }
+    },
     "CourseMediaAsset": {
       "title": "CourseMediaAsset",
       "description": "Cloud-hosted HD lecture video, audio, or media attachment metadata for courses and lessons.",

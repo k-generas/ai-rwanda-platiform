@@ -3,7 +3,9 @@ import type {
   Cohort,
   CouponRecord,
   Course,
+  CourseGradingPolicy,
   CourseModule,
+  CourseProjectDef,
   DynamicQuiz,
   Enrollment,
   Language,
@@ -11,9 +13,221 @@ import type {
   ProjectSubmission,
   QuizAttempt,
   QuizQuestionItem,
+  RubricConfig,
+  RubricCriterionWeight,
   StructuredLessonRecord,
   SupportTicket
 } from '../types';
+
+export const DEFAULT_COURSE_GRADING_POLICY: CourseGradingPolicy = {
+  mode: 'weighted',
+  quizWeightPct: 20,
+  projectWeightPct: 80,
+  completionWeightPct: 0,
+  minQuizAvg: 70,
+  minProjectScore: 70,
+  minCombinedScore: 70,
+  requireAllLessons: true
+};
+
+export function parseCourseGradingPolicy(
+  course?: Pick<Course, 'gradingConfigJson'> | null,
+  fallbackMinQuiz = 70,
+  fallbackMinProject = 70
+): CourseGradingPolicy {
+  const base: CourseGradingPolicy = {
+    ...DEFAULT_COURSE_GRADING_POLICY,
+    minQuizAvg: fallbackMinQuiz,
+    minProjectScore: fallbackMinProject
+  };
+  if (!course?.gradingConfigJson) return base;
+  try {
+    const raw = JSON.parse(course.gradingConfigJson) as Partial<CourseGradingPolicy>;
+    if (!raw || typeof raw !== 'object') return base;
+    const mode =
+      raw.mode === 'weighted' ||
+      raw.mode === 'quizzes_only' ||
+      raw.mode === 'project_only' ||
+      raw.mode === 'completion_only'
+        ? raw.mode
+        : base.mode;
+    return {
+      mode,
+      quizWeightPct: Math.max(0, Math.min(100, Number(raw.quizWeightPct ?? base.quizWeightPct))),
+      projectWeightPct: Math.max(0, Math.min(100, Number(raw.projectWeightPct ?? base.projectWeightPct))),
+      completionWeightPct: Math.max(
+        0,
+        Math.min(100, Number(raw.completionWeightPct ?? base.completionWeightPct))
+      ),
+      minQuizAvg: Math.max(0, Math.min(100, Number(raw.minQuizAvg ?? base.minQuizAvg))),
+      minProjectScore: Math.max(0, Math.min(100, Number(raw.minProjectScore ?? base.minProjectScore))),
+      minCombinedScore: Math.max(0, Math.min(100, Number(raw.minCombinedScore ?? base.minCombinedScore))),
+      requireAllLessons:
+        typeof raw.requireAllLessons === 'boolean' ? raw.requireAllLessons : base.requireAllLessons
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function parseCourseProjects(course?: Pick<Course, 'practicalProjectsJson'> | null): CourseProjectDef[] {
+  if (!course?.practicalProjectsJson) return [];
+  try {
+    const parsed = JSON.parse(course.practicalProjectsJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is CourseProjectDef => Boolean(item && typeof item === 'object' && item.id))
+      .map((item, index) => ({
+        id: String(item.id),
+        key: item.key || 'custom',
+        number: String(item.number || String(index + 1).padStart(2, '0')),
+        titleEn: String(item.titleEn || ''),
+        titleRw: String(item.titleRw || item.titleEn || ''),
+        summaryEn: String(item.summaryEn || ''),
+        summaryRw: String(item.summaryRw || item.summaryEn || ''),
+        deliverableEn: String(item.deliverableEn || ''),
+        deliverableRw: String(item.deliverableRw || item.deliverableEn || ''),
+        tools: Array.isArray(item.tools) ? item.tools.map(String) : [],
+        workflowStepsEn: Array.isArray(item.workflowStepsEn) ? item.workflowStepsEn.map(String) : [],
+        workflowStepsRw: Array.isArray(item.workflowStepsRw) ? item.workflowStepsRw.map(String) : [],
+        isRequired: item.isRequired !== false
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function parseRubricCriteria(rubric?: RubricConfig | null): RubricCriterionWeight[] {
+  if (rubric?.criteriaJson) {
+    try {
+      const parsed = JSON.parse(rubric.criteriaJson);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed
+          .filter((c): c is RubricCriterionWeight => Boolean(c && typeof c === 'object' && c.labelEn))
+          .map((c, idx) => ({
+            id: String(c.id || `crit_${idx + 1}`),
+            labelEn: String(c.labelEn),
+            labelRw: String(c.labelRw || c.labelEn),
+            descriptionEn: c.descriptionEn ? String(c.descriptionEn) : undefined,
+            descriptionRw: c.descriptionRw ? String(c.descriptionRw) : undefined,
+            weightPct: Math.max(0, Math.min(100, Number(c.weightPct ?? 0)))
+          }));
+      }
+    } catch {
+      // Fallback to 5-field rubric weights
+    }
+  }
+  const p = rubric?.problemWeight ?? 20;
+  const a = rubric?.approachWeight ?? 20;
+  const i = rubric?.implementationWeight ?? 25;
+  const t = rubric?.testingWeight ?? 20;
+  const d = rubric?.docsWeight ?? 15;
+  return [
+    { id: 'problem', labelEn: 'Problem Definition', labelRw: 'Ikibazo Gikemurwa', weightPct: p },
+    { id: 'approach', labelEn: 'Workflow & Approach Design', labelRw: 'Uburyo bw’Imikorere', weightPct: a },
+    { id: 'implementation', labelEn: 'Implementation & Functionality', labelRw: 'Ishyirwa mu Bikorwa', weightPct: i },
+    { id: 'testing', labelEn: 'Testing & Human Verification', labelRw: 'Isuzuma n’Ubigenzuzi', weightPct: t },
+    { id: 'docs', labelEn: 'Documentation & Clarity', labelRw: 'Inyandiko n’Ibisobanuro', weightPct: d }
+  ];
+}
+
+export function mapFirestoreCourseRecord(
+  raw: Record<string, unknown>,
+  seededCatalog: Course[]
+): Course {
+  const exactSeed = seededCatalog.find((c) => c.id === raw.id);
+  const emptyFallback: Course = {
+    id: String(raw.id || ''),
+    slug: String(raw.slug || raw.id || ''),
+    code: String(raw.code || 'COURSE'),
+    status: 'draft',
+    category: 'foundations',
+    visibility: 'public',
+    isFree: false,
+    priceRwf: 0,
+    durationDays: 14,
+    capacity: 0,
+    certificateEligible: true,
+    levelRange: 'Beginner – Practical',
+    title: { en: '', rw: '' },
+    subtitle: { en: '', rw: '' },
+    description: { en: '', rw: '' },
+    outcomes: { en: [], rw: [] },
+    audience: { en: [], rw: [] },
+    deviceNote: {
+      en: 'Works on smartphone or laptop',
+      rw: 'Bikora kuri telefone cyangwa mudasobwa'
+    }
+  };
+  const fallback = exactSeed ?? emptyFallback;
+
+  return {
+    ...fallback,
+    id: String(raw.id || fallback.id),
+    slug: String(raw.slug || fallback.slug),
+    code: String(raw.code || fallback.code),
+    status: (raw.status as Course['status']) || fallback.status,
+    category: (raw.category as Course['category']) || fallback.category,
+    visibility: (raw.visibility as Course['visibility']) || 'public',
+    isFree: Boolean(raw.isFree),
+    priceRwf: Number(raw.priceRwf ?? fallback.priceRwf),
+    durationDays: Number(raw.durationDays ?? fallback.durationDays),
+    capacity: raw.capacity !== undefined ? Number(raw.capacity) : 0,
+    enrolledCount: raw.enrolledCount !== undefined ? Number(raw.enrolledCount) : undefined,
+    certificateEligible: raw.certificateEligible !== false,
+    levelRange: String(raw.levelRange || fallback.levelRange),
+    ownerUid: raw.ownerUid ? String(raw.ownerUid) : undefined,
+    startDate: raw.startDate ? String(raw.startDate) : undefined,
+    endDate: raw.endDate ? String(raw.endDate) : undefined,
+    coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
+    promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
+    promoVideoAssetId: raw.promoVideoAssetId ? String(raw.promoVideoAssetId) : undefined,
+    prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
+    prerequisitesRw: raw.prerequisitesRw ? String(raw.prerequisitesRw) : undefined,
+    gradingConfigJson: raw.gradingConfigJson ? String(raw.gradingConfigJson) : undefined,
+    practicalProjectsJson: raw.practicalProjectsJson ? String(raw.practicalProjectsJson) : undefined,
+    allowCustomProject:
+      typeof raw.allowCustomProject === 'boolean' ? raw.allowCustomProject : undefined,
+    seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
+    seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
+    ogTitle: raw.ogTitle ? String(raw.ogTitle) : undefined,
+    ogDescription: raw.ogDescription ? String(raw.ogDescription) : undefined,
+    ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
+    seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
+    noIndex: typeof raw.noIndex === 'boolean' ? raw.noIndex : undefined,
+    updatedAt: raw.updatedAt,
+    title: {
+      en: String(raw.titleEn || fallback.title.en),
+      rw: String(raw.titleRw || fallback.title.rw)
+    },
+    subtitle: {
+      en: String(raw.subtitleEn ?? fallback.subtitle.en),
+      rw: String(raw.subtitleRw ?? fallback.subtitle.rw)
+    },
+    description: {
+      en: String(raw.descriptionEn ?? fallback.description.en),
+      rw: String(raw.descriptionRw ?? fallback.description.rw)
+    },
+    outcomes: {
+      en: Array.isArray(raw.outcomesEn) ? (raw.outcomesEn as string[]) : fallback.outcomes.en,
+      rw: Array.isArray(raw.outcomesRw) ? (raw.outcomesRw as string[]) : fallback.outcomes.rw
+    },
+    audience: {
+      en: Array.isArray(raw.audienceEn) ? (raw.audienceEn as string[]) : fallback.audience.en,
+      rw: Array.isArray(raw.audienceRw) ? (raw.audienceRw as string[]) : fallback.audience.rw
+    },
+    deviceNote: {
+      en:
+        typeof raw.deviceNoteEn === 'string' && raw.deviceNoteEn.trim()
+          ? raw.deviceNoteEn
+          : fallback.deviceNote.en,
+      rw:
+        typeof raw.deviceNoteRw === 'string' && raw.deviceNoteRw.trim()
+          ? raw.deviceNoteRw
+          : fallback.deviceNote.rw
+    }
+  };
+}
 
 export interface CouponValidationResult {
   valid: boolean;
@@ -154,6 +368,7 @@ export function evaluateCertificateEligibility(params: {
   existingCerts: Certificate[];
   minQuizAvg?: number;
   minProjectScore?: number;
+  publishedLessonIds?: string[];
 }): CertificateEligibilityResult {
   const {
     enrollment,
@@ -162,14 +377,20 @@ export function evaluateCertificateEligibility(params: {
     submissions,
     existingCerts,
     minQuizAvg = 70,
-    minProjectScore = 70
+    minProjectScore = 70,
+    publishedLessonIds
   } = params;
 
+  const policy = parseCourseGradingPolicy(course, minQuizAvg, minProjectScore);
+
   const durationDays = Math.max(1, course?.durationDays ?? 28);
-  const completionPct = Math.min(
-    100,
-    Math.round((enrollment.completedDays.length / durationDays) * 100)
-  );
+  const completedCount =
+    publishedLessonIds && publishedLessonIds.length > 0 && Array.isArray(enrollment.completedLessonIds)
+      ? enrollment.completedLessonIds.filter((id) => publishedLessonIds.includes(id)).length
+      : enrollment.completedDays.length;
+  const totalRequired =
+    publishedLessonIds && publishedLessonIds.length > 0 ? publishedLessonIds.length : durationDays;
+  const completionPct = Math.min(100, Math.round((completedCount / Math.max(1, totalRequired)) * 100));
 
   const userQuizzes = quizAttempts.filter(
     (q) => q.userId === enrollment.userId && q.courseId === enrollment.courseId
@@ -194,7 +415,26 @@ export function evaluateCertificateEligibility(params: {
   const projectScore =
     userSubs.length > 0 ? Math.max(...userSubs.map((s) => Number(s.score ?? 0))) : 0;
 
-  const weightedFinalScore = Math.round(quizAvg * 0.2 + projectScore * 0.8);
+  let weightedFinalScore = 0;
+  if (policy.mode === 'quizzes_only') {
+    weightedFinalScore = quizAvg;
+  } else if (policy.mode === 'project_only') {
+    weightedFinalScore = projectScore;
+  } else if (policy.mode === 'completion_only') {
+    weightedFinalScore = completionPct;
+  } else {
+    const wSum = policy.quizWeightPct + policy.projectWeightPct + policy.completionWeightPct;
+    if (wSum > 0) {
+      weightedFinalScore = Math.round(
+        (quizAvg * policy.quizWeightPct +
+          projectScore * policy.projectWeightPct +
+          completionPct * policy.completionWeightPct) /
+          wSum
+      );
+    } else {
+      weightedFinalScore = Math.round(quizAvg * 0.2 + projectScore * 0.8);
+    }
+  }
 
   const alreadyIssued = existingCerts.some(
     (c) =>
@@ -204,10 +444,28 @@ export function evaluateCertificateEligibility(params: {
   );
 
   const reasons: string[] = [];
+  if (course?.certificateEligible === false) {
+    reasons.push('Certificates disabled for this course');
+  }
   if (enrollment.status !== 'active') reasons.push('Enrollment is not active');
-  if (completionPct < 100) reasons.push(`Lessons ${completionPct}% / 100%`);
-  if (quizAvg < minQuizAvg) reasons.push(`Quiz avg ${quizAvg}% < ${minQuizAvg}%`);
-  if (projectScore < minProjectScore) reasons.push(`Project ${projectScore}% < ${minProjectScore}%`);
+  if (policy.requireAllLessons && completionPct < 100) {
+    reasons.push(`Lessons ${completionPct}% / 100%`);
+  }
+  if ((policy.mode === 'weighted' || policy.mode === 'quizzes_only') && policy.quizWeightPct > 0) {
+    if (quizAvg < policy.minQuizAvg) reasons.push(`Quiz avg ${quizAvg}% < ${policy.minQuizAvg}%`);
+  } else if (policy.mode === 'quizzes_only' && quizAvg < policy.minQuizAvg) {
+    reasons.push(`Quiz avg ${quizAvg}% < ${policy.minQuizAvg}%`);
+  }
+  if ((policy.mode === 'weighted' || policy.mode === 'project_only') && policy.projectWeightPct > 0) {
+    if (projectScore < policy.minProjectScore) {
+      reasons.push(`Project ${projectScore}% < ${policy.minProjectScore}%`);
+    }
+  } else if (policy.mode === 'project_only' && projectScore < policy.minProjectScore) {
+    reasons.push(`Project ${projectScore}% < ${policy.minProjectScore}%`);
+  }
+  if (weightedFinalScore < policy.minCombinedScore) {
+    reasons.push(`Overall ${weightedFinalScore}% < ${policy.minCombinedScore}%`);
+  }
 
   return {
     eligible: reasons.length === 0 && !alreadyIssued,

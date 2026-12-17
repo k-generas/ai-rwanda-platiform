@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Award,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -14,6 +15,9 @@ import {
   FileText,
   Film,
   FolderPlus,
+  Globe,
+  Headphones,
+  Image as ImageIcon,
   Layers,
   Lock,
   Plus,
@@ -61,7 +65,13 @@ import {
   parseLessonBlocks,
   serializeLessonBlocks
 } from '../../lib/lessonBlocks';
-import { formatReleaseDateLabel, parseReleaseAtMs } from '../../lib/domain';
+import {
+  formatReleaseDateLabel,
+  parseCourseGradingPolicy,
+  parseCourseProjects,
+  parseReleaseAtMs,
+  parseRubricCriteria
+} from '../../lib/domain';
 import { hasPermission } from '../../lib/permissions';
 import {
   deleteUploadedMediaAsset,
@@ -69,14 +79,24 @@ import {
   formatBytesCompact,
   formatVideoDuration,
   HD_VIDEO_RULES,
+  UPLOAD_RULES,
   uploadCourseVideo,
   uploadPlatformFile
 } from '../../lib/uploads';
 import { LessonBlocksRenderer } from '../LessonBlocksRenderer';
 import { VideoStreamPlayer } from '../VideoStreamPlayer';
+import { CourseAssessmentTab } from './CourseAssessmentTab';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
 
-type BuilderTab = 'overview' | 'curriculum' | 'media' | 'checklist' | 'paths' | 'preview' | 'blueprint';
+type BuilderTab =
+  | 'overview'
+  | 'curriculum'
+  | 'media'
+  | 'assessments'
+  | 'checklist'
+  | 'paths'
+  | 'preview'
+  | 'blueprint';
 
 interface CourseBuilderPanelProps {
   initialTab?: BuilderTab;
@@ -132,7 +152,7 @@ export function CourseBuilderPanel({
   onRefreshPublic,
   onOpenLessonEditor
 }: CourseBuilderPanelProps) {
-  const { courses, modules, lessons, courseMedia = [], quizzes, resources, learningPaths, access } = data;
+  const { courses, modules, lessons, courseMedia = [], quizzes, resources, rubrics = [], learningPaths, access } = data;
   const catalog = courses.length > 0 ? courses : COURSES;
   const canPublish = hasPermission(access, 'publish_courses');
 
@@ -191,6 +211,9 @@ export function CourseBuilderPanel({
   const [curriculumModuleFilter, setCurriculumModuleFilter] = useState<string>('all');
   const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
   const [bulkReleaseAt, setBulkReleaseAt] = useState('');
+  const [scaffoldConfirmOpen, setScaffoldConfirmOpen] = useState(false);
+  const [deletingModuleConfirmId, setDeletingModuleConfirmId] = useState<string | null>(null);
+  const [seoOpen, setSeoOpen] = useState(false);
 
   // Blueprint 62-item inventory manual override checks
   const [inventoryChecks, setInventoryChecks] = useState<Record<string, boolean>>(() => {
@@ -207,7 +230,7 @@ export function CourseBuilderPanel({
   const [newModTitleEn, setNewModTitleEn] = useState('');
   const [newModTitleRw, setNewModTitleRw] = useState('');
   const [newModReleaseAt, setNewModReleaseAt] = useState('');
-  const [uploadingField, setUploadingField] = useState<'cover' | 'video' | 'library' | 'poster' | 'captions' | null>(null);
+  const [uploadingField, setUploadingField] = useState<'cover' | 'video' | 'library' | 'poster' | 'captions' | 'og' | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{
     percent: number;
     uploadedBytes: number;
@@ -215,12 +238,16 @@ export function CourseBuilderPanel({
   } | null>(null);
   const uploadAbortRef = useRef<AbortController | null>(null);
 
-  // Cloud Video Library upload & preview state
+  // All-4-Type Course Media Library state
   const [mediaTitle, setMediaTitle] = useState('');
+  const [mediaDescription, setMediaDescription] = useState('');
+  const [mediaUploadType, setMediaUploadType] = useState<'video' | 'audio' | 'image' | 'document'>('video');
   const [mediaAccessLevel, setMediaAccessLevel] = useState<VideoAccessLevel>('enrolled_only');
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'video' | 'audio' | 'image' | 'document'>('all');
   const [mediaPosterUrl, setMediaPosterUrl] = useState('');
   const [mediaCaptionsUrl, setMediaCaptionsUrl] = useState('');
   const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
+  const [confirmDeleteMediaId, setConfirmDeleteMediaId] = useState<string | null>(null);
 
   // Learning Path Form state
   const [editingPathId, setEditingPathId] = useState<string>('');
@@ -233,6 +260,7 @@ export function CourseBuilderPanel({
 
   // Preview & Admin-only sample guide state
   const [previewLang, setPreviewLang] = useState<Language>('en');
+  const [previewViewMode, setPreviewViewMode] = useState<'catalog' | 'landing' | 'assessments' | 'lesson'>('lesson');
   const [previewLessonId, setPreviewLessonId] = useState<string>('');
   const [previewVisibilityMode, setPreviewVisibilityMode] = useState<'public_live' | 'all_drafts'>('public_live');
   const [adminSampleGuideOpen, setAdminSampleGuideOpen] = useState<boolean>(false);
@@ -306,7 +334,11 @@ export function CourseBuilderPanel({
     ...(c.coverImageUrl ? { coverImageUrl: c.coverImageUrl } : {}),
     ...(c.promoVideoUrl ? { promoVideoUrl: c.promoVideoUrl } : {}),
     ...(c.promoVideoAssetId ? { promoVideoAssetId: c.promoVideoAssetId } : {}),
-    ...(c.prerequisitesText ? { prerequisitesText: c.prerequisitesText } : {}),
+    ...(c.prerequisitesText ? { prerequisitesText: c.prerequisitesText.slice(0, 500) } : {}),
+    ...(c.prerequisitesRw ? { prerequisitesRw: c.prerequisitesRw.slice(0, 500) } : {}),
+    ...(c.gradingConfigJson ? { gradingConfigJson: c.gradingConfigJson.slice(0, 4000) } : {}),
+    ...(c.practicalProjectsJson ? { practicalProjectsJson: c.practicalProjectsJson.slice(0, 30000) } : {}),
+    ...(typeof c.allowCustomProject === 'boolean' ? { allowCustomProject: c.allowCustomProject } : {}),
     ...(c.seoTitle ? { seoTitle: c.seoTitle.trim().slice(0, 160) } : {}),
     ...(c.seoDescription ? { seoDescription: c.seoDescription.trim().slice(0, 320) } : {}),
     ...(c.ogTitle ? { ogTitle: c.ogTitle.trim().slice(0, 160) } : {}),
@@ -379,7 +411,9 @@ export function CourseBuilderPanel({
     targetCourse: Course;
     weeks: number;
     days: number;
+    mode?: 'fill_missing' | 'overwrite';
   }) => {
+    const mode = params.mode || 'overwrite';
     const scaffold = buildCourseScaffoldPayload({
       courseId: params.targetCourse.id,
       courseTitleEn: params.targetCourse.title.en,
@@ -390,25 +424,38 @@ export function CourseBuilderPanel({
       markFirstDayAsSample: false
     });
 
-    const modBatch = writeBatch(db);
-    scaffold.modules.forEach((m, idx) => {
-      modBatch.set(doc(db, 'modules', m.id), {
-        id: m.id,
-        courseId: m.courseId,
-        orderIndex: Math.min(200, idx),
-        titleEn: m.titleEn.slice(0, 180),
-        titleRw: m.titleRw.slice(0, 180),
-        summaryEn: m.summaryEn.slice(0, 1000),
-        summaryRw: m.summaryRw.slice(0, 1000),
-        releaseAtMs: 0,
-        isPublished: m.isPublished,
-        updatedAt: serverTimestamp()
-      });
-    });
-    await modBatch.commit();
+    const existingModIds = new Set(courseModules.map((m) => m.id));
+    const existingDayNums = new Set(courseLessons.map((l) => l.dayNumber));
+    const targetMods =
+      mode === 'fill_missing'
+        ? scaffold.modules.filter((m) => !existingModIds.has(m.id))
+        : scaffold.modules;
+    const targetLessons =
+      mode === 'fill_missing'
+        ? scaffold.lessons.filter((l) => !existingDayNums.has(l.dayNumber))
+        : scaffold.lessons;
 
-    for (let i = 0; i < scaffold.lessons.length; i += 14) {
-      const slice = scaffold.lessons.slice(i, i + 14);
+    if (targetMods.length > 0) {
+      const modBatch = writeBatch(db);
+      targetMods.forEach((m, idx) => {
+        modBatch.set(doc(db, 'modules', m.id), {
+          id: m.id,
+          courseId: m.courseId,
+          orderIndex: Math.min(200, (m.orderIndex ?? idx + 1) - 1),
+          titleEn: m.titleEn.slice(0, 180),
+          titleRw: m.titleRw.slice(0, 180),
+          summaryEn: m.summaryEn.slice(0, 1000),
+          summaryRw: m.summaryRw.slice(0, 1000),
+          releaseAtMs: 0,
+          isPublished: m.isPublished,
+          updatedAt: serverTimestamp()
+        });
+      });
+      await modBatch.commit();
+    }
+
+    for (let i = 0; i < targetLessons.length; i += 14) {
+      const slice = targetLessons.slice(i, i + 14);
       const batch = writeBatch(db);
       slice.forEach((l) => {
         batch.set(doc(db, 'lessons', l.id), {
@@ -442,7 +489,7 @@ export function CourseBuilderPanel({
       await batch.commit();
     }
 
-    return scaffold;
+    return { modules: targetMods, lessons: targetLessons };
   };
 
   const handleCreateNewCourse = async (e: React.FormEvent) => {
@@ -563,14 +610,14 @@ export function CourseBuilderPanel({
     };
 
     try {
-      const batch = writeBatch(db);
-      batch.set(doc(db, 'courses', newCourseId), buildFirestoreCoursePayload(clonedCourse));
+      const modBatch = writeBatch(db);
+      modBatch.set(doc(db, 'courses', newCourseId), buildFirestoreCoursePayload(clonedCourse));
 
       const modIdMap = new Map<string, string>();
       courseModules.forEach((mod, idx) => {
         const nextModId = `${newCourseId}_mod_${idx + 1}`;
         modIdMap.set(mod.id, nextModId);
-        batch.set(doc(db, 'modules', nextModId), {
+        modBatch.set(doc(db, 'modules', nextModId), {
           id: nextModId,
           courseId: newCourseId,
           orderIndex: mod.orderIndex,
@@ -584,22 +631,28 @@ export function CourseBuilderPanel({
           updatedAt: serverTimestamp()
         });
       });
+      await modBatch.commit();
 
-      courseLessons.slice(0, 35).forEach((les, idx) => {
-        const nextLessonId = `${newCourseId}_les_${idx + 1}`;
-        batch.set(doc(db, 'lessons', nextLessonId), {
-          ...les,
-          id: nextLessonId,
-          courseId: newCourseId,
-          moduleId: les.moduleId ? modIdMap.get(les.moduleId) || '' : '',
-          releaseAtMs: les.releaseAtMs ?? parseReleaseAtMs(les.releaseAt) ?? 0,
-          enStatus: 'draft',
-          rwStatus: 'draft',
-          updatedAt: serverTimestamp()
+      for (let i = 0; i < courseLessons.length; i += 20) {
+        const chunk = courseLessons.slice(i, i + 20);
+        const lessonBatch = writeBatch(db);
+        chunk.forEach((les, chunkIdx) => {
+          const idx = i + chunkIdx;
+          const nextLessonId = `${newCourseId}_les_${idx + 1}`;
+          lessonBatch.set(doc(db, 'lessons', nextLessonId), {
+            ...les,
+            id: nextLessonId,
+            courseId: newCourseId,
+            moduleId: les.moduleId ? modIdMap.get(les.moduleId) || '' : '',
+            releaseAtMs: les.releaseAtMs ?? parseReleaseAtMs(les.releaseAt) ?? 0,
+            enStatus: 'draft',
+            rwStatus: 'draft',
+            updatedAt: serverTimestamp()
+          });
         });
-      });
+        await lessonBatch.commit();
+      }
 
-      await batch.commit();
       await onWriteAudit({
         action: 'DUPLICATE_COURSE',
         targetCollection: 'courses',
@@ -610,7 +663,7 @@ export function CourseBuilderPanel({
       setSelectedCourseId(newCourseId);
       onRefreshPublic();
       await onRefreshData();
-      setBusyMsg(`Duplicated into draft course ${clonedCourse.code}.`);
+      setBusyMsg(`Duplicated into draft course ${clonedCourse.code} with all ${courseLessons.length} lessons.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, `courses/${newCourseId}`);
     } finally {
@@ -700,26 +753,41 @@ export function CourseBuilderPanel({
     }
   };
 
-  const handleGenerateGenericScaffold = async () => {
+  const handleGenerateGenericScaffold = async (mode?: 'fill_missing' | 'overwrite') => {
+    if (!mode && (courseModules.length > 0 || courseLessons.length > 0)) {
+      setScaffoldConfirmOpen(true);
+      return;
+    }
+    setScaffoldConfirmOpen(false);
+    const effectiveMode = mode || 'overwrite';
     setBusy(true);
-    setBusyMsg(`Generating ${scaffoldWeeks} weekly modules & ${scaffoldDays} 16-part bilingual lessons...`);
+    setBusyMsg(
+      effectiveMode === 'fill_missing'
+        ? `Adding missing modules & lessons up to ${scaffoldWeeks}w / ${scaffoldDays}d...`
+        : `Generating ${scaffoldWeeks} weekly modules & ${scaffoldDays} 16-part bilingual lessons...`
+    );
     try {
       await setDoc(doc(db, 'courses', courseDraft.id), buildFirestoreCoursePayload(courseDraft));
       const scaffold = await commitScaffoldToFirestore({
         targetCourse: courseDraft,
         weeks: scaffoldWeeks,
-        days: scaffoldDays
+        days: scaffoldDays,
+        mode: effectiveMode
       });
       await onWriteAudit({
         action: 'SCAFFOLD_COURSE_CURRICULUM',
         targetCollection: 'courses',
         targetId: courseDraft.id,
-        newState: `${scaffold.modules.length} modules / ${scaffold.lessons.length} lessons`,
-        summary: `Generated universal ${scaffold.modules.length}-week / ${scaffold.lessons.length}-lesson scaffold for ${courseDraft.code}`
+        newState: `${effectiveMode}: ${scaffold.modules.length} modules / ${scaffold.lessons.length} lessons`,
+        summary: `Generated ${effectiveMode} ${scaffold.modules.length}-module / ${scaffold.lessons.length}-lesson scaffold for ${courseDraft.code}`
       });
       onRefreshPublic();
       await onRefreshData();
-      setBusyMsg(`Generated ${scaffold.modules.length} modules and ${scaffold.lessons.length} 16-section starter lessons for ${courseDraft.code}.`);
+      setBusyMsg(
+        scaffold.modules.length === 0 && scaffold.lessons.length === 0
+          ? 'All target days and modules already exist—nothing overwritten.'
+          : `Added ${scaffold.modules.length} module(s) and ${scaffold.lessons.length} starter lesson(s) for ${courseDraft.code}.`
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `courses/${courseDraft.id}`);
     } finally {
@@ -977,6 +1045,117 @@ export function CourseBuilderPanel({
       await onRefreshData();
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `modules/${a.id}`);
+    }
+  };
+
+  const handleReorderLessonInModule = async (
+    modLessons: StructuredLessonRecord[],
+    idx: number,
+    dir: -1 | 1
+  ) => {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= modLessons.length) return;
+    const reordered = [...modLessons];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(targetIdx, 0, moved);
+    setBusy(true);
+    try {
+      for (let i = 0; i < reordered.length; i += 20) {
+        const batch = writeBatch(db);
+        reordered.slice(i, i + 20).forEach((les, chunkIdx) => {
+          const nextOrder = Math.min(200, i + chunkIdx);
+          batch.update(doc(db, 'lessons', les.id), {
+            orderIndex: nextOrder,
+            dayNumber: Math.min(365, nextOrder + 1),
+            updatedAt: serverTimestamp()
+          });
+        });
+        await batch.commit();
+      }
+      onRefreshPublic();
+      await onRefreshData();
+      setBusyMsg('Lesson order updated.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `lessons/${moved.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRenumberCourseDays = async () => {
+    if (courseLessons.length === 0) return;
+    setBusy(true);
+    try {
+      const moduleOrderMap = new Map(courseModules.map((m, idx) => [m.id, idx]));
+      const ordered = [...courseLessons].sort((a, b) => {
+        const ma = a.moduleId && moduleOrderMap.has(a.moduleId) ? moduleOrderMap.get(a.moduleId)! : 999;
+        const mb = b.moduleId && moduleOrderMap.has(b.moduleId) ? moduleOrderMap.get(b.moduleId)! : 999;
+        return ma - mb || (a.orderIndex ?? 0) - (b.orderIndex ?? 0) || a.dayNumber - b.dayNumber;
+      });
+      for (let i = 0; i < ordered.length; i += 20) {
+        const batch = writeBatch(db);
+        ordered.slice(i, i + 20).forEach((les, chunkIdx) => {
+          const seq = i + chunkIdx + 1;
+          batch.update(doc(db, 'lessons', les.id), {
+            dayNumber: Math.min(365, seq),
+            orderIndex: Math.min(200, seq - 1),
+            updatedAt: serverTimestamp()
+          });
+        });
+        await batch.commit();
+      }
+      onRefreshPublic();
+      await onRefreshData();
+      setBusyMsg(`Renumbered ${ordered.length} lesson(s) sequentially as Days 1–${ordered.length}.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `lessons/${activeCourse.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteModuleSafely = async (
+    modId: string,
+    mode: 'unassign' | 'delete_lessons'
+  ) => {
+    setBusy(true);
+    setBusyMsg(null);
+    const affected = courseLessons.filter((l) => l.moduleId === modId);
+    try {
+      for (let i = 0; i < affected.length; i += 20) {
+        const batch = writeBatch(db);
+        affected.slice(i, i + 20).forEach((l) => {
+          if (mode === 'delete_lessons') {
+            batch.delete(doc(db, 'lessons', l.id));
+          } else {
+            batch.update(doc(db, 'lessons', l.id), {
+              moduleId: '',
+              updatedAt: serverTimestamp()
+            });
+          }
+        });
+        await batch.commit();
+      }
+      await deleteDoc(doc(db, 'modules', modId));
+      await onWriteAudit({
+        action: 'DELETE_MODULE',
+        targetCollection: 'modules',
+        targetId: modId,
+        newState: `${mode} (${affected.length} lessons)`,
+        summary: `Deleted module ${modId} (${mode === 'delete_lessons' ? 'with' : 'unassigning'} ${affected.length} lessons)`
+      });
+      setDeletingModuleConfirmId(null);
+      onRefreshPublic();
+      await onRefreshData();
+      setBusyMsg(
+        mode === 'delete_lessons'
+          ? `Deleted module and ${affected.length} lesson(s).`
+          : `Deleted module and moved ${affected.length} lesson(s) to Unassigned.`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `modules/${modId}`);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -1247,11 +1426,12 @@ export function CourseBuilderPanel({
         <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F5F7] rounded-xl">
           {(
             [
-              ['overview', '1. Overview & Settings'],
+              ['overview', '1. Overview & SEO'],
               ['curriculum', '2. Curriculum & Modules'],
-              ['media', `3. Cloud Video & Media (${activeCourseMedia.length})`],
-              ['preview', '4. Learner Preview'],
-              ['checklist', `5. Checklist & Publish (${checklist.passedCount}/${checklist.totalCount})`],
+              ['media', `3. Media Library (${activeCourseMedia.length})`],
+              ['assessments', '4. Assessments & Projects'],
+              ['preview', '5. Learner Preview'],
+              ['checklist', `6. QA & Publish (${checklist.passedCount}/${checklist.totalCount})`],
               ['paths', `Learning Paths (${learningPaths.length})`],
               ['blueprint', 'Blueprint Inventory (62)']
             ] as const
@@ -1587,9 +1767,10 @@ export function CourseBuilderPanel({
               />
             </div>
             <div>
-              <label className="block font-medium mb-1">Prerequisites Note</label>
+              <label className="block font-medium mb-1">Prerequisites Note (EN)</label>
               <input
                 type="text"
+                maxLength={500}
                 value={courseDraft.prerequisitesText || ''}
                 onChange={(e) =>
                   setCourseDraft({ ...courseDraft, prerequisitesText: e.target.value })
@@ -1599,7 +1780,20 @@ export function CourseBuilderPanel({
               />
             </div>
             <div>
-              <label className="block font-medium mb-1">Cover Image (URL or Upload)</label>
+              <label className="block font-medium mb-1">Prerequisites Note (RW)</label>
+              <input
+                type="text"
+                maxLength={500}
+                value={courseDraft.prerequisitesRw || ''}
+                onChange={(e) =>
+                  setCourseDraft({ ...courseDraft, prerequisitesRw: e.target.value })
+                }
+                placeholder="Ntibisaba kumenya porogaramu; telefoni cyangwa mudasobwa bihagije"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block font-medium mb-1">Cover Image (URL, Upload, or Library)</label>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -1626,8 +1820,26 @@ export function CourseBuilderPanel({
                       setBusyMsg(null);
                       try {
                         const uploaded = await uploadPlatformFile(file, 'course_media', user);
+                        const assetId = `media_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+                        await setDoc(doc(db, 'courseMedia', assetId), {
+                          id: assetId,
+                          courseId: activeCourse.id,
+                          title: `${courseDraft.code} Cover (${uploaded.filename})`.slice(0, 180),
+                          mediaType: 'image',
+                          storageProvider: 'server_stream',
+                          streamUrl: uploaded.url.slice(0, 1200),
+                          ...(uploaded.fileId ? { fileId: uploaded.fileId } : {}),
+                          mimeType: (uploaded.mimeType || 'image/jpeg').slice(0, 120),
+                          sizeBytes: Math.max(1, uploaded.sizeBytes || file.size),
+                          accessLevel: 'sample_public',
+                          uploadedByUid: user.uid,
+                          uploadedByEmail: user.email || 'staff@aieducation.rw',
+                          createdAt: serverTimestamp(),
+                          updatedAt: serverTimestamp()
+                        });
                         setCourseDraft((prev) => ({ ...prev, coverImageUrl: uploaded.url }));
-                        setBusyMsg(`Uploaded cover image ${uploaded.filename}. Save Course Metadata to persist.`);
+                        await onRefreshData();
+                        setBusyMsg(`Uploaded cover image ${uploaded.filename} and saved to Media Library. Click Save Course Metadata.`);
                       } catch (err) {
                         setBusyMsg(err instanceof Error ? err.message : 'Cover upload failed.');
                       } finally {
@@ -1637,6 +1849,27 @@ export function CourseBuilderPanel({
                   />
                 </label>
               </div>
+              {activeCourseMedia.some((m) => m.mediaType === 'image') && (
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const picked = activeCourseMedia.find((a) => a.id === e.target.value);
+                    if (picked) {
+                      setCourseDraft((prev) => ({ ...prev, coverImageUrl: picked.streamUrl }));
+                    }
+                  }}
+                  className="mt-2 w-full px-3 py-1.5 text-sm border border-black/15 rounded-lg bg-[#F9F9FB]"
+                >
+                  <option value="">Pick from Course Image Library...</option>
+                  {activeCourseMedia
+                    .filter((m) => m.mediaType === 'image')
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.title} ({formatBytesCompact(a.sizeBytes)})
+                      </option>
+                    ))}
+                </select>
+              )}
             </div>
             <div>
               <label className="block font-medium mb-1">Promo Video (HD Upload, Library, or URL)</label>
@@ -1749,7 +1982,7 @@ export function CourseBuilderPanel({
                   </p>
                 </div>
               )}
-              {activeCourseMedia.length > 0 && (
+              {activeCourseMedia.some((m) => m.mediaType === 'video') && (
                 <select
                   value={courseDraft.promoVideoAssetId || ''}
                   onChange={(e) => {
@@ -1764,43 +1997,163 @@ export function CourseBuilderPanel({
                   }}
                   className="mt-2 w-full px-3 py-1.5 text-sm border border-black/15 rounded-lg bg-[#F9F9FB]"
                 >
-                  <option value="">Pick from Cloud Video Library...</option>
-                  {activeCourseMedia.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.title} ({a.resolutionLabel || 'Video'} · {formatBytesCompact(a.sizeBytes)})
-                    </option>
-                  ))}
+                  <option value="">Pick from Course Video Library...</option>
+                  {activeCourseMedia
+                    .filter((a) => a.mediaType === 'video')
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.title} ({a.resolutionLabel || 'Video'} · {formatBytesCompact(a.sizeBytes)})
+                      </option>
+                    ))}
                 </select>
               )}
             </div>
-            <div>
-              <label className="block font-medium mb-1">SEO Meta Title</label>
-              <input
-                type="text"
-                maxLength={160}
-                value={courseDraft.seoTitle || ''}
-                onChange={(e) => setCourseDraft({ ...courseDraft, seoTitle: e.target.value })}
-                placeholder="Custom Google Search title (<= 60 chars recommended)"
-                className="w-full px-3 py-2 border border-black/15 rounded-lg"
-              />
-            </div>
           </div>
 
-          <div>
-            <label className="block font-medium mb-1">
-              SEO Meta Description{' '}
-              <span className="font-normal text-[#5D5D66]">
-                (OpenGraph images, keywords &amp; live snippets can be edited in Education → SEO &amp; OpenGraph)
-              </span>
-            </label>
-            <textarea
-              rows={2}
-              maxLength={320}
-              value={courseDraft.seoDescription || ''}
-              onChange={(e) => setCourseDraft({ ...courseDraft, seoDescription: e.target.value })}
-              placeholder="Concise search snippet summary shown on Google and social cards..."
-              className="w-full px-3 py-2 border border-black/15 rounded-lg"
-            />
+          {/* Inline Collapsible SEO & OpenGraph Panel */}
+          <div className="border border-black/[0.08] rounded-xl bg-[#F9F9FB] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setSeoOpen((v) => !v)}
+              className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#F1F2F4]"
+            >
+              <div className="flex items-center gap-2 font-medium text-[#0D0D0F]">
+                <Globe className="w-4 h-4 text-[#0D7A5F]" />
+                <span>SEO &amp; Social Sharing (OpenGraph)</span>
+                <span className="text-sm font-normal text-[#5D5D66]">
+                  · {courseDraft.seoTitle ? 'Custom title set' : 'Using default course title'}
+                </span>
+              </div>
+              {seoOpen ? <ChevronUp className="w-4 h-4 text-[#5D5D66]" /> : <ChevronDown className="w-4 h-4 text-[#5D5D66]" />}
+            </button>
+            {seoOpen && (
+              <div className="p-4 bg-white border-t border-black/[0.06] space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-medium mb-1">SEO Meta Title</label>
+                    <input
+                      type="text"
+                      maxLength={160}
+                      value={courseDraft.seoTitle || ''}
+                      onChange={(e) => setCourseDraft({ ...courseDraft, seoTitle: e.target.value })}
+                      placeholder="Custom Google Search title (<= 60 chars recommended)"
+                      className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium mb-1">OpenGraph Social Title</label>
+                    <input
+                      type="text"
+                      maxLength={160}
+                      value={courseDraft.ogTitle || ''}
+                      onChange={(e) => setCourseDraft({ ...courseDraft, ogTitle: e.target.value })}
+                      placeholder="Title shown when shared on WhatsApp / LinkedIn"
+                      className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-medium mb-1">SEO Meta Description</label>
+                    <textarea
+                      rows={2}
+                      maxLength={320}
+                      value={courseDraft.seoDescription || ''}
+                      onChange={(e) => setCourseDraft({ ...courseDraft, seoDescription: e.target.value })}
+                      placeholder="Concise search snippet summary (<= 160 chars)..."
+                      className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium mb-1">OpenGraph Social Description</label>
+                    <textarea
+                      rows={2}
+                      maxLength={320}
+                      value={courseDraft.ogDescription || ''}
+                      onChange={(e) => setCourseDraft({ ...courseDraft, ogDescription: e.target.value })}
+                      placeholder="Summary shown on WhatsApp / Facebook link cards..."
+                      className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                  <div>
+                    <label className="block font-medium mb-1">OpenGraph Share Image URL</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        maxLength={500}
+                        value={courseDraft.ogImageUrl || ''}
+                        onChange={(e) => setCourseDraft({ ...courseDraft, ogImageUrl: e.target.value })}
+                        placeholder="https://... or upload 1200x630 banner"
+                        className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
+                      />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer shrink-0 font-medium text-sm">
+                        <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                        <span>{uploadingField === 'og' ? '...' : 'Upload'}</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/png,image/jpeg,image/webp"
+                          disabled={uploadingField !== null}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            setUploadingField('og');
+                            try {
+                              const up = await uploadPlatformFile(file, 'course_media', user);
+                              setCourseDraft((prev) => ({ ...prev, ogImageUrl: up.url }));
+                              setBusyMsg(`Uploaded OG image (${up.filename}). Save Course Metadata to persist.`);
+                            } catch (err) {
+                              setBusyMsg(err instanceof Error ? err.message : 'OG image upload failed.');
+                            } finally {
+                              setUploadingField(null);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-medium mb-1">Target Keywords (comma-separated)</label>
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={courseDraft.seoKeywords || ''}
+                      onChange={(e) => setCourseDraft({ ...courseDraft, seoKeywords: e.target.value })}
+                      placeholder="AI training Rwanda, Kigali AI course, prompting..."
+                      className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                    />
+                  </div>
+                </div>
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(courseDraft.noIndex)}
+                    onChange={(e) => setCourseDraft({ ...courseDraft, noIndex: e.target.checked })}
+                  />
+                  <span>Prevent search engines from indexing this course (noindex)</span>
+                </label>
+
+                <div className="p-4 rounded-xl bg-[#F9F9FB] border border-black/[0.08] space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#5D5D66]">
+                    Live Google Search Snippet Preview
+                  </p>
+                  <p className="text-xs text-[#0D7A5F] font-mono">
+                    https://aieducation.rw/courses/{courseDraft.slug || 'course'}
+                  </p>
+                  <p className="text-[17px] font-medium text-[#1A0DAB] leading-snug">
+                    {courseDraft.seoTitle?.trim() || `${courseDraft.title.en} | AI Education Rwanda`}
+                  </p>
+                  <p className="text-sm text-[#4D5156] line-clamp-2">
+                    {courseDraft.seoDescription?.trim() ||
+                      courseDraft.subtitle.en ||
+                      courseDraft.description.en}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-black/[0.06]">
@@ -1982,7 +2335,7 @@ export function CourseBuilderPanel({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={handleGenerateGenericScaffold}
+                  onClick={() => handleGenerateGenericScaffold()}
                   className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] hover:bg-[#232329] rounded-lg"
                 >
                   {busy ? 'Scaffolding...' : `Generate ${scaffoldWeeks}w / ${scaffoldDays}d Draft Scaffold`}
@@ -1997,6 +2350,36 @@ export function CourseBuilderPanel({
                 </button>
               </div>
             </div>
+            {scaffoldConfirmOpen && (
+              <div className="p-4 bg-[#FEF9EC] border border-[#D97706]/30 rounded-xl flex flex-wrap items-center justify-between gap-3 text-sm">
+                <span className="text-[#0D0D0F]">
+                  This course already has <strong>{courseModules.length} module(s)</strong> and <strong>{courseLessons.length} lesson(s)</strong>. Choose how to scaffold:
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateGenericScaffold('fill_missing')}
+                    className="px-3 py-1.5 bg-[#0D7A5F] text-white rounded-lg font-medium"
+                  >
+                    Fill Missing Days Only (Safe)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateGenericScaffold('overwrite')}
+                    className="px-3 py-1.5 bg-[#DC2626] text-white rounded-lg font-medium"
+                  >
+                    Overwrite Matching Day IDs
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScaffoldConfirmOpen(false)}
+                    className="px-3 py-1.5 bg-white border border-black/15 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Search, Filter & Bulk Actions Bar */}
@@ -2025,11 +2408,20 @@ export function CourseBuilderPanel({
                         Module {idx + 1}: {m.titleEn}
                       </option>
                     ))}
-                    <option value="unassigned">Unassigned</option>
+                    <option value="unassigned">Unassigned / Orphan</option>
                   </select>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleRenumberCourseDays}
+                    className="px-3 py-2 border border-black/15 rounded-lg hover:border-black/35 text-sm"
+                    title="Sequentially renumber all lessons Days 1..N across modules"
+                  >
+                    Renumber Days 1–{courseLessons.length}
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -2264,18 +2656,42 @@ export function CourseBuilderPanel({
                             <Plus className="w-3.5 h-3.5" />
                             <span>Add Lesson</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await deleteDoc(doc(db, 'modules', mod.id));
-                              onRefreshPublic();
-                              await onRefreshData();
-                            }}
-                            className="p-1.5 bg-white border border-[#DC2626]/25 text-[#DC2626] rounded-lg"
-                            title="Delete Module"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {deletingModuleConfirmId === mod.id ? (
+                            <div className="flex flex-wrap items-center gap-1 bg-[#FEF2F2] border border-[#DC2626]/30 rounded-lg px-2 py-1">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleDeleteModuleSafely(mod.id, 'unassign')}
+                                className="px-2 py-1 text-xs bg-white border border-black/15 rounded"
+                              >
+                                Unassign Lessons &amp; Delete
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleDeleteModuleSafely(mod.id, 'delete_lessons')}
+                                className="px-2 py-1 text-xs bg-[#DC2626] text-white rounded"
+                              >
+                                Delete + {modLessons.length} Lessons
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeletingModuleConfirmId(null)}
+                                className="px-2 py-1 text-xs text-[#5D5D66]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setDeletingModuleConfirmId(mod.id)}
+                              className="p-1.5 bg-white border border-[#DC2626]/25 text-[#DC2626] rounded-lg"
+                              title="Delete Module"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -2283,7 +2699,7 @@ export function CourseBuilderPanel({
                         <p className="p-4 text-sm text-[#5D5D66]">No matching lessons in this module.</p>
                       ) : (
                         <div className="divide-y divide-black/[0.06]">
-                          {modLessons.map((les) => {
+                          {modLessons.map((les, lIdx) => {
                             const enCount = parseLessonBlocks(les.blocksEnJson).length;
                             const rwCount = parseLessonBlocks(les.blocksRwJson).length;
                             const checked = selectedLessonIds.includes(les.id);
@@ -2322,6 +2738,24 @@ export function CourseBuilderPanel({
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={lIdx === 0 || busy}
+                                    onClick={() => handleReorderLessonInModule(modLessons, lIdx, -1)}
+                                    className="p-1.5 border border-black/15 rounded-lg disabled:opacity-40"
+                                    title="Move Lesson Up"
+                                  >
+                                    <ArrowUp className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={lIdx === modLessons.length - 1 || busy}
+                                    onClick={() => handleReorderLessonInModule(modLessons, lIdx, 1)}
+                                    className="p-1.5 border border-black/15 rounded-lg disabled:opacity-40"
+                                    title="Move Lesson Down"
+                                  >
+                                    <ArrowDown className="w-3.5 h-3.5" />
+                                  </button>
                                   <select
                                     value={les.moduleId || ''}
                                     aria-label={`Move Day ${les.dayNumber} module`}
@@ -2387,418 +2821,657 @@ export function CourseBuilderPanel({
                 })}
             </div>
           )}
+
+          {/* Unassigned / Orphan Lessons Bucket */}
+          {(() => {
+            const validModIds = new Set(courseModules.map((m) => m.id));
+            const orphanLessons = filteredCourseLessons.filter(
+              (l) => !l.moduleId || !validModIds.has(l.moduleId)
+            );
+            if (
+              orphanLessons.length === 0 ||
+              (curriculumModuleFilter !== 'all' && curriculumModuleFilter !== 'unassigned')
+            ) {
+              return null;
+            }
+            return (
+              <div className="bg-[#FEF9EC] border border-[#D97706]/30 rounded-2xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#D97706]/20 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#D97706]" />
+                    <span className="font-semibold text-[#0D0D0F]">
+                      Unassigned / Orphan Lessons ({orphanLessons.length})
+                    </span>
+                    <span className="text-sm text-[#5D5D66]">
+                      · Assign these lessons to a module so learners can navigate them cleanly.
+                    </span>
+                  </div>
+                </div>
+                <div className="divide-y divide-[#D97706]/15 bg-white">
+                  {orphanLessons.map((les) => (
+                    <div key={les.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[15px]">
+                      <div>
+                        <p className="font-medium text-[#0D0D0F]">
+                          <span className="font-semibold text-[#D97706] mr-2">Day {les.dayNumber}</span>
+                          {les.titleEn}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value=""
+                          onChange={async (e) => {
+                            const nextModId = e.target.value;
+                            if (!nextModId) return;
+                            const targetModIdx = courseModules.findIndex((x) => x.id === nextModId);
+                            await updateDoc(doc(db, 'lessons', les.id), {
+                              moduleId: nextModId,
+                              ...(targetModIdx >= 0 ? { weekNumber: targetModIdx + 1 } : {}),
+                              updatedAt: serverTimestamp()
+                            });
+                            await onRefreshData();
+                            onRefreshPublic();
+                          }}
+                          className="px-2.5 py-1.5 border border-black/15 rounded-lg bg-white text-sm"
+                        >
+                          <option value="">Assign to Module...</option>
+                          {courseModules.map((m, idx) => (
+                            <option key={m.id} value={m.id}>
+                              M{idx + 1}: {m.titleEn}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => onOpenLessonEditor(activeCourse.id, les.id)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0D7A5F] text-white rounded-lg text-sm"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit Blocks</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
-      {/* TAB 3: CLOUD VIDEO & MEDIA LIBRARY */}
-      {tab === 'media' && (
-        <div className="space-y-6">
-          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5 text-[15px]">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
-                  <Video className="w-5 h-5 text-[#0D7A5F]" />
-                  <span>Cloud HD Video Uploader — {activeCourse.code}</span>
-                </h3>
-                <p className="text-sm text-[#5D5D66] mt-0.5">
-                  Attach MP4, WebM, MOV, or M4V lectures up to 2 GB via chunked streaming. Active cloud storage provider:{' '}
-                  <strong className="font-mono text-[#0D0D0F]">
-                    {data.integrations.cloudStorageProvider || 'server_stream'}
-                  </strong>
-                  .
-                </p>
-              </div>
-            </div>
+      {/* TAB 3: COURSE MEDIA LIBRARY (VIDEO, AUDIO, IMAGE, DOCUMENT) */}
+      {tab === 'media' && (() => {
+        const filteredMedia =
+          mediaFilter === 'all'
+            ? activeCourseMedia
+            : activeCourseMedia.filter((m) => m.mediaType === mediaFilter);
+        const typeAcceptAttr =
+          mediaUploadType === 'video'
+            ? HD_VIDEO_RULES.acceptAttr
+            : mediaUploadType === 'image'
+              ? UPLOAD_RULES.course_media.acceptAttr
+              : mediaUploadType === 'audio'
+                ? 'audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a'
+                : UPLOAD_RULES.resource.acceptAttr;
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-medium mb-1">Lecture / Media Title</label>
-                <input
-                  type="text"
-                  maxLength={180}
-                  value={mediaTitle}
-                  onChange={(e) => setMediaTitle(e.target.value)}
-                  placeholder="e.g. Day 4: Structured Prompt Workflows Walkthrough (1080p)"
-                  className="w-full px-3 py-2 border border-black/15 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-medium mb-1">Streaming Access Control</label>
-                <select
-                  value={mediaAccessLevel}
-                  onChange={(e) => setMediaAccessLevel(e.target.value as VideoAccessLevel)}
-                  className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
-                >
-                  <option value="enrolled_only">Enrolled Learners Only (Signed 2h Stream)</option>
-                  <option value="sample_public">Public Preview / Course Intro (Open)</option>
-                  <option value="staff_only">Education Staff Only (Internal Draft)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-medium mb-1">Poster Thumbnail URL (Optional)</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={mediaPosterUrl}
-                    onChange={(e) => setMediaPosterUrl(e.target.value)}
-                    placeholder="https://... or upload thumbnail image"
-                    className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
-                  />
-                  <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
-                    <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
-                    <span>{uploadingField === 'poster' ? '...' : 'Image'}</span>
-                    <input
-                      type="file"
-                      className="hidden"
-                      accept="image/png,image/jpeg,image/webp"
-                      disabled={uploadingField !== null}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = '';
-                        if (!file) return;
-                        setUploadingField('poster');
-                        try {
-                          const up = await uploadPlatformFile(file, 'course_media', user);
-                          setMediaPosterUrl(up.url);
-                          setBusyMsg(`Poster uploaded (${up.filename}).`);
-                        } catch (err) {
-                          setBusyMsg(err instanceof Error ? err.message : 'Poster upload failed.');
-                        } finally {
-                          setUploadingField(null);
-                        }
-                      }}
-                    />
-                  </label>
+        return (
+          <div className="space-y-6">
+            <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5 text-[15px]">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
+                    <Video className="w-5 h-5 text-[#0D7A5F]" />
+                    <span>Course Media Library (Video, Audio, Images &amp; Docs) — {activeCourse.code}</span>
+                  </h3>
+                  <p className="text-sm text-[#5D5D66] mt-0.5">
+                    Upload assets once and reuse them directly inside any lesson block, course cover, or download section. Cloud provider:{' '}
+                    <strong className="font-mono text-[#0D0D0F]">
+                      {data.integrations.cloudStorageProvider || 'server_stream'}
+                    </strong>
+                    .
+                  </p>
                 </div>
               </div>
-              <div>
-                <label className="block font-medium mb-1">Subtitles / Captions .vtt URL (Optional)</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={mediaCaptionsUrl}
-                    onChange={(e) => setMediaCaptionsUrl(e.target.value)}
-                    placeholder="https://... or upload .vtt file"
-                    className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
-                  />
-                  <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
-                    <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
-                    <span>{uploadingField === 'captions' ? '...' : '.VTT'}</span>
-                    <input
-                      type="file"
-                      className="hidden"
-                      accept=".vtt,text/vtt"
-                      disabled={uploadingField !== null}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = '';
-                        if (!file) return;
-                        setUploadingField('captions');
-                        try {
-                          const up = await uploadPlatformFile(file, 'course_media', user);
-                          setMediaCaptionsUrl(up.url);
-                          setBusyMsg(`Captions uploaded (${up.filename}).`);
-                        } catch (err) {
-                          setBusyMsg(err instanceof Error ? err.message : 'Captions upload failed.');
-                        } finally {
-                          setUploadingField(null);
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0D7A5F] text-white font-medium rounded-lg cursor-pointer hover:bg-[#0B664F]">
-                <Upload className="w-4 h-4" />
-                <span>
-                  {uploadingField === 'library'
-                    ? `Uploading HD Video (${uploadProgress?.percent ?? 0}%)...`
-                    : 'Select & Upload HD Video File (Up to 2 GB)'}
-                </span>
-                <input
-                  type="file"
-                  className="hidden"
-                  accept={HD_VIDEO_RULES.acceptAttr}
-                  disabled={uploadingField !== null}
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (!file) return;
-                    const controller = new AbortController();
-                    uploadAbortRef.current = controller;
-                    setUploadingField('library');
-                    setUploadProgress({ percent: 0, uploadedBytes: 0, totalBytes: file.size });
-                    setBusyMsg(null);
-                    try {
-                      const uploaded = await uploadCourseVideo(
-                        file,
-                        {
-                          courseId: activeCourse.id,
-                          accessLevel: mediaAccessLevel,
-                          signal: controller.signal,
-                          onProgress: (percent, uploadedBytes, totalBytes) => {
-                            setUploadProgress({ percent, uploadedBytes, totalBytes });
-                          }
-                        },
-                        user
-                      );
-                      const assetId = `media_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-                      const streamUrl = uploaded.streamUrl || uploaded.url;
-                      const finalTitle = (mediaTitle.trim() || uploaded.filename).slice(0, 180);
-                      await setDoc(doc(db, 'courseMedia', assetId), {
-                        id: assetId,
-                        courseId: activeCourse.id,
-                        title: finalTitle,
-                        mediaType: 'video',
-                        storageProvider: uploaded.storageProvider || 'server_stream',
-                        streamUrl: streamUrl.slice(0, 1200),
-                        ...(uploaded.fileId ? { fileId: uploaded.fileId } : {}),
-                        ...(uploaded.storagePath ? { storagePath: uploaded.storagePath } : {}),
-                        mimeType: uploaded.mimeType.slice(0, 120),
-                        sizeBytes: uploaded.sizeBytes,
-                        ...(uploaded.durationSeconds ? { durationSeconds: uploaded.durationSeconds } : {}),
-                        ...(uploaded.resolutionLabel ? { resolutionLabel: uploaded.resolutionLabel } : {}),
-                        ...(mediaPosterUrl.trim() ? { posterUrl: mediaPosterUrl.trim().slice(0, 600) } : {}),
-                        ...(mediaCaptionsUrl.trim()
-                          ? { captionsUrl: mediaCaptionsUrl.trim().slice(0, 600) }
-                          : {}),
-                        accessLevel: mediaAccessLevel,
-                        uploadedByUid: user.uid,
-                        uploadedByEmail: user.email || 'staff@aieducation.rw',
-                        createdAt: serverTimestamp(),
-                        updatedAt: serverTimestamp()
-                      });
-                      await onWriteAudit({
-                        action: 'UPLOAD_COURSE_VIDEO',
-                        targetCollection: 'courseMedia',
-                        targetId: assetId,
-                        newState: `${finalTitle} (${formatBytesCompact(uploaded.sizeBytes)})`,
-                        summary: `Uploaded HD course video "${finalTitle}" to ${activeCourse.code}`
-                      });
-                      setMediaTitle('');
-                      setMediaPosterUrl('');
-                      setMediaCaptionsUrl('');
-                      await onRefreshData();
-                      setBusyMsg(`Uploaded "${finalTitle}" and registered in Cloud Video Library.`);
-                    } catch (err) {
-                      setBusyMsg(err instanceof Error ? err.message : 'HD video upload failed.');
-                    } finally {
-                      uploadAbortRef.current = null;
-                      setUploadingField(null);
-                      setUploadProgress(null);
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-medium mb-1">Asset Type</label>
+                  <select
+                    value={mediaUploadType}
+                    onChange={(e) =>
+                      setMediaUploadType(e.target.value as 'video' | 'audio' | 'image' | 'document')
                     }
-                  }}
-                />
-              </label>
+                    className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                  >
+                    <option value="video">HD Video (MP4 / WebM / MOV up to 2 GB)</option>
+                    <option value="image">Image / Diagram (PNG / JPG / WebP)</option>
+                    <option value="audio">Audio Walkthrough (MP3 / WAV / M4A)</option>
+                    <option value="document">Worksheet / Document (PDF / DOCX / CSV / MD)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">Media Title</label>
+                  <input
+                    type="text"
+                    maxLength={180}
+                    value={mediaTitle}
+                    onChange={(e) => setMediaTitle(e.target.value)}
+                    placeholder="e.g. Prompt Diagram or Week 1 Audio Summary"
+                    className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">Access Control</label>
+                  <select
+                    value={mediaAccessLevel}
+                    onChange={(e) => setMediaAccessLevel(e.target.value as VideoAccessLevel)}
+                    className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
+                  >
+                    <option value="enrolled_only">Enrolled Learners Only</option>
+                    <option value="sample_public">Public Preview / Course Intro</option>
+                    <option value="staff_only">Education Staff Only</option>
+                  </select>
+                </div>
+              </div>
 
-              {uploadingField === 'library' && (
-                <button
-                  type="button"
-                  onClick={() => uploadAbortRef.current?.abort()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-[#DC2626]/30 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2] font-medium"
-                >
-                  <X className="w-4 h-4" />
-                  <span>Cancel Upload</span>
-                </button>
+              {mediaUploadType === 'video' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-medium mb-1">Poster Thumbnail URL (Optional)</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={mediaPosterUrl}
+                        onChange={(e) => setMediaPosterUrl(e.target.value)}
+                        placeholder="https://... or upload thumbnail image"
+                        className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
+                      />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
+                        <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                        <span>{uploadingField === 'poster' ? '...' : 'Image'}</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/png,image/jpeg,image/webp"
+                          disabled={uploadingField !== null}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            setUploadingField('poster');
+                            try {
+                              const up = await uploadPlatformFile(file, 'course_media', user);
+                              setMediaPosterUrl(up.url);
+                              setBusyMsg(`Poster uploaded (${up.filename}).`);
+                            } catch (err) {
+                              setBusyMsg(err instanceof Error ? err.message : 'Poster upload failed.');
+                            } finally {
+                              setUploadingField(null);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-medium mb-1">Subtitles / Captions .vtt URL (Optional)</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={mediaCaptionsUrl}
+                        onChange={(e) => setMediaCaptionsUrl(e.target.value)}
+                        placeholder="https://... or upload .vtt file"
+                        className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
+                      />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
+                        <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                        <span>{uploadingField === 'captions' ? '...' : '.VTT'}</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept=".vtt,text/vtt"
+                          disabled={uploadingField !== null}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            setUploadingField('captions');
+                            try {
+                              const up = await uploadPlatformFile(file, 'course_media', user);
+                              setMediaCaptionsUrl(up.url);
+                              setBusyMsg(`Captions uploaded (${up.filename}).`);
+                            } catch (err) {
+                              setBusyMsg(err instanceof Error ? err.message : 'Captions upload failed.');
+                            } finally {
+                              setUploadingField(null);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="block font-medium mb-1">Description / Usage Note (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={800}
+                    value={mediaDescription}
+                    onChange={(e) => setMediaDescription(e.target.value)}
+                    placeholder="Where this image, audio, or document is used..."
+                    className="w-full px-3 py-2 border border-black/15 rounded-lg"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0D7A5F] text-white font-medium rounded-lg cursor-pointer hover:bg-[#0B664F]">
+                  <Upload className="w-4 h-4" />
+                  <span>
+                    {uploadingField === 'library'
+                      ? mediaUploadType === 'video'
+                        ? `Uploading HD Video (${uploadProgress?.percent ?? 0}%)...`
+                        : 'Uploading File...'
+                      : mediaUploadType === 'video'
+                        ? 'Select & Upload HD Video File (Up to 2 GB)'
+                        : `Select & Upload ${mediaUploadType.toUpperCase()} File`}
+                  </span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept={typeAcceptAttr}
+                    disabled={uploadingField !== null}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      const controller = new AbortController();
+                      uploadAbortRef.current = controller;
+                      setUploadingField('library');
+                      setUploadProgress({ percent: 0, uploadedBytes: 0, totalBytes: file.size });
+                      setBusyMsg(null);
+                      try {
+                        const assetId = `media_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+                        if (mediaUploadType === 'video') {
+                          const uploaded = await uploadCourseVideo(
+                            file,
+                            {
+                              courseId: activeCourse.id,
+                              accessLevel: mediaAccessLevel,
+                              signal: controller.signal,
+                              onProgress: (percent, uploadedBytes, totalBytes) => {
+                                setUploadProgress({ percent, uploadedBytes, totalBytes });
+                              }
+                            },
+                            user
+                          );
+                          const streamUrl = uploaded.streamUrl || uploaded.url;
+                          const finalTitle = (mediaTitle.trim() || uploaded.filename).slice(0, 180);
+                          await setDoc(doc(db, 'courseMedia', assetId), {
+                            id: assetId,
+                            courseId: activeCourse.id,
+                            title: finalTitle,
+                            mediaType: 'video',
+                            storageProvider: uploaded.storageProvider || 'server_stream',
+                            streamUrl: streamUrl.slice(0, 1200),
+                            ...(uploaded.fileId ? { fileId: uploaded.fileId } : {}),
+                            ...(uploaded.storagePath ? { storagePath: uploaded.storagePath } : {}),
+                            mimeType: uploaded.mimeType.slice(0, 120),
+                            sizeBytes: uploaded.sizeBytes,
+                            ...(uploaded.durationSeconds ? { durationSeconds: uploaded.durationSeconds } : {}),
+                            ...(uploaded.resolutionLabel ? { resolutionLabel: uploaded.resolutionLabel } : {}),
+                            ...(mediaPosterUrl.trim() ? { posterUrl: mediaPosterUrl.trim().slice(0, 600) } : {}),
+                            ...(mediaCaptionsUrl.trim() ? { captionsUrl: mediaCaptionsUrl.trim().slice(0, 600) } : {}),
+                            accessLevel: mediaAccessLevel,
+                            uploadedByUid: user.uid,
+                            uploadedByEmail: user.email || 'staff@aieducation.rw',
+                            createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp()
+                          });
+                        } else {
+                          const purpose = mediaUploadType === 'document' ? 'resource' : 'course_media';
+                          const uploaded = await uploadPlatformFile(file, purpose, user);
+                          const finalTitle = (mediaTitle.trim() || uploaded.filename).slice(0, 180);
+                          await setDoc(doc(db, 'courseMedia', assetId), {
+                            id: assetId,
+                            courseId: activeCourse.id,
+                            title: finalTitle,
+                            ...(mediaDescription.trim() ? { description: mediaDescription.trim().slice(0, 800) } : {}),
+                            mediaType: mediaUploadType,
+                            storageProvider: 'server_stream',
+                            streamUrl: uploaded.url.slice(0, 1200),
+                            ...(uploaded.fileId ? { fileId: uploaded.fileId } : {}),
+                            mimeType: (uploaded.mimeType || 'application/octet-stream').slice(0, 120),
+                            sizeBytes: Math.max(1, uploaded.sizeBytes || file.size),
+                            accessLevel: mediaAccessLevel,
+                            uploadedByUid: user.uid,
+                            uploadedByEmail: user.email || 'staff@aieducation.rw',
+                            createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp()
+                          });
+                        }
+                        await onWriteAudit({
+                          action: 'UPLOAD_COURSE_MEDIA',
+                          targetCollection: 'courseMedia',
+                          targetId: assetId,
+                          newState: `${mediaUploadType}: ${mediaTitle.trim() || file.name}`,
+                          summary: `Uploaded ${mediaUploadType} asset "${mediaTitle.trim() || file.name}" to ${activeCourse.code}`
+                        });
+                        setMediaTitle('');
+                        setMediaDescription('');
+                        setMediaPosterUrl('');
+                        setMediaCaptionsUrl('');
+                        await onRefreshData();
+                        setBusyMsg(`Uploaded and added ${mediaUploadType} asset to Course Media Library.`);
+                      } catch (err) {
+                        setBusyMsg(err instanceof Error ? err.message : 'Media upload failed.');
+                      } finally {
+                        uploadAbortRef.current = null;
+                        setUploadingField(null);
+                        setUploadProgress(null);
+                      }
+                    }}
+                  />
+                </label>
+
+                {uploadingField === 'library' && mediaUploadType === 'video' && (
+                  <button
+                    type="button"
+                    onClick={() => uploadAbortRef.current?.abort()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-[#DC2626]/30 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2] font-medium"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Cancel Upload</span>
+                  </button>
+                )}
+              </div>
+
+              {uploadingField === 'library' && mediaUploadType === 'video' && uploadProgress && (
+                <div className="space-y-1.5 max-w-xl">
+                  <div className="h-2 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#0D7A5F] transition-all"
+                      style={{ width: `${uploadProgress.percent}%` }}
+                    />
+                  </div>
+                  <p className="text-sm font-mono text-[#5D5D66]">
+                    Uploading chunks: {uploadProgress.percent}% · {formatBytesCompact(uploadProgress.uploadedBytes)} /{' '}
+                    {formatBytesCompact(uploadProgress.totalBytes)}
+                  </p>
+                </div>
               )}
             </div>
 
-            {uploadingField === 'library' && uploadProgress && (
-              <div className="space-y-1.5 max-w-xl">
-                <div className="h-2 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#0D7A5F] transition-all"
-                    style={{ width: `${uploadProgress.percent}%` }}
-                  />
-                </div>
-                <p className="text-sm font-mono text-[#5D5D66]">
-                  Uploading chunks: {uploadProgress.percent}% · {formatBytesCompact(uploadProgress.uploadedBytes)} /{' '}
-                  {formatBytesCompact(uploadProgress.totalBytes)}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
-                <Film className="w-5 h-5 text-[#0D7A5F]" />
-                <span>Course Cloud Video Library ({activeCourseMedia.length})</span>
-              </h3>
-            </div>
-
-            {activeCourseMedia.length === 0 ? (
-              <p className="text-[15px] text-[#5D5D66]">
-                No cloud videos uploaded for this course yet. Upload an HD lecture video above to attach it to any lesson block or course promo slot.
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {activeCourseMedia.map((asset: CourseMediaAsset) => {
-                  const isPreviewing = previewMediaId === asset.id;
-                  const durationStr = formatVideoDuration(asset.durationSeconds);
-                  return (
-                    <div
-                      key={asset.id}
-                      className="border border-black/[0.08] rounded-xl p-4 space-y-3 bg-[#F9F9FB]"
+            <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
+                  <Film className="w-5 h-5 text-[#0D7A5F]" />
+                  <span>Course Media Library ({filteredMedia.length})</span>
+                </h3>
+                <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg text-sm">
+                  {(
+                    [
+                      ['all', 'All', activeCourseMedia.length],
+                      ['video', 'Videos', activeCourseMedia.filter((m) => m.mediaType === 'video').length],
+                      ['image', 'Images', activeCourseMedia.filter((m) => m.mediaType === 'image').length],
+                      ['audio', 'Audio', activeCourseMedia.filter((m) => m.mediaType === 'audio').length],
+                      ['document', 'Docs', activeCourseMedia.filter((m) => m.mediaType === 'document').length]
+                    ] as const
+                  ).map(([typeKey, label, cnt]) => (
+                    <button
+                      key={typeKey}
+                      type="button"
+                      onClick={() => setMediaFilter(typeKey)}
+                      className={`px-3 py-1 rounded-md font-medium ${
+                        mediaFilter === typeKey ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                      }`}
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-1 min-w-0">
-                          <p className="text-base font-semibold text-[#0D0D0F] flex items-center gap-2">
-                            {asset.accessLevel !== 'sample_public' && (
-                              <Lock className="w-4 h-4 text-[#0D7A5F] shrink-0" />
-                            )}
-                            <span className="truncate">{asset.title}</span>
-                          </p>
-                          <p className="text-sm font-mono text-[#5D5D66]">
-                            {asset.resolutionLabel || 'HD Video'}
-                            {durationStr ? ` · ${durationStr}` : ''} · {formatBytesCompact(asset.sizeBytes)} ·{' '}
-                            {asset.storageProvider}
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 text-sm">
-                          <select
-                            value={asset.accessLevel}
-                            aria-label={`Access level for ${asset.title}`}
-                            onChange={async (e) => {
-                              const nextLevel = e.target.value as VideoAccessLevel;
-                              try {
-                                await updateDoc(doc(db, 'courseMedia', asset.id), {
-                                  accessLevel: nextLevel,
-                                  updatedAt: serverTimestamp()
-                                });
-                                const fId = asset.fileId || extractStreamFileId(asset.streamUrl);
-                                if (fId && fId.startsWith('file_')) {
-                                  const token = await user.getIdToken();
-                                  await fetch(`/api/media/assets/${encodeURIComponent(fId)}`, {
-                                    method: 'PATCH',
-                                    headers: {
-                                      'Content-Type': 'application/json',
-                                      Authorization: `Bearer ${token}`
-                                    },
-                                    body: JSON.stringify({ accessLevel: nextLevel })
-                                  });
-                                }
-                                await onRefreshData();
-                                setBusyMsg(`Updated access level for "${asset.title}" to ${nextLevel}.`);
-                              } catch (err) {
-                                setBusyMsg(
-                                  err instanceof Error ? err.message : 'Failed to update access level.'
-                                );
-                              }
-                            }}
-                            className="px-2.5 py-1.5 bg-white border border-black/15 rounded-lg"
-                          >
-                            <option value="enrolled_only">Enrolled Only</option>
-                            <option value="sample_public">Public Sample</option>
-                            <option value="staff_only">Staff Only</option>
-                          </select>
-
-                          <button
-                            type="button"
-                            onClick={() => setPreviewMediaId(isPreviewing ? null : asset.id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>{isPreviewing ? 'Hide' : 'Stream'}</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCourseDraft((prev) => ({
-                                ...prev,
-                                promoVideoUrl: asset.streamUrl,
-                                promoVideoAssetId: asset.id
-                              }));
-                              setTab('overview');
-                              setBusyMsg(`Attached "${asset.title}" as Course Promo Video. Save Course Metadata to publish.`);
-                            }}
-                            className="px-3 py-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
-                          >
-                            Set Promo Video
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard?.writeText(asset.streamUrl);
-                              setBusyMsg(`Copied stream URL for "${asset.title}".`);
-                            }}
-                            className="p-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
-                            title="Copy Stream URL"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                const fId = asset.fileId || extractStreamFileId(asset.streamUrl);
-                                if (fId && fId.startsWith('file_')) {
-                                  await deleteUploadedMediaAsset(fId, user);
-                                }
-                                await deleteDoc(doc(db, 'courseMedia', asset.id));
-                                await onWriteAudit({
-                                  action: 'DELETE_COURSE_VIDEO',
-                                  targetCollection: 'courseMedia',
-                                  targetId: asset.id,
-                                  summary: `Deleted cloud video "${asset.title}" from ${activeCourse.code}`
-                                });
-                                await onRefreshData();
-                                setBusyMsg(`Removed "${asset.title}" from Cloud Video Library.`);
-                              } catch (err) {
-                                setBusyMsg(
-                                  err instanceof Error ? err.message : 'Failed to delete cloud video.'
-                                );
-                              }
-                            }}
-                            className="p-1.5 bg-white border border-[#DC2626]/25 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2]"
-                            title="Delete Cloud Video"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {isPreviewing && (
-                        <div className="pt-2 border-t border-black/[0.06]">
-                          <VideoStreamPlayer
-                            url={asset.streamUrl}
-                            title={asset.title}
-                            posterUrl={asset.posterUrl}
-                            captionsUrl={asset.captionsUrl}
-                            resolutionLabel={asset.resolutionLabel}
-                            durationSeconds={asset.durationSeconds}
-                            accessLevel={asset.accessLevel}
-                            compact
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      {label} ({cnt})
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
+
+              {filteredMedia.length === 0 ? (
+                <p className="text-[15px] text-[#5D5D66]">
+                  No media assets match this filter yet. Upload videos, audio clips, images, or PDFs above to reuse across your lessons.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {filteredMedia.map((asset: CourseMediaAsset) => {
+                    const isPreviewing = previewMediaId === asset.id;
+                    const durationStr = formatVideoDuration(asset.durationSeconds);
+                    return (
+                      <div
+                        key={asset.id}
+                        className="border border-black/[0.08] rounded-xl p-4 space-y-3 bg-[#F9F9FB]"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
+                            {asset.mediaType === 'image' ? (
+                              <img
+                                src={asset.streamUrl}
+                                alt={asset.title}
+                                className="w-14 h-14 rounded-lg object-cover border border-black/10 shrink-0"
+                              />
+                            ) : asset.mediaType === 'audio' ? (
+                              <div className="w-10 h-10 rounded-lg bg-white border border-black/10 flex items-center justify-center shrink-0">
+                                <Headphones className="w-4 h-4 text-[#0D7A5F]" />
+                              </div>
+                            ) : asset.mediaType === 'document' ? (
+                              <div className="w-10 h-10 rounded-lg bg-white border border-black/10 flex items-center justify-center shrink-0">
+                                <FileText className="w-4 h-4 text-[#0D7A5F]" />
+                              </div>
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-white border border-black/10 flex items-center justify-center shrink-0">
+                                <Film className="w-4 h-4 text-[#0D7A5F]" />
+                              </div>
+                            )}
+                            <div className="space-y-1 min-w-0">
+                              <p className="text-base font-semibold text-[#0D0D0F] flex items-center gap-2">
+                                {asset.accessLevel !== 'sample_public' && (
+                                  <Lock className="w-3.5 h-3.5 text-[#0D7A5F] shrink-0" />
+                                )}
+                                <span className="truncate">{asset.title}</span>
+                              </p>
+                              <p className="text-sm font-mono text-[#5D5D66]">
+                                {asset.mediaType.toUpperCase()}
+                                {asset.resolutionLabel ? ` · ${asset.resolutionLabel}` : ''}
+                                {durationStr ? ` · ${durationStr}` : ''} · {formatBytesCompact(asset.sizeBytes)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 text-sm">
+                            <select
+                              value={asset.accessLevel}
+                              aria-label={`Access level for ${asset.title}`}
+                              onChange={async (e) => {
+                                const nextLevel = e.target.value as VideoAccessLevel;
+                                try {
+                                  await updateDoc(doc(db, 'courseMedia', asset.id), {
+                                    accessLevel: nextLevel,
+                                    updatedAt: serverTimestamp()
+                                  });
+                                  const fId = asset.fileId || extractStreamFileId(asset.streamUrl);
+                                  if (fId && fId.startsWith('file_')) {
+                                    const token = await user.getIdToken();
+                                    await fetch(`/api/media/assets/${encodeURIComponent(fId)}`, {
+                                      method: 'PATCH',
+                                      headers: {
+                                        'Content-Type': 'application/json',
+                                        Authorization: `Bearer ${token}`
+                                      },
+                                      body: JSON.stringify({ accessLevel: nextLevel })
+                                    });
+                                  }
+                                  await onRefreshData();
+                                  setBusyMsg(`Updated access level for "${asset.title}" to ${nextLevel}.`);
+                                } catch (err) {
+                                  setBusyMsg(
+                                    err instanceof Error ? err.message : 'Failed to update access level.'
+                                  );
+                                }
+                              }}
+                              className="px-2.5 py-1.5 bg-white border border-black/15 rounded-lg"
+                            >
+                              <option value="enrolled_only">Enrolled Only</option>
+                              <option value="sample_public">Public Sample</option>
+                              <option value="staff_only">Staff Only</option>
+                            </select>
+
+                            {asset.mediaType === 'video' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewMediaId(isPreviewing ? null : asset.id)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>{isPreviewing ? 'Hide' : 'Stream'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCourseDraft((prev) => ({
+                                      ...prev,
+                                      promoVideoUrl: asset.streamUrl,
+                                      promoVideoAssetId: asset.id
+                                    }));
+                                    setTab('overview');
+                                    setBusyMsg(`Attached "${asset.title}" as Course Promo Video. Save Course Metadata.`);
+                                  }}
+                                  className="px-3 py-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
+                                >
+                                  Set Promo Video
+                                </button>
+                              </>
+                            )}
+                            {asset.mediaType === 'image' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCourseDraft((prev) => ({ ...prev, coverImageUrl: asset.streamUrl }));
+                                  setTab('overview');
+                                  setBusyMsg(`Set "${asset.title}" as Course Cover Image. Save Course Metadata.`);
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5" />
+                                <span>Set Cover</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(asset.streamUrl);
+                                setBusyMsg(`Copied asset URL for "${asset.title}".`);
+                              }}
+                              className="p-1.5 bg-white border border-black/15 rounded-lg hover:border-black/35"
+                              title="Copy URL"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+
+                            {confirmDeleteMediaId === asset.id ? (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const fId = asset.fileId || extractStreamFileId(asset.streamUrl);
+                                    if (fId && fId.startsWith('file_')) {
+                                      await deleteUploadedMediaAsset(fId, user);
+                                    }
+                                    await deleteDoc(doc(db, 'courseMedia', asset.id));
+                                    setConfirmDeleteMediaId(null);
+                                    await onWriteAudit({
+                                      action: 'DELETE_COURSE_MEDIA',
+                                      targetCollection: 'courseMedia',
+                                      targetId: asset.id,
+                                      summary: `Deleted ${asset.mediaType} "${asset.title}" from ${activeCourse.code}`
+                                    });
+                                    await onRefreshData();
+                                    setBusyMsg(`Removed "${asset.title}" from Course Media Library.`);
+                                  } catch (err) {
+                                    setBusyMsg(
+                                      err instanceof Error ? err.message : 'Failed to delete media asset.'
+                                    );
+                                  }
+                                }}
+                                className="px-2.5 py-1 bg-[#DC2626] text-white rounded-lg text-xs font-medium"
+                              >
+                                Confirm
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteMediaId(asset.id)}
+                                className="p-1.5 bg-white border border-[#DC2626]/25 text-[#DC2626] rounded-lg hover:bg-[#FEF2F2]"
+                                title="Delete Asset"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {asset.mediaType === 'audio' && (
+                          <audio controls className="w-full h-9" src={asset.streamUrl} />
+                        )}
+
+                        {isPreviewing && asset.mediaType === 'video' && (
+                          <div className="pt-2 border-t border-black/[0.06]">
+                            <VideoStreamPlayer
+                              url={asset.streamUrl}
+                              title={asset.title}
+                              posterUrl={asset.posterUrl}
+                              captionsUrl={asset.captionsUrl}
+                              resolutionLabel={asset.resolutionLabel}
+                              durationSeconds={asset.durationSeconds}
+                              accessLevel={asset.accessLevel}
+                              compact
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        );
+      })()}
+
+      {/* TAB 4: COURSE ASSESSMENTS, PROJECTS, RUBRIC & RESOURCES */}
+      {tab === 'assessments' && (
+        <CourseAssessmentTab
+          user={user}
+          course={courseDraft}
+          modules={modules}
+          quizzes={quizzes}
+          resources={resources}
+          rubrics={rubrics}
+          buildCoursePayload={buildFirestoreCoursePayload}
+          onCourseUpdated={(next) => setCourseDraft(next)}
+          onWriteAudit={onWriteAudit}
+          onRefreshData={onRefreshData}
+          onRefreshPublic={onRefreshPublic}
+        />
       )}
 
-      {/* TAB 4: PUBLISHING CHECKLIST & LIFECYCLE */}
+      {/* TAB 6: PUBLISHING CHECKLIST & LIFECYCLE */}
       {tab === 'checklist' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
-                  Course Publishing Readiness Checklist
+                  Course Publishing Readiness &amp; QA Checklist
                 </h3>
                 <p className="text-sm text-[#5D5D66]">
-                  All required quality & structural checks should pass before publishing to learners.
+                  All required quality &amp; structural checks must pass before setting the course Live.
                 </p>
               </div>
               <span
@@ -2829,10 +3502,16 @@ export function CourseBuilderPanel({
                       <p className="text-sm text-[#5D5D66] mt-0.5">{item.detail}</p>
                     </div>
                   </div>
-                  {!item.passed && item.actionTab && (
+                  {!item.passed && (item.targetLessonId || item.actionTab) && (
                     <button
                       type="button"
-                      onClick={() => setTab(item.actionTab!)}
+                      onClick={() => {
+                        if (item.targetLessonId) {
+                          onOpenLessonEditor(activeCourse.id, item.targetLessonId);
+                        } else if (item.actionTab) {
+                          setTab(item.actionTab === 'publish' ? 'checklist' : item.actionTab);
+                        }
+                      }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-[#0D7A5F] bg-[#F9F9FB] border border-[#0D7A5F]/30 rounded-lg hover:bg-[#F2FBF8] shrink-0 whitespace-nowrap"
                     >
                       <span>{item.actionLabel || 'Fix This'}</span>
@@ -3068,7 +3747,7 @@ export function CourseBuilderPanel({
         </div>
       )}
 
-      {/* TAB 4: FULL COURSE LEARNER PREVIEW */}
+      {/* TAB 5: MULTI-MODE LEARNER PREVIEW */}
       {tab === 'preview' && (() => {
         const publishedModIds = new Set(
           courseModules.filter((m) => m.isPublished).map((m) => m.id)
@@ -3085,6 +3764,11 @@ export function CourseBuilderPanel({
           visiblePreviewLessons.find((l) => l.id === previewLessonId) ||
           visiblePreviewLessons[0] ||
           null;
+        const courseProjects = parseCourseProjects(courseDraft);
+        const gradingPolicy = parseCourseGradingPolicy(courseDraft);
+        const activeRubric = rubrics.find((r) => r.courseId === courseDraft.id);
+        const rubricCriteria = parseRubricCriteria(activeRubric);
+        const courseQuizzes = quizzes.filter((q) => q.courseId === courseDraft.id);
 
         return (
           <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
@@ -3092,12 +3776,10 @@ export function CourseBuilderPanel({
               <div>
                 <div className="flex items-center gap-2 text-[15px] font-medium text-[#0D7A5F]">
                   <Eye className="w-4 h-4" />
-                  <span>Step 3 · Learner Preview ({activeCourse.code})</span>
+                  <span>Learner Experience Preview ({activeCourse.code})</span>
                 </div>
                 <p className="text-sm text-[#5D5D66] mt-0.5">
-                  {previewVisibilityMode === 'public_live'
-                    ? `Showing ${visiblePreviewLessons.length} published lessons that learners see once course is Active.`
-                    : `Admin full view: showing all ${visiblePreviewLessons.length} lessons including drafts.`}
+                  Inspect how {courseDraft.code} looks across the catalog, course landing page, assessments, and lesson reader.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -3111,7 +3793,7 @@ export function CourseBuilderPanel({
                         : 'text-[#5D5D66]'
                     }`}
                   >
-                    Student Live View ({courseLessons.filter((l) => l.enStatus === 'published').length})
+                    Live Only ({courseLessons.filter((l) => l.enStatus === 'published').length})
                   </button>
                   <button
                     type="button"
@@ -3150,82 +3832,270 @@ export function CourseBuilderPanel({
                   onClick={() => setTab('checklist')}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
                 >
-                  <span>Next: Checklist &amp; Publish</span>
+                  <span>Next: QA &amp; Publish</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-4 space-y-3 border border-black/[0.08] rounded-xl p-4 bg-[#F9F9FB]">
-                <h4 className="text-[15px] font-semibold text-[#0D0D0F] flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-[#0D7A5F]" />
-                  <span>Curriculum Outline ({visiblePreviewLessons.length})</span>
-                </h4>
-                {visiblePreviewLessons.length === 0 ? (
-                  <p className="text-[15px] text-[#5D5D66]">
-                    {previewVisibilityMode === 'public_live'
-                      ? 'No published lessons yet. Publish modules and lessons in Step 2, or switch to "Include Drafts" to inspect drafts.'
-                      : 'No structured lessons created yet. Go to Step 2 to add modules and lessons.'}
-                  </p>
+            {/* 4-Mode Preview Switcher */}
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F4F5F7] rounded-xl text-sm">
+              {(
+                [
+                  ['catalog', '1. Catalog Card'],
+                  ['landing', '2. Course Landing & Syllabus'],
+                  ['assessments', '3. Assessments & Projects'],
+                  ['lesson', '4. Interactive Lesson Reader']
+                ] as const
+              ).map(([mId, mLabel]) => (
+                <button
+                  key={mId}
+                  type="button"
+                  onClick={() => setPreviewViewMode(mId)}
+                  className={`px-3.5 py-2 rounded-lg font-medium transition-colors ${
+                    previewViewMode === mId ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+                  }`}
+                >
+                  {mLabel}
+                </button>
+              ))}
+            </div>
+
+            {previewViewMode === 'catalog' && (
+              <div className="max-w-md border border-black/[0.08] rounded-2xl overflow-hidden bg-white">
+                {courseDraft.coverImageUrl ? (
+                  <img
+                    src={courseDraft.coverImageUrl}
+                    alt={courseDraft.title[previewLang]}
+                    className="w-full h-44 object-cover"
+                  />
                 ) : (
-                  <div className="space-y-1.5 max-h-[420px] overflow-y-auto admin-scroll pr-1">
-                    {visiblePreviewLessons.map((les) => (
-                      <button
-                        key={les.id}
-                        type="button"
-                        onClick={() => setPreviewLessonId(les.id)}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-[15px] transition-colors ${
-                          activePreviewLesson?.id === les.id
-                            ? 'bg-[#0D0D0F] text-white'
-                            : 'bg-white text-[#0D0D0F] hover:bg-black/5'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                          <span>D{les.dayNumber}</span>
-                          <span>{les.enStatus === 'published' ? 'Published' : 'Draft'}</span>
+                  <div className="w-full h-36 bg-[#F4F5F7] flex items-center justify-center text-sm text-[#5D5D66]">
+                    No Cover Image Set
+                  </div>
+                )}
+                <div className="p-5 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-mono text-[#0D7A5F]">
+                    <span>{courseDraft.code}</span>
+                    <span>
+                      {courseDraft.isFree
+                        ? 'FREE'
+                        : `${courseDraft.priceRwf.toLocaleString()} RWF`}{' '}
+                      · {courseDraft.durationDays} Days
+                    </span>
+                  </div>
+                  <h4 className="text-lg font-bold font-display text-[#0D0D0F]">
+                    {courseDraft.title[previewLang] || courseDraft.title.en}
+                  </h4>
+                  <p className="text-sm text-[#5D5D66]">
+                    {courseDraft.subtitle[previewLang] || courseDraft.subtitle.en}
+                  </p>
+                  <div className="pt-2 border-t border-black/[0.06] flex items-center justify-between text-xs text-[#5D5D66]">
+                    <span>{courseDraft.levelRange}</span>
+                    <span>
+                      {courseDraft.certificateEligible !== false ? 'Certificate Included' : 'No Certificate'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {previewViewMode === 'landing' && (
+              <div className="space-y-6">
+                <div className="p-6 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#0D7A5F] font-mono">
+                    <span>{courseDraft.code} · {courseDraft.category.toUpperCase()}</span>
+                    <span>
+                      {courseDraft.isFree ? 'Free Course' : `${courseDraft.priceRwf.toLocaleString()} RWF`} · {courseDraft.durationDays} Days
+                    </span>
+                  </div>
+                  <h3 className="text-2xl font-display font-bold text-[#0D0D0F]">
+                    {courseDraft.title[previewLang] || courseDraft.title.en}
+                  </h3>
+                  <p className="text-[15px] text-[#5D5D66]">
+                    {courseDraft.description[previewLang] || courseDraft.description.en}
+                  </p>
+                  {(courseDraft.prerequisitesText || courseDraft.prerequisitesRw) && (
+                    <p className="text-sm text-[#0D0D0F] bg-white px-3.5 py-2.5 rounded-lg border border-black/[0.06]">
+                      <strong>Prerequisites:</strong>{' '}
+                      {previewLang === 'rw' && courseDraft.prerequisitesRw
+                        ? courseDraft.prerequisitesRw
+                        : courseDraft.prerequisitesText}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div>
+                      <h5 className="font-semibold text-sm text-[#0D0D0F] mb-1.5">Learning Outcomes</h5>
+                      <ul className="list-disc pl-5 text-sm text-[#5D5D66] space-y-1">
+                        {(courseDraft.outcomes[previewLang]?.length
+                          ? courseDraft.outcomes[previewLang]
+                          : courseDraft.outcomes.en
+                        ).map((o, idx) => (
+                          <li key={idx}>{o}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <h5 className="font-semibold text-sm text-[#0D0D0F] mb-1.5">Syllabus Outline</h5>
+                      <div className="space-y-1.5">
+                        {courseModules.map((mod, idx) => (
+                          <div key={mod.id} className="text-sm bg-white px-3 py-2 rounded-lg border border-black/[0.06] flex items-center justify-between">
+                            <span>
+                              M{idx + 1}: {previewLang === 'rw' ? mod.titleRw : mod.titleEn}
+                            </span>
+                            <span className="text-xs font-mono text-[#5D5D66]">
+                              {mod.isPublished ? 'Published' : 'Draft'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {previewViewMode === 'assessments' && (
+              <div className="space-y-5 text-[15px]">
+                <div className="p-4 bg-[#F9F9FB] border border-black/[0.08] rounded-xl flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-[#0D0D0F] flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-[#0D7A5F]" />
+                      <span>Grading Policy ({gradingPolicy.mode})</span>
+                    </p>
+                    <p className="text-sm text-[#5D5D66]">
+                      Quizzes: {gradingPolicy.quizWeightPct}% (Min {gradingPolicy.minQuizAvg}%) · Projects: {gradingPolicy.projectWeightPct}% (Min {gradingPolicy.minProjectScore}%) · Pass Combined: {gradingPolicy.minCombinedScore}%
+                    </p>
+                  </div>
+                  <span className="text-sm font-medium text-[#0D7A5F]">
+                    {courseDraft.allowCustomProject !== false ? 'Custom Proposals Enabled' : 'Preset Projects Only'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="border border-black/[0.08] rounded-xl p-4 space-y-2">
+                    <h4 className="font-semibold text-[#0D0D0F]">
+                      Course Quizzes ({courseQuizzes.length})
+                    </h4>
+                    {courseQuizzes.length === 0 ? (
+                      <p className="text-sm text-[#5D5D66]">No course quizzes configured yet.</p>
+                    ) : (
+                      courseQuizzes.map((qz) => (
+                        <div key={qz.id} className="text-sm py-1.5 border-b border-black/[0.06] last:border-0 flex justify-between">
+                          <span>W{qz.weekNumber}: {previewLang === 'rw' ? qz.titleRw : qz.titleEn}</span>
+                          <span className="font-mono text-xs text-[#5D5D66]">Pass {qz.passThreshold}%</span>
                         </div>
-                        <span className="block truncate mt-0.5">
-                          {previewLang === 'en' ? les.titleEn : les.titleRw}
-                        </span>
-                      </button>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="border border-black/[0.08] rounded-xl p-4 space-y-2">
+                    <h4 className="font-semibold text-[#0D0D0F]">
+                      Practical Projects ({courseProjects.length})
+                    </h4>
+                    {courseProjects.length === 0 ? (
+                      <p className="text-sm text-[#5D5D66]">No course-specific projects added yet.</p>
+                    ) : (
+                      courseProjects.map((p) => (
+                        <div key={p.id} className="text-sm py-1.5 border-b border-black/[0.06] last:border-0">
+                          <p className="font-medium text-[#0D0D0F]">
+                            #{p.number} {previewLang === 'rw' ? p.titleRw : p.titleEn}
+                          </p>
+                          <p className="text-xs text-[#5D5D66]">{p.tools.join(', ')}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="border border-black/[0.08] rounded-xl p-4 space-y-2">
+                  <h4 className="font-semibold text-[#0D0D0F]">
+                    Rubric Criteria ({rubricCriteria.length})
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                    {rubricCriteria.map((c) => (
+                      <div key={c.id} className="px-3 py-2 bg-[#F9F9FB] rounded-lg flex justify-between">
+                        <span>{previewLang === 'rw' ? c.labelRw : c.labelEn}</span>
+                        <span className="font-mono font-semibold text-[#0D7A5F]">{c.weightPct}%</span>
+                      </div>
                     ))}
                   </div>
-                )}
+                </div>
               </div>
+            )}
 
-              <div className="lg:col-span-8">
-                {activePreviewLesson ? (
-                  <div className="space-y-5">
-                    <div>
-                      <h3 className="text-2xl font-display font-bold text-[#0D0D0F]">
-                        {previewLang === 'en'
-                          ? activePreviewLesson.titleEn
-                          : activePreviewLesson.titleRw}
-                      </h3>
-                      <p className="text-[15px] text-[#5D5D66] mt-1">
-                        {previewLang === 'en'
-                          ? activePreviewLesson.summaryEn
-                          : activePreviewLesson.summaryRw}
-                      </p>
+            {previewViewMode === 'lesson' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-4 space-y-3 border border-black/[0.08] rounded-xl p-4 bg-[#F9F9FB]">
+                  <h4 className="text-[15px] font-semibold text-[#0D0D0F] flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-[#0D7A5F]" />
+                    <span>Curriculum Outline ({visiblePreviewLessons.length})</span>
+                  </h4>
+                  {visiblePreviewLessons.length === 0 ? (
+                    <p className="text-[15px] text-[#5D5D66]">
+                      {previewVisibilityMode === 'public_live'
+                        ? 'No published lessons yet. Publish modules and lessons in Step 2, or switch to "Include Drafts" to inspect drafts.'
+                        : 'No structured lessons created yet. Go to Step 2 to add modules and lessons.'}
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-[420px] overflow-y-auto admin-scroll pr-1">
+                      {visiblePreviewLessons.map((les) => (
+                        <button
+                          key={les.id}
+                          type="button"
+                          onClick={() => setPreviewLessonId(les.id)}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-[15px] transition-colors ${
+                            activePreviewLesson?.id === les.id
+                              ? 'bg-[#0D0D0F] text-white'
+                              : 'bg-white text-[#0D0D0F] hover:bg-black/5'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                            <span>D{les.dayNumber}</span>
+                            <span>{les.enStatus === 'published' ? 'Published' : 'Draft'}</span>
+                          </div>
+                          <span className="block truncate mt-0.5">
+                            {previewLang === 'en' ? les.titleEn : les.titleRw}
+                          </span>
+                        </button>
+                      ))}
                     </div>
-                    <LessonBlocksRenderer
-                      lang={previewLang}
-                      blocks={parseLessonBlocks(
-                        previewLang === 'en'
-                          ? activePreviewLesson.blocksEnJson
-                          : activePreviewLesson.blocksRwJson
-                      )}
-                      courseId={activeCourse.id}
-                    />
-                  </div>
-                ) : (
-                  <div className="p-8 border border-dashed border-black/15 rounded-xl text-center text-[15px] text-[#5D5D66]">
-                    Nothing is visible to students yet while all modules/lessons are in Draft.
-                  </div>
-                )}
+                  )}
+                </div>
+
+                <div className="lg:col-span-8">
+                  {activePreviewLesson ? (
+                    <div className="space-y-5">
+                      <div>
+                        <h3 className="text-2xl font-display font-bold text-[#0D0D0F]">
+                          {previewLang === 'en'
+                            ? activePreviewLesson.titleEn
+                            : activePreviewLesson.titleRw}
+                        </h3>
+                        <p className="text-[15px] text-[#5D5D66] mt-1">
+                          {previewLang === 'en'
+                            ? activePreviewLesson.summaryEn
+                            : activePreviewLesson.summaryRw}
+                        </p>
+                      </div>
+                      <LessonBlocksRenderer
+                        lang={previewLang}
+                        blocks={parseLessonBlocks(
+                          previewLang === 'en'
+                            ? activePreviewLesson.blocksEnJson
+                            : activePreviewLesson.blocksRwJson
+                        )}
+                        courseId={activeCourse.id}
+                      />
+                    </div>
+                  ) : (
+                    <div className="p-8 border border-dashed border-black/15 rounded-xl text-center text-[15px] text-[#5D5D66]">
+                      Nothing is visible to students yet while all modules/lessons are in Draft.
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         );
       })()}

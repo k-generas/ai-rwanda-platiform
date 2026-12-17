@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { Plus, Trash2, Upload } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
@@ -84,6 +84,7 @@ export function OperationsAndQuizzesPanel({
   const [cohortStatus, setCohortStatus] = useState<Cohort['status']>('enrolling');
   const [cohortBusy, setCohortBusy] = useState(false);
   const [cohortMsg, setCohortMsg] = useState<string | null>(null);
+  const [confirmDeleteCohortId, setConfirmDeleteCohortId] = useState<string | null>(null);
   const [selectedCohortRosterId, setSelectedCohortRosterId] = useState<string | null>(null);
   const [notifyCohortId, setNotifyCohortId] = useState<string | null>(null);
   const [cohortAlertTitle, setCohortAlertTitle] = useState('');
@@ -102,6 +103,7 @@ export function OperationsAndQuizzesPanel({
   const [quizTitleEn, setQuizTitleEn] = useState('');
   const [quizTitleRw, setQuizTitleRw] = useState('');
   const [quizDescEn, setQuizDescEn] = useState('');
+  const [quizDescRw, setQuizDescRw] = useState('');
   const [quizPassThreshold, setQuizPassThreshold] = useState(70);
   const [quizTimeLimit, setQuizTimeLimit] = useState(15);
   const [quizMaxAttempts, setQuizMaxAttempts] = useState(3);
@@ -110,6 +112,7 @@ export function OperationsAndQuizzesPanel({
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestionItem[]>([makeEmptyQuestion(1)]);
   const [quizBusy, setQuizBusy] = useState(false);
   const [quizMsg, setQuizMsg] = useState<string | null>(null);
+  const [confirmDeleteQuizId, setConfirmDeleteQuizId] = useState<string | null>(null);
 
   // COUPONS STATE
   const [couponCode, setCouponCode] = useState('');
@@ -121,10 +124,11 @@ export function OperationsAndQuizzesPanel({
   const [couponActive, setCouponActive] = useState(true);
   const [couponBusy, setCouponBusy] = useState(false);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [confirmDeleteCouponId, setConfirmDeleteCouponId] = useState<string | null>(null);
 
   // RESOURCES STATE
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
-  const [resCourseId, setResCourseId] = useState('challenge-28');
+  const [resCourseId, setResCourseId] = useState('all');
   const [resCategory, setResCategory] = useState<ResourceItem['category']>('prompting');
   const [resTitleEn, setResTitleEn] = useState('');
   const [resTitleRw, setResTitleRw] = useState('');
@@ -137,6 +141,7 @@ export function OperationsAndQuizzesPanel({
   const [resPublished, setResPublished] = useState(true);
   const [resBusy, setResBusy] = useState(false);
   const [resMsg, setResMsg] = useState<string | null>(null);
+  const [confirmDeleteResourceId, setConfirmDeleteResourceId] = useState<string | null>(null);
 
   const analytics = useMemo(
     () =>
@@ -528,6 +533,49 @@ export function OperationsAndQuizzesPanel({
                           >
                             Edit
                           </button>
+                          {confirmDeleteCohortId === coh.id ? (
+                            <span className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await deleteDoc(doc(db, 'cohorts', coh.id));
+                                    await onWriteAudit({
+                                      action: 'DELETE_COHORT',
+                                      targetCollection: 'cohorts',
+                                      targetId: coh.id,
+                                      summary: `Deleted cohort ${coh.name} (${coh.code})`
+                                    });
+                                    setConfirmDeleteCohortId(null);
+                                    setCohortMsg(`Deleted cohort ${coh.name}.`);
+                                    await onRefreshData();
+                                    onRefreshPublic();
+                                  } catch (err) {
+                                    handleFirestoreError(err, OperationType.DELETE, `cohorts/${coh.id}`);
+                                  }
+                                }}
+                                className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#DC2626] rounded-lg"
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCohortId(null)}
+                                className="px-2 py-1.5 text-xs border border-black/15 rounded-lg"
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteCohortId(coh.id)}
+                              className="p-1.5 text-[#DC2626] border border-[#DC2626]/25 rounded-lg hover:bg-[#FEF2F2]"
+                              title="Delete cohort"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -714,6 +762,7 @@ export function OperationsAndQuizzesPanel({
           titleEn: quizTitleEn.trim(),
           titleRw: quizTitleRw.trim() || quizTitleEn.trim(),
           ...(quizDescEn.trim() ? { descriptionEn: quizDescEn.trim() } : {}),
+          ...(quizDescRw.trim() ? { descriptionRw: quizDescRw.trim() } : quizDescEn.trim() ? { descriptionRw: quizDescEn.trim() } : {}),
           passThreshold: Number(quizPassThreshold),
           timeLimitMinutes: Number(quizTimeLimit),
           maxAttempts: Number(quizMaxAttempts),
@@ -733,6 +782,7 @@ export function OperationsAndQuizzesPanel({
         setQuizTitleEn('');
         setQuizTitleRw('');
         setQuizDescEn('');
+        setQuizDescRw('');
         setQuizQuestions([makeEmptyQuestion(1)]);
         setQuizMsg('Quiz & question bank saved.');
         await onRefreshData();
@@ -822,6 +872,23 @@ export function OperationsAndQuizzesPanel({
                 value={quizTitleRw}
                 onChange={(e) => setQuizTitleRw(e.target.value)}
                 placeholder="Quiz title (Kinyarwanda)"
+                className="px-3 py-2 border border-black/15 rounded-lg"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={quizDescEn}
+                onChange={(e) => setQuizDescEn(e.target.value)}
+                placeholder="Description / Weight note (English, optional)"
+                className="px-3 py-2 border border-black/15 rounded-lg"
+              />
+              <input
+                type="text"
+                value={quizDescRw}
+                onChange={(e) => setQuizDescRw(e.target.value)}
+                placeholder="Description / Ibisobanuro (Kinyarwanda, optional)"
                 className="px-3 py-2 border border-black/15 rounded-lg"
               />
             </div>
@@ -1074,21 +1141,34 @@ export function OperationsAndQuizzesPanel({
                     </div>
                   )}
 
-                  <input
-                    type="text"
-                    value={q.explanationEn}
-                    onChange={(e) =>
-                      setQuizQuestions((prev) =>
-                        prev.map((item, i) =>
-                          i === qIdx
-                            ? { ...item, explanationEn: e.target.value, explanationRw: e.target.value }
-                            : item
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={q.explanationEn}
+                      onChange={(e) =>
+                        setQuizQuestions((prev) =>
+                          prev.map((item, i) =>
+                            i === qIdx ? { ...item, explanationEn: e.target.value } : item
+                          )
                         )
-                      )
-                    }
-                    placeholder="Feedback explanation shown after submission..."
-                    className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white"
-                  />
+                      }
+                      placeholder="Feedback explanation (English)..."
+                      className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white"
+                    />
+                    <input
+                      type="text"
+                      value={q.explanationRw}
+                      onChange={(e) =>
+                        setQuizQuestions((prev) =>
+                          prev.map((item, i) =>
+                            i === qIdx ? { ...item, explanationRw: e.target.value } : item
+                          )
+                        )
+                      }
+                      placeholder="Feedback explanation (Kinyarwanda)..."
+                      className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white"
+                    />
+                  </div>
                 </div>
               ))}
             </div>
@@ -1110,6 +1190,8 @@ export function OperationsAndQuizzesPanel({
                     setEditingQuizId(null);
                     setQuizTitleEn('');
                     setQuizTitleRw('');
+                    setQuizDescEn('');
+                    setQuizDescRw('');
                     setQuizQuestions([makeEmptyQuestion(1)]);
                   }}
                   className="px-4 py-2 border border-black/15 rounded-lg"
@@ -1154,32 +1236,79 @@ export function OperationsAndQuizzesPanel({
                     <p className="text-[#5D5D66]">
                       {qz.courseId} · Week {qz.weekNumber} · {qList.length} Qs · Pass ≥{qz.passThreshold}% · Timer {qz.timeLimitMinutes}m
                     </p>
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="text-sm text-[#5D5D66] tabular-nums">
                         {matchingAttempts.length} attempt(s){avg !== null ? ` · Avg ${avg}%` : ''}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingQuizId(qz.id);
-                          setQuizCourseId(qz.courseId);
-                          setQuizModuleId(qz.moduleId || '');
-                          setQuizWeekNumber(qz.weekNumber);
-                          setQuizTitleEn(qz.titleEn);
-                          setQuizTitleRw(qz.titleRw);
-                          setQuizDescEn(qz.descriptionEn || '');
-                          setQuizPassThreshold(qz.passThreshold);
-                          setQuizTimeLimit(qz.timeLimitMinutes);
-                          setQuizMaxAttempts(qz.maxAttempts);
-                          setQuizRandomize(qz.randomizeQuestions);
-                          setQuizPublished(qz.isPublished);
-                          const parsed = parseQuizQuestions(qz.questionsJson);
-                          setQuizQuestions(parsed.length > 0 ? parsed : [makeEmptyQuestion(1)]);
-                        }}
-                        className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
-                      >
-                        Edit Quiz
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingQuizId(qz.id);
+                            setQuizCourseId(qz.courseId);
+                            setQuizModuleId(qz.moduleId || '');
+                            setQuizWeekNumber(qz.weekNumber);
+                            setQuizTitleEn(qz.titleEn);
+                            setQuizTitleRw(qz.titleRw);
+                            setQuizDescEn(qz.descriptionEn || '');
+                            setQuizDescRw(qz.descriptionRw || '');
+                            setQuizPassThreshold(qz.passThreshold);
+                            setQuizTimeLimit(qz.timeLimitMinutes);
+                            setQuizMaxAttempts(qz.maxAttempts);
+                            setQuizRandomize(qz.randomizeQuestions);
+                            setQuizPublished(qz.isPublished);
+                            const parsed = parseQuizQuestions(qz.questionsJson);
+                            setQuizQuestions(parsed.length > 0 ? parsed : [makeEmptyQuestion(1)]);
+                          }}
+                          className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
+                        >
+                          Edit Quiz
+                        </button>
+                        {confirmDeleteQuizId === qz.id ? (
+                          <span className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await deleteDoc(doc(db, 'quizzes', qz.id));
+                                  await onWriteAudit({
+                                    action: 'DELETE_QUIZ',
+                                    targetCollection: 'quizzes',
+                                    targetId: qz.id,
+                                    summary: `Deleted dynamic quiz ${qz.titleEn}`
+                                  });
+                                  setConfirmDeleteQuizId(null);
+                                  if (editingQuizId === qz.id) setEditingQuizId(null);
+                                  setQuizMsg(`Deleted quiz "${qz.titleEn}".`);
+                                  await onRefreshData();
+                                  onRefreshPublic();
+                                } catch (err) {
+                                  handleFirestoreError(err, OperationType.DELETE, `quizzes/${qz.id}`);
+                                }
+                              }}
+                              className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#DC2626] rounded-lg"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteQuizId(null)}
+                              className="px-2 py-1.5 text-xs border border-black/15 rounded-lg"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteQuizId(qz.id)}
+                            className="p-1.5 text-[#DC2626] border border-[#DC2626]/25 rounded-lg hover:bg-[#FEF2F2]"
+                            title="Delete quiz"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -1375,17 +1504,62 @@ export function OperationsAndQuizzesPanel({
                       {cpn.expiresAt ? ` · Exp: ${cpn.expiresAt}` : ''}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleCoupon(cpn)}
-                    className={`px-3.5 py-1.5 text-sm rounded-lg border ${
-                      cpn.isActive
-                        ? 'border-[#0D7A5F]/30 text-[#0D7A5F] bg-[#ECFDF5]'
-                        : 'border-black/15 text-[#5D5D66]'
-                    }`}
-                  >
-                    {cpn.isActive ? 'Active' : 'Inactive'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCoupon(cpn)}
+                      className={`px-3.5 py-1.5 text-sm rounded-lg border ${
+                        cpn.isActive
+                          ? 'border-[#0D7A5F]/30 text-[#0D7A5F] bg-[#ECFDF5]'
+                          : 'border-black/15 text-[#5D5D66]'
+                      }`}
+                    >
+                      {cpn.isActive ? 'Active' : 'Inactive'}
+                    </button>
+                    {access.isAdmin &&
+                      (confirmDeleteCouponId === cpn.id ? (
+                        <span className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await deleteDoc(doc(db, 'coupons', cpn.id));
+                                await onWriteAudit({
+                                  action: 'DELETE_COUPON',
+                                  targetCollection: 'coupons',
+                                  targetId: cpn.id,
+                                  summary: `Deleted coupon ${cpn.code}`
+                                });
+                                setConfirmDeleteCouponId(null);
+                                setCouponMsg(`Deleted coupon ${cpn.code}.`);
+                                await onRefreshData();
+                              } catch (err) {
+                                handleFirestoreError(err, OperationType.DELETE, `coupons/${cpn.id}`);
+                              }
+                            }}
+                            className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#DC2626] rounded-lg"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteCouponId(null)}
+                            className="px-2 py-1.5 text-xs border border-black/15 rounded-lg"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteCouponId(cpn.id)}
+                          className="p-1.5 text-[#DC2626] border border-[#DC2626]/25 rounded-lg hover:bg-[#FEF2F2]"
+                          title="Delete coupon"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      ))}
+                  </div>
                 </div>
               ))}
             </div>
@@ -1505,9 +1679,10 @@ export function OperationsAndQuizzesPanel({
                 onChange={(e) => setResCourseId(e.target.value)}
                 className="px-3 py-2 border border-black/15 rounded-lg bg-white"
               >
+                <option value="all">All Courses (Global)</option>
                 {catalog.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.code}
+                    {c.code} · {c.title.en}
                   </option>
                 ))}
               </select>
@@ -1588,14 +1763,23 @@ export function OperationsAndQuizzesPanel({
                 </label>
               </div>
             </div>
-            <input
-              type="text"
-              required
-              value={resDescEn}
-              onChange={(e) => setResDescEn(e.target.value)}
-              placeholder="Short description (English)"
-              className="w-full px-3 py-2 border border-black/15 rounded-lg"
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={resDescEn}
+                onChange={(e) => setResDescEn(e.target.value)}
+                placeholder="Short description (English)"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg"
+              />
+              <input
+                type="text"
+                value={resDescRw}
+                onChange={(e) => setResDescRw(e.target.value)}
+                placeholder="Short description (Kinyarwanda, optional)"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg"
+              />
+            </div>
             <textarea
               rows={4}
               required
@@ -1620,13 +1804,33 @@ export function OperationsAndQuizzesPanel({
               <span>Published in Projects & Resources Hub</span>
             </label>
             {resMsg && <p className="text-[#0D7A5F] font-medium">{resMsg}</p>}
-            <button
-              type="submit"
-              disabled={resBusy}
-              className="px-5 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
-            >
-              {resBusy ? 'Saving...' : editingResourceId ? 'Update Resource' : 'Publish Resource'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={resBusy}
+                className="px-5 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+              >
+                {resBusy ? 'Saving...' : editingResourceId ? 'Update Resource' : 'Publish Resource'}
+              </button>
+              {editingResourceId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingResourceId(null);
+                    setResTitleEn('');
+                    setResTitleRw('');
+                    setResDescEn('');
+                    setResDescRw('');
+                    setResContentEn('');
+                    setResContentRw('');
+                    setResExternalUrl('');
+                  }}
+                  className="px-4 py-2 border border-black/15 rounded-lg"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
         </div>
 
@@ -1645,29 +1849,75 @@ export function OperationsAndQuizzesPanel({
                   <div>
                     <p className="font-semibold text-[#0D0D0F]">{r.titleEn}</p>
                     <p className="text-sm text-[#5D5D66]">
-                      <span className="font-mono">{r.filename}</span> · {r.category} · {r.isPublished ? 'Published' : 'Draft'}
+                      <span className="font-mono">{r.filename}</span> · {r.courseId} · {r.category} · {r.isPublished ? 'Published' : 'Draft'}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingResourceId(r.id);
-                      setResCourseId(r.courseId);
-                      setResCategory(r.category);
-                      setResTitleEn(r.titleEn);
-                      setResTitleRw(r.titleRw);
-                      setResDescEn(r.descriptionEn);
-                      setResDescRw(r.descriptionRw);
-                      setResFilename(r.filename);
-                      setResExternalUrl(r.externalUrl || '');
-                      setResContentEn(r.contentEn);
-                      setResContentRw(r.contentRw);
-                      setResPublished(r.isPublished);
-                    }}
-                    className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
-                  >
-                    Edit
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingResourceId(r.id);
+                        setResCourseId(r.courseId);
+                        setResCategory(r.category);
+                        setResTitleEn(r.titleEn);
+                        setResTitleRw(r.titleRw);
+                        setResDescEn(r.descriptionEn);
+                        setResDescRw(r.descriptionRw);
+                        setResFilename(r.filename);
+                        setResExternalUrl(r.externalUrl || '');
+                        setResContentEn(r.contentEn);
+                        setResContentRw(r.contentRw);
+                        setResPublished(r.isPublished);
+                      }}
+                      className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
+                    >
+                      Edit
+                    </button>
+                    {confirmDeleteResourceId === r.id ? (
+                      <span className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await deleteDoc(doc(db, 'resources', r.id));
+                              await onWriteAudit({
+                                action: 'DELETE_RESOURCE',
+                                targetCollection: 'resources',
+                                targetId: r.id,
+                                summary: `Deleted resource ${r.titleEn}`
+                              });
+                              setConfirmDeleteResourceId(null);
+                              if (editingResourceId === r.id) setEditingResourceId(null);
+                              setResMsg(`Deleted "${r.titleEn}".`);
+                              await onRefreshData();
+                              onRefreshPublic();
+                            } catch (err) {
+                              handleFirestoreError(err, OperationType.DELETE, `resources/${r.id}`);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#DC2626] rounded-lg"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteResourceId(null)}
+                          className="px-2 py-1.5 text-xs border border-black/15 rounded-lg"
+                        >
+                          Cancel
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteResourceId(r.id)}
+                        className="p-1.5 text-[#DC2626] border border-[#DC2626]/25 rounded-lg hover:bg-[#FEF2F2]"
+                        title="Delete resource"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

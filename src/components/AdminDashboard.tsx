@@ -54,6 +54,7 @@ import type {
   UserProfile
 } from '../types';
 import { COURSES } from '../data/curriculum';
+import { mapFirestoreCourseRecord } from '../lib/domain';
 import { hasPermission, ROLE_DISPLAY, type ResolvedAccess } from '../lib/permissions';
 import type {
   AuditWriteParams,
@@ -439,15 +440,15 @@ export function AdminDashboard({
         canViewLearners ? getDocs(query(collection(db, 'users'), limit(PAGE_SIZE))) : Promise.resolve(null),
         canViewLearners ? getDocs(query(collection(db, 'enrollments'), limit(PAGE_SIZE))) : Promise.resolve(null),
         getDocs(collection(db, 'courses')),
-        getDocs(query(collection(db, 'modules'), limit(200))),
-        canEditEducation ? getDocs(query(collection(db, 'lessons'), limit(300))) : Promise.resolve(null),
-        canEditEducation ? getDocs(query(collection(db, 'learningPaths'), limit(100))) : Promise.resolve(null),
-        getDocs(query(collection(db, 'cohorts'), limit(100))),
-        access.isAdmin ? getDocs(query(collection(db, 'coupons'), limit(100))) : Promise.resolve(null),
-        canEditEducation ? getDocs(query(collection(db, 'programmes'), limit(100))) : Promise.resolve(null),
-        canEditEducation ? getDocs(query(collection(db, 'quizzes'), limit(150))) : Promise.resolve(null),
-        canReview ? getDocs(query(collection(db, 'rubrics'), limit(50))) : Promise.resolve(null),
-        canEditEducation ? getDocs(query(collection(db, 'resources'), limit(100))) : Promise.resolve(null),
+        getDocs(query(collection(db, 'modules'), limit(600))),
+        canEditEducation ? getDocs(query(collection(db, 'lessons'), limit(1200))) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'learningPaths'), limit(150))) : Promise.resolve(null),
+        getDocs(query(collection(db, 'cohorts'), limit(150))),
+        access.isAdmin ? getDocs(query(collection(db, 'coupons'), limit(150))) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'programmes'), limit(150))) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'quizzes'), limit(400))) : Promise.resolve(null),
+        canReview ? getDocs(query(collection(db, 'rubrics'), limit(100))) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'resources'), limit(400))) : Promise.resolve(null),
         canEditEducation ? getDocs(query(collection(db, 'eventRegistrations'), limit(200))) : Promise.resolve(null),
         getDocs(query(collection(db, 'announcements'), limit(50))),
         access.isStaff ? getDocs(query(collection(db, 'emailTemplates'), limit(50))) : Promise.resolve(null),
@@ -472,7 +473,7 @@ export function AdminDashboard({
         canEditEducation ? getDocs(query(collection(db, 'seoPages'), limit(20))).catch(() => null) : Promise.resolve(null),
         canEditEducation ? getDocs(query(collection(db, 'seoArticles'), limit(100))).catch(() => null) : Promise.resolve(null),
         canEditEducation ? getDocs(query(collection(db, 'seoRedirects'), limit(100))).catch(() => null) : Promise.resolve(null),
-        canEditEducation ? getDocs(query(collection(db, 'courseMedia'), limit(200))).catch(() => null) : Promise.resolve(null),
+        canEditEducation ? getDocs(query(collection(db, 'courseMedia'), limit(500))).catch(() => null) : Promise.resolve(null),
         fetch('/api/integrations/status')
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
@@ -503,64 +504,9 @@ export function AdminDashboard({
 
       const mappedCourses: Course[] = coursesSnap.empty
         ? COURSES
-        : coursesSnap.docs.map((d) => {
-            const raw = d.data() as Record<string, unknown>;
-            const fallback = COURSES.find((c) => c.id === raw.id) ?? COURSES[0];
-            return {
-              ...fallback,
-              id: String(raw.id || fallback.id),
-              slug: String(raw.slug || fallback.slug),
-              code: String(raw.code || fallback.code),
-              status: (raw.status as Course['status']) || fallback.status,
-              category: (raw.category as Course['category']) || fallback.category,
-              visibility: (raw.visibility as Course['visibility']) || 'public',
-              isFree: Boolean(raw.isFree),
-              priceRwf: Number(raw.priceRwf ?? fallback.priceRwf),
-              durationDays: Number(raw.durationDays ?? fallback.durationDays),
-              capacity: raw.capacity !== undefined ? Number(raw.capacity) : 0,
-              certificateEligible: raw.certificateEligible !== false,
-              levelRange: String(raw.levelRange || fallback.levelRange),
-              ownerUid: raw.ownerUid ? String(raw.ownerUid) : undefined,
-              startDate: raw.startDate ? String(raw.startDate) : undefined,
-              endDate: raw.endDate ? String(raw.endDate) : undefined,
-              coverImageUrl: raw.coverImageUrl ? String(raw.coverImageUrl) : undefined,
-              promoVideoUrl: raw.promoVideoUrl ? String(raw.promoVideoUrl) : undefined,
-              promoVideoAssetId: raw.promoVideoAssetId ? String(raw.promoVideoAssetId) : undefined,
-              prerequisitesText: raw.prerequisitesText ? String(raw.prerequisitesText) : undefined,
-              seoTitle: raw.seoTitle ? String(raw.seoTitle) : undefined,
-              seoDescription: raw.seoDescription ? String(raw.seoDescription) : undefined,
-              ogTitle: raw.ogTitle ? String(raw.ogTitle) : undefined,
-              ogDescription: raw.ogDescription ? String(raw.ogDescription) : undefined,
-              ogImageUrl: raw.ogImageUrl ? String(raw.ogImageUrl) : undefined,
-              seoKeywords: raw.seoKeywords ? String(raw.seoKeywords) : undefined,
-              noIndex: typeof raw.noIndex === 'boolean' ? raw.noIndex : undefined,
-              updatedAt: raw.updatedAt,
-              title: {
-                en: String(raw.titleEn || fallback.title.en),
-                rw: String(raw.titleRw || fallback.title.rw)
-              },
-              subtitle: {
-                en: String(raw.subtitleEn || fallback.subtitle.en),
-                rw: String(raw.subtitleRw || fallback.subtitle.rw)
-              },
-              description: {
-                en: String(raw.descriptionEn || fallback.description.en),
-                rw: String(raw.descriptionRw || fallback.description.rw)
-              },
-              outcomes: {
-                en: Array.isArray(raw.outcomesEn) ? (raw.outcomesEn as string[]) : fallback.outcomes.en,
-                rw: Array.isArray(raw.outcomesRw) ? (raw.outcomesRw as string[]) : fallback.outcomes.rw
-              },
-              audience: {
-                en: Array.isArray(raw.audienceEn) ? (raw.audienceEn as string[]) : fallback.audience.en,
-                rw: Array.isArray(raw.audienceRw) ? (raw.audienceRw as string[]) : fallback.audience.rw
-              },
-              deviceNote: {
-                en: typeof raw.deviceNoteEn === 'string' && raw.deviceNoteEn.trim() ? raw.deviceNoteEn : fallback.deviceNote.en,
-                rw: typeof raw.deviceNoteRw === 'string' && raw.deviceNoteRw.trim() ? raw.deviceNoteRw : fallback.deviceNote.rw
-              }
-            };
-          });
+        : coursesSnap.docs.map((d) =>
+            mapFirestoreCourseRecord(d.data() as Record<string, unknown>, COURSES)
+          );
 
       setData({
         users: usersSnap ? usersSnap.docs.map((d) => d.data() as UserProfile) : [],

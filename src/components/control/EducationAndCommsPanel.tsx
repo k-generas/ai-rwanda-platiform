@@ -5,10 +5,11 @@ import { db, handleFirestoreError, OperationType } from '../../firebase';
 import type {
   ProgrammeRecord,
   ProjectSubmission,
+  RubricCriterionWeight,
   SupportTicket
 } from '../../types';
 import { COURSES, WORKSHOP_EVENTS } from '../../data/curriculum';
-import { evaluateCertificateEligibility } from '../../lib/domain';
+import { evaluateCertificateEligibility, parseRubricCriteria } from '../../lib/domain';
 import { isProtectedUploadUrl, openProtectedFile } from '../../lib/uploads';
 import {
   batchCreateAndDispatchNotifications,
@@ -91,6 +92,10 @@ export function EducationAndCommsPanel({
   const [rubricCourseId, setRubricCourseId] = useState(catalog[0]?.id ?? 'challenge-28');
   const [reviewScores, setReviewScores] = useState<Record<string, number>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [expandedRubricSubId, setExpandedRubricSubId] = useState<string | null>(null);
+  const [subCriterionScores, setSubCriterionScores] = useState<
+    Record<string, Record<string, number>>
+  >({});
   const [rubricWeights, setRubricWeights] = useState({
     problem: 20,
     approach: 20,
@@ -197,11 +202,20 @@ export function EducationAndCommsPanel({
       (nextStatus === 'approved'
         ? 'Clear problem framing, practical workflow, and proper human oversight.'
         : 'Please add explicit verification steps and resubmit.');
+    const critMap = subCriterionScores[sub.id];
+    let serializedCriteria: string | undefined;
+    if (critMap && Object.keys(critMap).length > 0) {
+      serializedCriteria = JSON.stringify(critMap).slice(0, 3900);
+    } else if (sub.criterionScoresJson) {
+      serializedCriteria = sub.criterionScoresJson;
+    }
+
     try {
       const batch = writeBatch(db);
       batch.update(doc(db, 'projectSubmissions', sub.id), {
         status: nextStatus,
         score,
+        ...(serializedCriteria ? { criterionScoresJson: serializedCriteria } : {}),
         reviewerFeedback: feedback,
         assignedReviewerUid: user.uid,
         updatedAt: serverTimestamp()
@@ -268,9 +282,11 @@ export function EducationAndCommsPanel({
     }
     setRubricBusy(true);
     setRubricMsg(null);
+    const existingRubric = rubrics.find((r) => r.courseId === rubricCourseId);
+    const targetDocId = existingRubric?.id || rubricCourseId;
     try {
-      await setDoc(doc(db, 'rubrics', rubricCourseId), {
-        id: rubricCourseId,
+      await setDoc(doc(db, 'rubrics', targetDocId), {
+        id: targetDocId,
         courseId: rubricCourseId,
         problemWeight: rubricWeights.problem,
         approachWeight: rubricWeights.approach,
@@ -278,13 +294,14 @@ export function EducationAndCommsPanel({
         testingWeight: rubricWeights.testing,
         docsWeight: rubricWeights.docs,
         passThreshold: rubricPassThreshold,
+        ...(existingRubric?.criteriaJson ? { criteriaJson: existingRubric.criteriaJson } : {}),
         updatedBy: user.email || user.uid,
         updatedAt: serverTimestamp()
       });
       await onWriteAudit({
         action: 'SAVE_RUBRIC',
         targetCollection: 'rubrics',
-        targetId: rubricCourseId,
+        targetId: targetDocId,
         newState: `Pass >= ${rubricPassThreshold}%`,
         summary: `Saved project rubric weights for ${rubricCourseId}`
       });
@@ -292,7 +309,7 @@ export function EducationAndCommsPanel({
       await onRefreshData();
       onRefreshPublic();
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `rubrics/${rubricCourseId}`);
+      handleFirestoreError(err, OperationType.WRITE, `rubrics/${targetDocId}`);
     } finally {
       setRubricBusy(false);
     }
@@ -1382,81 +1399,221 @@ export function EducationAndCommsPanel({
             No learner project submissions yet.
           </div>
         ) : (
-          submissions.map((sub) => (
-            <div
-              key={sub.id}
-              className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{sub.title}</h3>
-                  <p className="text-[15px] text-[#5D5D66]">
-                    {sub.userName} ({sub.userEmail}) · {sub.courseId} · {sub.toolsUsed.join(', ')}
-                  </p>
+          submissions.map((sub) => {
+            const courseRubric =
+              rubrics.find((r) => r.courseId === sub.courseId) ||
+              rubrics.find((r) => r.courseId === 'challenge-28') ||
+              null;
+            const criteriaList: RubricCriterionWeight[] = parseRubricCriteria(courseRubric);
+            let parsedSavedCriteria: Record<string, number> = {};
+            if (sub.criterionScoresJson) {
+              try {
+                const raw = JSON.parse(sub.criterionScoresJson) as Record<string, number>;
+                if (raw && typeof raw === 'object') parsedSavedCriteria = raw;
+              } catch {
+                parsedSavedCriteria = {};
+              }
+            }
+            const activeCritScores = subCriterionScores[sub.id] ?? parsedSavedCriteria;
+            const isRubricExpanded = expandedRubricSubId === sub.id;
+
+            return (
+              <div
+                key={sub.id}
+                className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                      {sub.title}
+                    </h3>
+                    <p className="text-[15px] text-[#5D5D66]">
+                      {sub.userName} ({sub.userEmail}) · {sub.courseId} ·{' '}
+                      <span className="font-medium text-[#0D0D0F]">
+                        {sub.customProjectTitle || sub.projectKey.replace(/_/g, ' ')}
+                      </span>{' '}
+                      · {sub.toolsUsed.join(', ')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isRubricExpanded && !subCriterionScores[sub.id]) {
+                          const seed: Record<string, number> = {};
+                          criteriaList.forEach((c) => {
+                            seed[c.id] =
+                              typeof parsedSavedCriteria[c.id] === 'number'
+                                ? parsedSavedCriteria[c.id]
+                                : (reviewScores[sub.id] ?? sub.score ?? 85);
+                          });
+                          setSubCriterionScores((prev) => ({ ...prev, [sub.id]: seed }));
+                        }
+                        setExpandedRubricSubId(isRubricExpanded ? null : sub.id);
+                      }}
+                      className="px-3 py-1.5 text-xs font-medium border border-black/15 rounded-lg hover:border-black/35 bg-[#F9F9FB]"
+                    >
+                      {isRubricExpanded ? 'Hide Rubric Matrix' : 'Score by Rubric Criteria'}
+                    </button>
+                    <span className="text-sm font-medium uppercase text-[#0D7A5F]">
+                      {sub.status.replace('_', ' ')}
+                    </span>
+                  </div>
                 </div>
-                <span className="text-sm font-medium uppercase text-[#0D7A5F]">{sub.status.replace('_', ' ')}</span>
-              </div>
-              <p className="text-[15px] text-[#5D5D66]">{sub.problemStatement}</p>
-              <p className="text-[15px] text-[#0D0D0F] bg-[#F9F9FB] p-3.5 rounded-lg">
-                {sub.documentationSummary}
-              </p>
-              {sub.artifactUrl && (
-                isProtectedUploadUrl(sub.artifactUrl) ? (
+                <p className="text-[15px] text-[#5D5D66]">{sub.problemStatement}</p>
+                <p className="text-[15px] text-[#0D0D0F] bg-[#F9F9FB] p-3.5 rounded-lg">
+                  {sub.documentationSummary}
+                </p>
+                {Object.keys(parsedSavedCriteria).length > 0 && !isRubricExpanded && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {criteriaList.map((c) =>
+                      typeof parsedSavedCriteria[c.id] === 'number' ? (
+                        <span
+                          key={c.id}
+                          className="text-xs font-mono bg-[#F4F5F7] border border-black/[0.06] rounded-md px-2 py-1 text-[#0D0D0F]"
+                        >
+                          {c.labelEn}: {parsedSavedCriteria[c.id]}/100 ({c.weightPct}%)
+                        </span>
+                      ) : null
+                    )}
+                  </div>
+                )}
+
+                {isRubricExpanded && (
+                  <div className="bg-[#F9F9FB] border border-black/10 rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-[#0D0D0F]">
+                        Course Rubric Matrix ({criteriaList.length} criteria · pass ≥
+                        {courseRubric?.passThreshold ?? 70}%)
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const summaryLines = criteriaList.map(
+                            (c) =>
+                              `${c.labelEn} (${c.weightPct}%): ${activeCritScores[c.id] ?? 85}/100`
+                          );
+                          const weighted = reviewScores[sub.id] ?? sub.score ?? 85;
+                          setReviewNotes((prev) => ({
+                            ...prev,
+                            [sub.id]: `Rubric Breakdown (Overall ${weighted}%): ${summaryLines.join(' · ')}`
+                          }));
+                        }}
+                        className="px-2.5 py-1 text-xs font-medium bg-white border border-black/15 rounded-lg hover:border-black/35"
+                      >
+                        Insert Breakdown into Feedback
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {criteriaList.map((c) => {
+                        const val = activeCritScores[c.id] ?? 85;
+                        return (
+                          <div
+                            key={c.id}
+                            className="bg-white border border-black/[0.08] rounded-lg p-2.5 space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="font-medium text-[#0D0D0F] truncate">
+                                {c.labelEn}
+                              </span>
+                              <span className="font-mono text-[#0D7A5F] shrink-0">
+                                {c.weightPct}%
+                              </span>
+                            </div>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={val}
+                              onChange={(e) => {
+                                const clamped = Math.max(
+                                  0,
+                                  Math.min(100, Number(e.target.value) || 0)
+                                );
+                                const nextMap = { ...activeCritScores, [c.id]: clamped };
+                                setSubCriterionScores((prev) => ({ ...prev, [sub.id]: nextMap }));
+                                const wSum = criteriaList.reduce(
+                                  (acc, item) => acc + item.weightPct,
+                                  0
+                                );
+                                const weighted =
+                                  wSum > 0
+                                    ? Math.round(
+                                        criteriaList.reduce(
+                                          (acc, item) =>
+                                            acc + (nextMap[item.id] ?? 85) * item.weightPct,
+                                          0
+                                        ) / wSum
+                                      )
+                                    : clamped;
+                                setReviewScores((prev) => ({ ...prev, [sub.id]: weighted }));
+                              }}
+                              className="w-full px-2 py-1 text-sm tabular-nums border border-black/15 rounded"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {sub.artifactUrl &&
+                  (isProtectedUploadUrl(sub.artifactUrl) ? (
+                    <button
+                      type="button"
+                      onClick={() => openProtectedFile(sub.artifactUrl!, user)}
+                      className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#0D7A5F] underline hover:text-[#0B664F]"
+                    >
+                      Download Attached Submission File
+                    </button>
+                  ) : (
+                    <a
+                      href={sub.artifactUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[15px] text-[#0D7A5F] underline break-all"
+                    >
+                      {sub.artifactUrl}
+                    </a>
+                  ))}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={reviewScores[sub.id] ?? sub.score ?? 85}
+                    onChange={(e) =>
+                      setReviewScores((prev) => ({ ...prev, [sub.id]: Number(e.target.value) }))
+                    }
+                    className="sm:col-span-2 px-3 py-2 text-[15px] tabular-nums border border-black/15 rounded-lg"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Instructor rubric feedback..."
+                    value={reviewNotes[sub.id] ?? sub.reviewerFeedback ?? ''}
+                    onChange={(e) =>
+                      setReviewNotes((prev) => ({ ...prev, [sub.id]: e.target.value }))
+                    }
+                    className="sm:col-span-6 px-3 py-2 text-[15px] border border-black/15 rounded-lg"
+                  />
                   <button
                     type="button"
-                    onClick={() => openProtectedFile(sub.artifactUrl!, user)}
-                    className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#0D7A5F] underline hover:text-[#0B664F]"
+                    onClick={() => handleGradeSubmission(sub, 'approved')}
+                    className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg"
                   >
-                    Download Attached Submission File
+                    Approve
                   </button>
-                ) : (
-                  <a
-                    href={sub.artifactUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[15px] text-[#0D7A5F] underline break-all"
+                  <button
+                    type="button"
+                    onClick={() => handleGradeSubmission(sub, 'needs_revision')}
+                    className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg"
                   >
-                    {sub.artifactUrl}
-                  </a>
-                )
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2">
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={reviewScores[sub.id] ?? sub.score ?? 85}
-                  onChange={(e) =>
-                    setReviewScores((prev) => ({ ...prev, [sub.id]: Number(e.target.value) }))
-                  }
-                  className="sm:col-span-2 px-3 py-2 text-[15px] tabular-nums border border-black/15 rounded-lg"
-                />
-                <input
-                  type="text"
-                  placeholder="Instructor rubric feedback..."
-                  value={reviewNotes[sub.id] ?? sub.reviewerFeedback ?? ''}
-                  onChange={(e) =>
-                    setReviewNotes((prev) => ({ ...prev, [sub.id]: e.target.value }))
-                  }
-                  className="sm:col-span-6 px-3 py-2 text-[15px] border border-black/15 rounded-lg"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleGradeSubmission(sub, 'approved')}
-                  className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg"
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGradeSubmission(sub, 'needs_revision')}
-                  className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg"
-                >
-                  Needs Revision
-                </button>
+                    Needs Revision
+                  </button>
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
 
         {pagination?.submissions?.hasMore && onLoadMore && (
@@ -1487,6 +1644,9 @@ export function EducationAndCommsPanel({
       .filter((e) => e.status === 'active')
       .map((enr) => {
         const course = catalog.find((c) => c.id === enr.courseId);
+        const publishedLessonIds = data.lessons
+          .filter((l) => l.courseId === enr.courseId && l.enStatus === 'published')
+          .map((l) => l.id);
         const evalRes = evaluateCertificateEligibility({
           enrollment: enr,
           course,
@@ -1494,7 +1654,8 @@ export function EducationAndCommsPanel({
           submissions,
           existingCerts: certificates,
           minQuizAvg,
-          minProjectScore: minProjScore
+          minProjectScore: minProjScore,
+          publishedLessonIds
         });
         return { enr, course, evalRes };
       })

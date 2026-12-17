@@ -325,7 +325,6 @@ export function buildCourseScaffoldPayload(params: {
     const wk = Math.min(safeWeeks, Math.floor(idx / daysPerWeek) + 1);
     const isSample = Boolean(params.markFirstDayAsSample) && (day === 1 || (safeDays >= 8 && day % 7 === 1));
     const blocksEn = blueprintPreset.buildBlocks();
-    const blocksRw = blueprintPreset.buildBlocks();
     return {
       id: `${params.courseId}_day_${day}`,
       courseId: params.courseId,
@@ -337,7 +336,7 @@ export function buildCourseScaffoldPayload(params: {
       isRequired: true,
       estimatedMinutes: 15,
       enStatus: 'draft',
-      rwStatus: 'draft',
+      rwStatus: 'translation_needed',
       titleEn: `Day ${day} — Draft Lesson (Replace Title)`,
       titleRw: `Umunsi wa ${day} — Isomo Rirategurwa`,
       summaryEn: `Draft summary for Day ${day} of ${params.courseTitleEn}. Replace with your lesson objectives, instructions, and Rwanda example before publishing.`,
@@ -357,7 +356,7 @@ export function buildCourseScaffoldPayload(params: {
       levelTag,
       tools,
       blocksEnJson: serializeLessonBlocks(blocksEn),
-      blocksRwJson: serializeLessonBlocks(blocksRw)
+      blocksRwJson: '[]'
     };
   });
 
@@ -371,6 +370,22 @@ export interface TranslationCompleteness {
   missingItems: string[];
 }
 
+function isCopiedEnglishBlocks(enBlocks: LessonBlock[], rwBlocks: LessonBlock[]): boolean {
+  if (enBlocks.length === 0 || rwBlocks.length === 0) return false;
+  const comparablePairs = Math.min(enBlocks.length, rwBlocks.length);
+  let identicalTextCount = 0;
+  let checkedCount = 0;
+  for (let i = 0; i < comparablePairs; i += 1) {
+    const enVal = (enBlocks[i].body || enBlocks[i].question || '').trim();
+    const rwVal = (rwBlocks[i].body || rwBlocks[i].question || '').trim();
+    if (enVal.length >= 12 && rwVal.length >= 12) {
+      checkedCount += 1;
+      if (enVal === rwVal) identicalTextCount += 1;
+    }
+  }
+  return checkedCount > 0 && identicalTextCount === checkedCount;
+}
+
 export function evaluateTranslationCompleteness(
   lesson: Pick<StructuredLessonRecord, 'titleEn' | 'titleRw' | 'summaryEn' | 'summaryRw' | 'blocksEnJson' | 'blocksRwJson'>
 ): TranslationCompleteness {
@@ -382,18 +397,36 @@ export function evaluateTranslationCompleteness(
   let passed = 0;
 
   checks += 1;
-  if (lesson.titleRw.trim() && lesson.titleRw.trim() !== lesson.titleEn.trim()) passed += 1;
-  else if (!lesson.titleRw.trim()) missingItems.push('Missing Kinyarwanda title');
-  else passed += 0.5;
+  if (
+    lesson.titleRw.trim() &&
+    lesson.titleRw.trim() !== lesson.titleEn.trim() &&
+    !lesson.titleRw.includes('(Replace Title)')
+  ) {
+    passed += 1;
+  } else if (!lesson.titleRw.trim()) {
+    missingItems.push('Missing Kinyarwanda title');
+  } else {
+    missingItems.push('Kinyarwanda title still matches English');
+    passed += 0.25;
+  }
 
   checks += 1;
-  if ((lesson.summaryRw || '').trim().length > 5) passed += 1;
-  else missingItems.push('Missing Kinyarwanda summary');
+  if ((lesson.summaryRw || '').trim().length > 5 && (lesson.summaryRw || '').trim() !== (lesson.summaryEn || '').trim()) {
+    passed += 1;
+  } else {
+    missingItems.push('Missing or untranslated Kinyarwanda summary');
+  }
 
   checks += 1;
-  if (enBlocks.length > 0 && rwBlocks.length >= enBlocks.length) passed += 1;
-  else if (enBlocks.length === 0 && rwBlocks.length === 0) missingItems.push('No structured content blocks added yet');
-  else missingItems.push(`RW has ${rwBlocks.length}/${enBlocks.length} blocks translated`);
+  if (enBlocks.length > 0 && rwBlocks.length >= enBlocks.length && !isCopiedEnglishBlocks(enBlocks, rwBlocks)) {
+    passed += 1;
+  } else if (enBlocks.length === 0 && rwBlocks.length === 0) {
+    missingItems.push('No structured content blocks added yet');
+  } else if (isCopiedEnglishBlocks(enBlocks, rwBlocks)) {
+    missingItems.push('RW blocks appear to contain untranslated English text');
+  } else {
+    missingItems.push(`RW has ${rwBlocks.length}/${enBlocks.length} blocks translated`);
+  }
 
   return {
     enBlockCount: enBlocks.length,
@@ -409,8 +442,9 @@ export interface CourseChecklistItem {
   passed: boolean;
   required: boolean;
   detail: string;
-  actionTab?: 'overview' | 'curriculum' | 'preview';
+  actionTab?: 'overview' | 'curriculum' | 'media' | 'assessments' | 'preview' | 'publish';
   actionLabel?: string;
+  targetLessonId?: string;
 }
 
 export interface CourseChecklistResult {
@@ -426,13 +460,44 @@ export function evaluateCoursePublishChecklist(
   lessons: StructuredLessonRecord[]
 ): CourseChecklistResult {
   const courseModules = modules.filter((m) => m.courseId === course.id);
+  const moduleIdSet = new Set(courseModules.map((m) => m.id));
   const courseLessons = lessons.filter((l) => l.courseId === course.id);
   const requiredLessons = courseLessons.filter((l) => l.isRequired !== false);
   const lessonsWithEnBlocks = requiredLessons.filter((l) => parseLessonBlocks(l.blocksEnJson).length > 0);
   const publishedRequiredLessons = requiredLessons.filter((l) => l.enStatus === 'published');
-  const lessonsWithRw = courseLessons.filter(
-    (l) => l.rwStatus === 'published' || parseLessonBlocks(l.blocksRwJson).length > 0
+  const orphanLessons = courseLessons.filter((l) => !l.moduleId || !moduleIdSet.has(l.moduleId));
+
+  const missingMediaLesson = courseLessons.find((l) => {
+    const blocks = parseLessonBlocks(l.blocksEnJson);
+    return blocks.some(
+      (b) =>
+        (b.type === 'image' || b.type === 'video' || b.type === 'audio' || b.type === 'download') &&
+        !(b.url || '').trim()
+    );
+  });
+
+  const invalidQuizLesson = courseLessons.find((l) => {
+    const blocks = parseLessonBlocks(l.blocksEnJson);
+    return blocks.some((b) => {
+      if (b.type !== 'quiz') return false;
+      const opts = (b.options || []).map((o) => o.trim()).filter(Boolean);
+      const idx = b.correctIndex ?? 0;
+      return !(b.question || '').trim() || opts.length < 2 || idx < 0 || idx >= opts.length;
+    });
+  });
+
+  const scaffoldPlaceholderLesson = courseLessons.find(
+    (l) =>
+      l.titleEn.includes('(Replace Title)') ||
+      (l.summaryEn || '').startsWith('Draft summary for Day ')
   );
+
+  const lessonsWithTrueRw = courseLessons.filter((l) => {
+    const enBlocks = parseLessonBlocks(l.blocksEnJson);
+    const rwBlocks = parseLessonBlocks(l.blocksRwJson);
+    return rwBlocks.length > 0 && !isCopiedEnglishBlocks(enBlocks, rwBlocks);
+  });
+
   const publishedSampleCount = courseLessons.filter(
     (l) => l.isSample && l.enStatus === 'published'
   ).length;
@@ -440,13 +505,21 @@ export function evaluateCoursePublishChecklist(
     (l) => l.isSample && l.enStatus !== 'published'
   ).length;
 
+  const firstEmptyBlockLesson = requiredLessons.find(
+    (l) => parseLessonBlocks(l.blocksEnJson).length === 0
+  );
+  const firstDraftLesson = requiredLessons.find((l) => l.enStatus !== 'published');
+  const firstUntranslatedLesson = courseLessons.find((l) => !lessonsWithTrueRw.includes(l));
+
   const items: CourseChecklistItem[] = [
     {
       id: 'bilingual_titles',
       label: 'Bilingual Course Title & Subtitle (EN & RW)',
       required: true,
       passed: Boolean(course.title.en.trim() && course.title.rw.trim() && course.subtitle.en.trim()),
-      detail: course.title.en && course.title.rw ? 'Both EN and RW titles set' : 'Add both EN and RW course titles',
+      detail: course.title.en && course.title.rw && course.subtitle.en
+        ? 'Both EN and RW titles and subtitle set'
+        : 'Add EN & RW titles and English subtitle in Overview',
       actionTab: 'overview',
       actionLabel: 'Fix Course Info'
     },
@@ -464,7 +537,9 @@ export function evaluateCoursePublishChecklist(
       label: 'Tuition Pricing & Duration Configured',
       required: true,
       passed: (course.isFree || course.priceRwf >= 0) && course.durationDays >= 1,
-      detail: course.isFree ? 'Free course' : `${course.priceRwf.toLocaleString()} RWF · ${course.durationDays} days`,
+      detail: course.isFree
+        ? `Free course · ${course.durationDays} days`
+        : `${course.priceRwf.toLocaleString()} RWF · ${course.durationDays} days`,
       actionTab: 'overview',
       actionLabel: 'Edit Pricing'
     },
@@ -475,7 +550,20 @@ export function evaluateCoursePublishChecklist(
       passed: courseModules.some((m) => m.isPublished),
       detail: `${courseModules.filter((m) => m.isPublished).length}/${courseModules.length} published modules`,
       actionTab: 'curriculum',
-      actionLabel: 'Go to Modules'
+      actionLabel: 'Manage Modules'
+    },
+    {
+      id: 'orphan_lessons',
+      label: 'All Lessons Assigned to Valid Modules',
+      required: true,
+      passed: orphanLessons.length === 0,
+      detail:
+        orphanLessons.length === 0
+          ? 'Every lesson belongs to an active module'
+          : `${orphanLessons.length} lesson(s) have a missing or deleted module`,
+      actionTab: 'curriculum',
+      actionLabel: 'Assign Module',
+      targetLessonId: orphanLessons[0]?.id
     },
     {
       id: 'lesson_blocks',
@@ -484,10 +572,35 @@ export function evaluateCoursePublishChecklist(
       passed: courseLessons.length > 0 && lessonsWithEnBlocks.length === requiredLessons.length,
       detail:
         courseLessons.length === 0
-          ? 'No lessons created yet. Add modules and lessons in Step 2.'
+          ? 'No lessons created yet. Add modules and lessons in Curriculum.'
           : `${lessonsWithEnBlocks.length}/${requiredLessons.length} required lessons have structured blocks`,
       actionTab: 'curriculum',
-      actionLabel: 'Edit Lessons'
+      actionLabel: firstEmptyBlockLesson ? 'Open Lesson Editor' : 'Edit Lessons',
+      targetLessonId: firstEmptyBlockLesson?.id
+    },
+    {
+      id: 'media_urls',
+      label: 'All Media & Download Blocks Have Valid URLs',
+      required: false,
+      passed: courseLessons.length > 0 && !missingMediaLesson,
+      detail: missingMediaLesson
+        ? `Day ${missingMediaLesson.dayNumber} has an image, video, audio, or download block without a file URL`
+        : 'All media and download blocks contain asset URLs',
+      actionTab: 'curriculum',
+      actionLabel: missingMediaLesson ? `Fix Day ${missingMediaLesson.dayNumber}` : 'Check Media',
+      targetLessonId: missingMediaLesson?.id
+    },
+    {
+      id: 'invalid_quizzes',
+      label: 'Inline Knowledge Check Quizzes Valid',
+      required: true,
+      passed: !invalidQuizLesson,
+      detail: invalidQuizLesson
+        ? `Day ${invalidQuizLesson.dayNumber} has a quiz block with < 2 options or an out-of-range correct answer`
+        : 'All inline quiz blocks have valid options and answers',
+      actionTab: 'curriculum',
+      actionLabel: invalidQuizLesson ? `Fix Day ${invalidQuizLesson.dayNumber}` : 'Check Quizzes',
+      targetLessonId: invalidQuizLesson?.id
     },
     {
       id: 'published_lessons',
@@ -502,16 +615,39 @@ export function evaluateCoursePublishChecklist(
           ? 'Create and publish at least one lesson first'
           : `${publishedRequiredLessons.length}/${requiredLessons.length} required lessons published (${requiredLessons.length - publishedRequiredLessons.length} still in draft)`,
       actionTab: 'curriculum',
-      actionLabel: 'Publish Lessons'
+      actionLabel: firstDraftLesson ? 'Review Drafts' : 'Publish Lessons',
+      targetLessonId: firstDraftLesson?.id
+    },
+    {
+      id: 'scaffold_placeholders',
+      label: 'Draft Scaffold Placeholders Replaced',
+      required: false,
+      passed: courseLessons.length > 0 && !scaffoldPlaceholderLesson,
+      detail: scaffoldPlaceholderLesson
+        ? `Day ${scaffoldPlaceholderLesson.dayNumber} still contains "(Replace Title)" or default scaffold summary`
+        : 'All lessons have custom titles and summaries',
+      actionTab: 'curriculum',
+      actionLabel: scaffoldPlaceholderLesson ? `Edit Day ${scaffoldPlaceholderLesson.dayNumber}` : 'Edit Lessons',
+      targetLessonId: scaffoldPlaceholderLesson?.id
     },
     {
       id: 'rw_coverage',
       label: 'Kinyarwanda Lesson Content Coverage',
       required: false,
-      passed: courseLessons.length > 0 && lessonsWithRw.length === courseLessons.length,
-      detail: `${lessonsWithRw.length}/${courseLessons.length} lessons have Kinyarwanda blocks`,
+      passed: courseLessons.length > 0 && lessonsWithTrueRw.length === courseLessons.length,
+      detail: `${lessonsWithTrueRw.length}/${courseLessons.length} lessons have translated Kinyarwanda blocks`,
       actionTab: 'curriculum',
-      actionLabel: 'Translate Lessons'
+      actionLabel: firstUntranslatedLesson ? `Translate Day ${firstUntranslatedLesson.dayNumber}` : 'Translate Lessons',
+      targetLessonId: firstUntranslatedLesson?.id
+    },
+    {
+      id: 'duration_sync',
+      label: 'Lesson Count Matches Course Duration',
+      required: false,
+      passed: courseLessons.length > 0 && courseLessons.length === course.durationDays,
+      detail: `${courseLessons.length} lessons created vs ${course.durationDays} configured duration days`,
+      actionTab: 'curriculum',
+      actionLabel: 'Review Curriculum'
     },
     {
       id: 'sample_preview',
