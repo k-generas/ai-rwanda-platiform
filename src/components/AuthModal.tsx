@@ -160,11 +160,11 @@ export function AuthModal({
           <div>
             <div className="inline-flex items-center gap-2 mb-1.5">
               <BrandLogoMark className="w-6 h-6 shrink-0" />
-              <p className="text-sm font-semibold text-[#0D7A5F]">
+              <p className="text-sm font-semibold text-[#007A38]">
                 AI Education Rwanda
               </p>
             </div>
-            <h2 id="auth-modal-title" className="text-[26px] sm:text-[28px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F]">
+            <h2 id="auth-modal-title" className="text-[26px] sm:text-[28px] font-display font-bold tracking-[-0.02em] text-[#14191F]">
               {mode === 'signup'
                 ? lang === 'en'
                   ? 'Create Your Account'
@@ -182,7 +182,7 @@ export function AuthModal({
             type="button"
             onClick={onClose}
             aria-label="Close sign-in dialog"
-            className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-[#5D5D66] hover:text-[#0D0D0F] hover:bg-[#F4F5F7]"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-[#5D5D66] hover:text-[#14191F] hover:bg-[#EEF2F6]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -192,7 +192,7 @@ export function AuthModal({
           type="button"
           disabled={busy}
           onClick={handleGoogleSignIn}
-          className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors disabled:opacity-60"
+          className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors disabled:opacity-60"
         >
           {lang === 'en' ? 'Continue with Google' : 'Komeza ukoresheje Google'}
         </button>
@@ -203,7 +203,7 @@ export function AuthModal({
           <div className="flex-1 h-px bg-black/[0.08]" />
         </div>
 
-            <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-[#EEF2F6] rounded-lg">
               <button
                 type="button"
                 onClick={() => {
@@ -212,7 +212,7 @@ export function AuthModal({
                   setInfoMsg(null);
                 }}
                 className={`flex-1 min-h-[40px] py-2 text-sm font-medium rounded-md transition-colors ${
-                  mode === 'signin' ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+                  mode === 'signin' ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66]'
                 }`}
               >
                 {lang === 'en' ? 'Sign In' : 'Injira'}
@@ -225,7 +225,7 @@ export function AuthModal({
                   setInfoMsg(null);
                 }}
                 className={`flex-1 min-h-[40px] py-2 text-sm font-medium rounded-md transition-colors ${
-                  mode === 'signup' ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+                  mode === 'signup' ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66]'
                 }`}
               >
                 {lang === 'en' ? 'Create Account' : 'Iyandikishe'}
@@ -238,7 +238,7 @@ export function AuthModal({
                   setInfoMsg(null);
                 }}
                 className={`flex-1 min-h-[40px] py-2 text-sm font-medium rounded-md transition-colors ${
-                  mode === 'reset' ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+                  mode === 'reset' ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66]'
                 }`}
               >
                 {lang === 'en' ? 'Recover' : 'Bikuza'}
@@ -248,7 +248,7 @@ export function AuthModal({
             <form onSubmit={handleEmailSubmit} className="space-y-3.5">
               {mode === 'signup' && (
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1.5">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1.5">
                     {lang === 'en' ? 'Full Name' : 'Amazina Yose'}
                   </label>
                   <input
@@ -257,13 +257,13 @@ export function AuthModal({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Aline Uwase"
-                    className="w-full min-h-[44px] px-4 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1.5">
+                <label className="block text-sm font-medium text-[#14191F] mb-1.5">
                   {lang === 'en' ? 'Email Address' : 'Imeli'}
                 </label>
                 <input
@@ -272,13 +272,13 @@ export function AuthModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full min-h-[44px] px-4 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                  className="w-full min-h-[44px] px-4 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
                 />
               </div>
 
               {mode !== 'reset' && (
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1.5">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1.5">
                     {lang === 'en' ? 'Password' : 'Ijambo Banga'}
                   </label>
                   <input
@@ -287,14 +287,14 @@ export function AuthModal({
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full min-h-[44px] px-4 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
                   />
                 </div>
               )}
 
               {mode === 'signup' && (
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1.5">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1.5">
                     {lang === 'en' ? 'Referral Code (optional)' : 'Kode y’Uwatumiye (si itegeko)'}
                   </label>
                   <input
@@ -306,7 +306,7 @@ export function AuthModal({
                       onReferralCodeApplied?.(next);
                     }}
                     placeholder="e.g. KAGIR-7F2A"
-                    className="w-full min-h-[44px] px-4 py-2.5 text-base font-mono border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-base font-mono border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
                   />
                 </div>
               )}
@@ -317,7 +317,7 @@ export function AuthModal({
                 </p>
               )}
               {infoMsg && (
-                <p className="text-sm text-[#0D7A5F] bg-[#ECFDF5] border border-[#0D7A5F]/20 rounded-lg p-3.5 leading-relaxed">
+                <p className="text-sm text-[#007A38] bg-[#ECFDF5] border border-[#007A38]/20 rounded-lg p-3.5 leading-relaxed">
                   {infoMsg}
                 </p>
               )}
@@ -325,7 +325,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-[#0D0D0F] bg-[#F4F5F7] hover:bg-[#E7E9EE] border border-black/10 rounded-lg transition-colors disabled:opacity-60"
+                className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-[#14191F] bg-[#EEF2F6] hover:bg-[#E7E9EE] border border-black/10 rounded-lg transition-colors disabled:opacity-60"
               >
                 {busy
                   ? lang === 'en'

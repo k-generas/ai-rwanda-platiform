@@ -121,7 +121,7 @@ export function MobileBottomNav({
           id: 'qa-sample',
           label: lang === 'en' ? 'Read Day 1 Free Sample' : 'Soma Umunsi wa 1 ku Ubuntu',
           icon: BookOpen,
-          iconColorClass: 'text-[#0D7A5F]',
+          iconColorClass: 'text-[#007A38]',
           onClick: () => onOpenLesson('challenge-28', 1)
         },
         {
@@ -142,7 +142,7 @@ export function MobileBottomNav({
           id: 'qa-signin',
           label: lang === 'en' ? 'Sign in / Create Account' : 'Injira / Fungura Konti',
           icon: LogIn,
-          iconColorClass: 'text-[#0D0D0F]',
+          iconColorClass: 'text-[#14191F]',
           onClick: onSignIn
         }
       ]
@@ -152,7 +152,7 @@ export function MobileBottomNav({
             id: 'qa-admin-courses',
             label: lang === 'en' ? 'Course Builder' : 'Kubaka Amasomo',
             icon: GraduationCap,
-            iconColorClass: 'text-[#0D7A5F]',
+            iconColorClass: 'text-[#007A38]',
             onClick: () => onNavigateAdminSection('courses')
           },
           {
@@ -173,7 +173,7 @@ export function MobileBottomNav({
             id: 'qa-admin-certs',
             label: lang === 'en' ? 'Issue Certificates' : 'Tanga Impamyabumenyi',
             icon: Award,
-            iconColorClass: 'text-[#0D0D0F]',
+            iconColorClass: 'text-[#14191F]',
             onClick: () => onNavigateAdminSection('certificates')
           }
         ]
@@ -188,7 +188,7 @@ export function MobileBottomNav({
                 ? 'Start 28-Day Challenge'
                 : 'Tangira Iminsi 28',
             icon: Play,
-            iconColorClass: 'text-[#0D7A5F]',
+            iconColorClass: 'text-[#007A38]',
             onClick: () =>
               activeEnrollment
                 ? onOpenLesson(activeEnrollment.courseId, activeEnrollment.currentDay || 1)
@@ -198,7 +198,7 @@ export function MobileBottomNav({
             id: 'qa-cert-pdf',
             label: lang === 'en' ? 'Download Certificate PDF' : 'Kuraho PDF y’Impamyabumenyi',
             icon: Download,
-            iconColorClass: 'text-[#0D7A5F]',
+            iconColorClass: 'text-[#007A38]',
             onClick: () => onNavigateLearnerTab('settings')
           },
           {
@@ -212,7 +212,7 @@ export function MobileBottomNav({
             id: 'qa-refer',
             label: lang === 'en' ? 'Refer & Earn Rewards' : 'Tumira Inshuti Ubikeshe',
             icon: Gift,
-            iconColorClass: 'text-[#0D7A5F]',
+            iconColorClass: 'text-[#007A38]',
             onClick: () => onNavigateLearnerTab('referrals')
           },
           {
@@ -515,7 +515,7 @@ export function MobileBottomNav({
               <button
                 type="button"
                 onClick={() => setQuickOpen(false)}
-                className="w-full flex items-center justify-between px-4 py-3 border-b border-black/[0.06] text-sm font-medium text-[#5D5D66] hover:bg-[#FAFAFB]"
+                className="w-full flex items-center justify-between px-4 py-3 border-b border-black/[0.06] text-sm font-medium text-[#5D5D66] hover:bg-[#F4F7FA]"
               >
                 <span>{lang === 'en' ? 'Quick Actions' : 'Ibikorwa byihuse'}</span>
                 <ChevronDown className="w-4 h-4" />
@@ -536,7 +536,7 @@ export function MobileBottomNav({
                     >
                       <span className="flex items-center gap-3 min-w-0">
                         <Icon className={`w-5 h-5 shrink-0 ${act.iconColorClass}`} />
-                        <span className="text-[15px] font-semibold text-[#0D0D0F] truncate">
+                        <span className="text-[15px] font-semibold text-[#14191F] truncate">
                           {act.label}
                         </span>
                       </span>
@@ -553,7 +553,7 @@ export function MobileBottomNav({
             onClick={() => setQuickOpen((prev) => !prev)}
             aria-expanded={quickOpen}
             aria-label={lang === 'en' ? 'Quick Actions' : 'Ibikorwa byihuse'}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#0D7A5F] hover:bg-[#095945] active:scale-[0.98] text-white text-[15px] font-semibold shadow-[0_8px_24px_rgba(13,122,95,0.28)] min-h-[46px] transition-all"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#007A38] hover:bg-[#005727] active:scale-[0.98] text-white text-[15px] font-semibold shadow-[0_8px_24px_rgba(13,122,95,0.28)] min-h-[46px] transition-all"
           >
             <Zap className="w-4 h-4 fill-current shrink-0" />
             <span>{lang === 'en' ? 'Quick Actions' : 'Ibikorwa byihuse'}</span>
@@ -578,20 +578,20 @@ export function MobileBottomNav({
                   item.onClick();
                 }}
                 aria-current={item.active ? 'page' : undefined}
-                className="group h-full min-w-[44px] flex flex-col items-center justify-center gap-0.5 px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#0D7A5F]"
+                className="group h-full min-w-[44px] flex flex-col items-center justify-center gap-0.5 px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#007A38]"
               >
                 <span
                   className={`px-3 py-1 rounded-xl transition-colors ${
                     item.active
-                      ? 'bg-[#ECFDF5] text-[#0D7A5F]'
-                      : 'text-[#5D5D66] group-hover:text-[#0D0D0F]'
+                      ? 'bg-[#ECFDF5] text-[#007A38]'
+                      : 'text-[#5D5D66] group-hover:text-[#14191F]'
                   }`}
                 >
                   <Icon className="w-[19px] h-[19px]" />
                 </span>
                 <span
                   className={`text-[11px] leading-tight truncate max-w-full ${
-                    item.active ? 'font-semibold text-[#0D7A5F]' : 'font-medium text-[#5D5D66]'
+                    item.active ? 'font-semibold text-[#007A38]' : 'font-medium text-[#5D5D66]'
                   }`}
                 >
                   {item.label}
@@ -620,7 +620,7 @@ export function MobileBottomNav({
 
             <div className="px-5 pb-3.5 flex items-start justify-between gap-3 border-b border-black/[0.06]">
               <div className="min-w-0">
-                <p className="text-[18px] font-display font-bold text-[#0D0D0F] truncate">
+                <p className="text-[18px] font-display font-bold text-[#14191F] truncate">
                   {profile?.displayName || user?.displayName || 'AI Education Rwanda'}
                 </p>
                 <p className="text-sm text-[#5D5D66]">
@@ -631,7 +631,7 @@ export function MobileBottomNav({
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label={lang === 'en' ? 'Close navigation sheet' : 'Funga'}
-                className="w-10 h-10 rounded-full bg-[#F4F5F7] text-[#0D0D0F] hover:bg-[#E5E7EB] flex items-center justify-center shrink-0"
+                className="w-10 h-10 rounded-full bg-[#EEF2F6] text-[#14191F] hover:bg-[#E5E7EB] flex items-center justify-center shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -647,7 +647,7 @@ export function MobileBottomNav({
                     if (access.isStaff) onNavigate('admin');
                     else onSelectCourse('challenge-28');
                   }}
-                  className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[#0D7A5F] hover:bg-[#095945] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[#007A38] hover:bg-[#005727] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <Compass className="w-4 h-4 shrink-0" />
                   <span>
@@ -667,9 +667,9 @@ export function MobileBottomNav({
                     if (user && !access.isStaff) onNavigateLearnerTab('settings');
                     else onNavigate('verify');
                   }}
-                  className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[#F4F5F7] hover:bg-[#ECEEF2] text-[#0D0D0F] text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[#EEF2F6] hover:bg-[#ECEEF2] text-[#14191F] text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
-                  <Download className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                  <Download className="w-4 h-4 text-[#007A38] shrink-0" />
                   <span>
                     {user && !access.isStaff
                       ? lang === 'en'
@@ -696,13 +696,13 @@ export function MobileBottomNav({
                       }}
                       className={`min-h-[48px] px-3 py-3 rounded-xl border text-left flex items-center gap-2 text-sm font-medium transition-colors ${
                         tool.active
-                          ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F] font-semibold'
-                          : 'bg-[#FAFAFB] hover:bg-[#F4F5F7] border-black/[0.06] text-[#0D0D0F]'
+                          ? 'bg-[#ECFDF5] border-[#007A38]/25 text-[#007A38] font-semibold'
+                          : 'bg-[#F4F7FA] hover:bg-[#EEF2F6] border-black/[0.06] text-[#14191F]'
                       }`}
                     >
                       <Icon
                         className={`w-4 h-4 shrink-0 ${
-                          tool.active ? 'text-[#0D7A5F]' : 'text-[#5D5D66]'
+                          tool.active ? 'text-[#007A38]' : 'text-[#5D5D66]'
                         }`}
                       />
                       <span className="truncate">{tool.label}</span>
@@ -713,13 +713,13 @@ export function MobileBottomNav({
             </div>
 
             {/* Bottom Utility Row */}
-            <div className="px-5 py-3.5 border-t border-black/[0.08] bg-[#FAFAFB] flex items-center justify-between gap-3">
+            <div className="px-5 py-3.5 border-t border-black/[0.08] bg-[#F4F7FA] flex items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 bg-white border border-black/[0.08] rounded-lg p-1">
                 <button
                   type="button"
                   onClick={() => onChangeLang('en')}
                   className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-colors ${
-                    lang === 'en' ? 'bg-[#0D7A5F] text-white' : 'text-[#5D5D66]'
+                    lang === 'en' ? 'bg-[#007A38] text-white' : 'text-[#5D5D66]'
                   }`}
                 >
                   EN
@@ -728,7 +728,7 @@ export function MobileBottomNav({
                   type="button"
                   onClick={() => onChangeLang('rw')}
                   className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-colors ${
-                    lang === 'rw' ? 'bg-[#0D7A5F] text-white' : 'text-[#5D5D66]'
+                    lang === 'rw' ? 'bg-[#007A38] text-white' : 'text-[#5D5D66]'
                   }`}
                 >
                   RW
@@ -749,7 +749,7 @@ export function MobileBottomNav({
                 </button>
               ) : (
                 <div className="inline-flex items-center gap-1.5 text-sm text-[#5D5D66]">
-                  <Building2 className="w-4 h-4 text-[#0D7A5F]" />
+                  <Building2 className="w-4 h-4 text-[#007A38]" />
                   <span>Kigali, Rwanda</span>
                 </div>
               )}

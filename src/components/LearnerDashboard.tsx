@@ -1131,7 +1131,7 @@ export function LearnerDashboard({
       <div className="max-w-xl mx-auto px-6 py-16">
         <div className="bg-[#FEF2F2] border border-[#DC2626]/25 rounded-2xl p-8 space-y-3">
           <p className="text-sm font-mono text-[#DC2626] uppercase">Account Suspended</p>
-          <h1 className="text-[30px] sm:text-[40px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F]">
+          <h1 className="text-[30px] sm:text-[40px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#14191F]">
             {lang === 'en'
               ? 'Your learner workspace access is currently paused'
               : 'Konti yawe yabaye ihagaritswe'}
@@ -1152,10 +1152,10 @@ export function LearnerDashboard({
       <header className="space-y-5 pb-8 border-b border-black/[0.08] mb-8">
         <div className="flex flex-wrap items-start sm:items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-[#0D7A5F] mb-1">
+            <p className="text-sm font-medium text-[#007A38] mb-1">
               {lang === 'en' ? 'Learner Portal' : 'Ibikorwa by’Umunyeshuri'}
             </p>
-            <h1 className="text-[32px] sm:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F] truncate">
+            <h1 className="text-[32px] sm:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#14191F] truncate">
               {profile?.displayName || user.displayName || user.email}
             </h1>
           </div>
@@ -1173,7 +1173,7 @@ export function LearnerDashboard({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F4F5F7] rounded-xl">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EEF2F6] rounded-xl">
           {[
             { key: 'courses', label: lang === 'en' ? 'My Courses' : 'Amasomo' },
             { key: 'quizzes', label: lang === 'en' ? 'Assessments' : 'Amasuzuma' },
@@ -1210,8 +1210,8 @@ export function LearnerDashboard({
               onClick={() => setTab(item.key as typeof tab)}
               className={`px-3.5 py-2 text-[15px] font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 tab === item.key
-                  ? 'bg-white text-[#0D0D0F] shadow-xs font-semibold'
-                  : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                  ? 'bg-white text-[#14191F] shadow-xs font-semibold'
+                  : 'text-[#5D5D66] hover:text-[#14191F]'
               }`}
             >
               {item.label}
@@ -1224,9 +1224,9 @@ export function LearnerDashboard({
       {tab === 'courses' && (
         <div className="space-y-8">
           {publishedAnnouncements.length > 0 && (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-sm">
-                <span className="font-semibold text-[#0D7A5F]">
+                <span className="font-semibold text-[#007A38]">
                   {publishedAnnouncements[0][lang === 'en' ? 'titleEn' : 'titleRw']}
                 </span>
                 <span className="text-[#5D5D66] ml-2">
@@ -1236,7 +1236,7 @@ export function LearnerDashboard({
               <button
                 type="button"
                 onClick={() => setTab('notifications')}
-                className="text-sm font-medium text-[#0D0D0F] underline underline-offset-4 whitespace-nowrap shrink-0"
+                className="text-sm font-medium text-[#14191F] underline underline-offset-4 whitespace-nowrap shrink-0"
               >
                 {lang === 'en' ? 'View all updates' : 'Reba amakuru yose'}
               </button>
@@ -1261,11 +1261,11 @@ export function LearnerDashboard({
             }
 
             return (
-              <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-2xl p-5 space-y-3">
+              <div className="bg-[#ECF9F2] border border-[#007A38]/20 rounded-2xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#0D7A5F] shrink-0" />
-                    <h2 className="text-base font-display font-bold text-[#0D0D0F]">
+                    <Clock className="w-4 h-4 text-[#007A38] shrink-0" />
+                    <h2 className="text-base font-display font-bold text-[#14191F]">
                       {lang === 'en'
                         ? 'Upcoming Course, Cohort & Event Schedule'
                         : 'Gahunda y’Amasomo, Ibyiciro n’Amahugurwa'}
@@ -1274,7 +1274,7 @@ export function LearnerDashboard({
                   <button
                     type="button"
                     onClick={() => setTab('settings')}
-                    className="text-sm font-semibold text-[#0D7A5F] hover:underline"
+                    className="text-sm font-semibold text-[#007A38] hover:underline"
                   >
                     {missingPhoneForSms
                       ? lang === 'en'
@@ -1296,12 +1296,12 @@ export function LearnerDashboard({
                           key={ch.id}
                           className="bg-white border border-black/[0.08] rounded-xl px-4 py-3"
                         >
-                          <p className="font-semibold text-[#0D0D0F]">{ch.name}</p>
+                          <p className="font-semibold text-[#14191F]">{ch.name}</p>
                           <p className="text-[#5D5D66] mt-0.5">
                             {courseTitle} · {ch.startDate} → {ch.endDate}
                           </p>
                           {ch.instructorName && (
-                            <p className="text-[#0D7A5F] mt-0.5">
+                            <p className="text-[#007A38] mt-0.5">
                               {lang === 'en' ? 'Facilitator: ' : 'Umwalimu: '}
                               {ch.instructorName}
                             </p>
@@ -1314,7 +1314,7 @@ export function LearnerDashboard({
                         key={reg.id}
                         className="bg-white border border-black/[0.08] rounded-xl px-4 py-3"
                       >
-                        <p className="font-semibold text-[#0D0D0F]">{reg.eventTitle}</p>
+                        <p className="font-semibold text-[#14191F]">{reg.eventTitle}</p>
                         <p className="text-[#5D5D66] mt-0.5">
                           {lang === 'en' ? 'Registered RSVP' : 'Wariyandikishije'} ·{' '}
                           {reg.attendanceMode === 'kigali_in_person'
@@ -1376,7 +1376,7 @@ export function LearnerDashboard({
                     className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
                   >
                     <div className="max-w-xl flex-1">
-                      <p className="text-sm font-mono text-[#0D7A5F] mb-1">
+                      <p className="text-sm font-mono text-[#007A38] mb-1">
                         {course.code} · {lang === 'en' ? 'Active Enrollment' : 'Wariyandikishije'}
                         {enr.accessType && enr.accessType !== 'paid'
                           ? ` · ${enr.accessType.replace('_', ' ')}`
@@ -1385,7 +1385,7 @@ export function LearnerDashboard({
                           ? ` · ${enr.cohortName || cohort?.name}`
                           : ''}
                       </p>
-                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F] mb-2">
+                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F] mb-2">
                         {course.title[lang]}
                       </h2>
                       <p className="text-[15px] text-[#5D5D66] mb-3">
@@ -1405,7 +1405,7 @@ export function LearnerDashboard({
                       )}
                       <div className="w-full h-2 bg-[#ECEEF2] rounded-full overflow-hidden mb-3">
                         <div
-                          className="h-full bg-[#0D7A5F] transition-all"
+                          className="h-full bg-[#007A38] transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -1415,14 +1415,14 @@ export function LearnerDashboard({
                             <button
                               type="button"
                               onClick={() => setTab('certificates')}
-                              className="text-[#0D7A5F] font-semibold hover:underline"
+                              className="text-[#007A38] font-semibold hover:underline"
                             >
                               {lang === 'en'
                                 ? 'Certificate issued — download PDF in Profile or Certificates tab ->'
                                 : 'Impamyabumenyi yasohotse — ikureho PDF mu gice cy’Impamyabumenyi ->'}
                             </button>
                           ) : elig.eligible ? (
-                            <span className="text-[#0D7A5F] font-medium">
+                            <span className="text-[#007A38] font-medium">
                               {lang === 'en'
                                 ? `Certificate criteria met (${elig.weightedFinalScore}% weighted). Pending staff issuance.`
                                 : `Wujuje ibisabwa by’impamyabumenyi (${elig.weightedFinalScore}%).`}
@@ -1441,7 +1441,7 @@ export function LearnerDashboard({
                       <button
                         type="button"
                         onClick={() => onOpenLesson(enr.courseId, enr.currentDay)}
-                        className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                        className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
                       >
                         <span>
                           {nextReleaseLock.locked
@@ -1474,7 +1474,7 @@ export function LearnerDashboard({
                       <p className="text-sm font-mono text-[#B45309] mb-1">
                         {lang === 'en' ? 'Payment Pending Verification' : 'Ubwishyu Butegereje Kwemezwa'}
                       </p>
-                      <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+                      <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
                         {course.title[lang]}
                       </h2>
                       <p className="text-[15px] text-[#5D5D66] max-w-xl">
@@ -1486,7 +1486,7 @@ export function LearnerDashboard({
                     <button
                       type="button"
                       onClick={() => onOpenLesson(enr.courseId, 1)}
-                      className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg whitespace-nowrap shrink-0"
+                      className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg whitespace-nowrap shrink-0"
                     >
                       {lang === 'en' ? 'Open Day 1 Sample' : 'Soma Umunsi wa 1'}
                     </button>
@@ -1497,9 +1497,9 @@ export function LearnerDashboard({
           )}
 
           {activeEnrollments.length === 0 && pendingEnrollments.length === 0 && (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
                   {lang === 'en'
                     ? 'You are not enrolled in an active course yet'
                     : 'Nturiyandikisha mu isomo na rimwe'}
@@ -1513,7 +1513,7 @@ export function LearnerDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('courses')}
-                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg whitespace-nowrap shrink-0"
+                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg whitespace-nowrap shrink-0"
               >
                 {lang === 'en' ? 'Browse Courses' : 'Reba Amasomo'}
               </button>
@@ -1521,27 +1521,27 @@ export function LearnerDashboard({
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
               <p className="text-sm text-[#5D5D66] mb-1">
                 {lang === 'en' ? 'Lessons Completed' : 'Amasomo Yarangiye'}
               </p>
-              <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+              <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F]">
                 {totalCompletedLessons} / {totalEnrolledDays || 28}
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
               <p className="text-sm text-[#5D5D66] mb-1">
                 {lang === 'en' ? 'Assessments Passed' : 'Amasuzuma Yatsinzwe'}
               </p>
-              <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+              <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F]">
                 {passedQuizBuckets} / {Math.max(4, availableQuizzes.length)}
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
               <p className="text-sm text-[#5D5D66] mb-1">
                 {lang === 'en' ? 'Estimated Weighted Score' : 'Amanota Muri Rusange'}
               </p>
-              <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+              <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F]">
                 {primaryEligibility?.weightedFinalScore ?? 0}%
               </p>
             </div>
@@ -1551,8 +1551,8 @@ export function LearnerDashboard({
           <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Bookmark className="w-4 h-4 text-[#0D7A5F]" />
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                <Bookmark className="w-4 h-4 text-[#007A38]" />
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                   {lang === 'en'
                     ? 'Bookmarked Lessons & Study Notes'
                     : 'Amasomo Wabitse & Inyandiko Zawe'}
@@ -1574,21 +1574,21 @@ export function LearnerDashboard({
                   return (
                     <div
                       key={note.id}
-                      className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex flex-col justify-between gap-3"
+                      className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 flex flex-col justify-between gap-3"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 text-sm mb-1">
-                          <span className="font-mono text-[#0D7A5F] font-semibold">
+                          <span className="font-mono text-[#007A38] font-semibold">
                             {noteCourse?.code || note.courseId} · Day {note.dayNumber}
                           </span>
                           {note.bookmarked && (
-                            <span className="text-[15px] font-mono text-[#0D0D0F]">
+                            <span className="text-[15px] font-mono text-[#14191F]">
                               Bookmarked
                             </span>
                           )}
                         </div>
                         {note.noteText ? (
-                          <p className="text-sm text-[#0D0D0F] whitespace-pre-line line-clamp-3">
+                          <p className="text-sm text-[#14191F] whitespace-pre-line line-clamp-3">
                             {note.noteText}
                           </p>
                         ) : (
@@ -1600,7 +1600,7 @@ export function LearnerDashboard({
                       <button
                         type="button"
                         onClick={() => onOpenLesson(note.courseId, note.dayNumber)}
-                        className="self-start text-sm font-medium text-[#0D7A5F] hover:underline"
+                        className="self-start text-sm font-medium text-[#007A38] hover:underline"
                       >
                         {lang === 'en' ? 'Open Lesson ->' : 'Fungura Isomo ->'}
                       </button>
@@ -1638,9 +1638,9 @@ export function LearnerDashboard({
 
         return (
         <div className="space-y-8">
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-5">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-5">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-1">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-1">
                 {lang === 'en'
                   ? `${assessCourse?.code || 'Course'} Assessment Weighting (${assessPolicy.minCombinedScore}% Minimum Pass Threshold)`
                   : `Imiterere y’Amasuzuma (${assessPolicy.minCombinedScore}% Fatizo)`}
@@ -1656,7 +1656,7 @@ export function LearnerDashboard({
                 {BLUEPRINT_GRADING_BREAKDOWN.map((w) => (
                   <div key={w.id} className="bg-white border border-black/[0.06] rounded-xl p-3">
                     <p className="text-[#5D5D66] leading-snug">{w.label[lang]}</p>
-                    <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1.5">
+                    <p className="font-mono font-semibold text-[#007A38] tabular-nums mt-1.5">
                       {w.weightPct}%
                     </p>
                   </div>
@@ -1666,19 +1666,19 @@ export function LearnerDashboard({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
                 <div className="bg-white border border-black/[0.06] rounded-xl p-3">
                   <p className="text-[#5D5D66]">{lang === 'en' ? 'Quizzes & Tests' : 'Amasuzuma'}</p>
-                  <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                  <p className="font-mono font-semibold text-[#007A38] tabular-nums mt-1">
                     {assessPolicy.quizWeightPct}% (min {assessPolicy.minQuizAvg}%)
                   </p>
                 </div>
                 <div className="bg-white border border-black/[0.06] rounded-xl p-3">
                   <p className="text-[#5D5D66]">{lang === 'en' ? 'Practical Projects' : 'Imishinga'}</p>
-                  <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                  <p className="font-mono font-semibold text-[#007A38] tabular-nums mt-1">
                     {assessPolicy.projectWeightPct}% (min {assessPolicy.minProjectScore}%)
                   </p>
                 </div>
                 <div className="bg-white border border-black/[0.06] rounded-xl p-3">
                   <p className="text-[#5D5D66]">{lang === 'en' ? 'Lesson Completion' : 'Amasomo'}</p>
-                  <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                  <p className="font-mono font-semibold text-[#007A38] tabular-nums mt-1">
                     {assessPolicy.completionWeightPct}%{' '}
                     {assessPolicy.requireAllLessons ? '(100% req.)' : ''}
                   </p>
@@ -1686,7 +1686,7 @@ export function LearnerDashboard({
               </div>
             )}
             <div>
-              <p className="text-sm font-semibold text-[#0D0D0F] mb-2">
+              <p className="text-sm font-semibold text-[#14191F] mb-2">
                 {lang === 'en'
                   ? `Project Evaluation Rubric (${rubricCriteriaDisplay.length} Criteria · Pass ≥${assessRubric?.passThreshold ?? 70}%)`
                   : `Ibipimo by’Umushinga (${rubricCriteriaDisplay.length} · Fatizo ≥${assessRubric?.passThreshold ?? 70}%)`}
@@ -1695,7 +1695,7 @@ export function LearnerDashboard({
                 {rubricCriteriaDisplay.map((item) => (
                   <div key={item.name} className="bg-white border border-black/[0.06] rounded-lg p-2.5">
                     <p className="text-[#5D5D66] leading-tight">{item.name}</p>
-                    <p className="font-mono font-semibold text-[#0D0D0F] tabular-nums mt-1">
+                    <p className="font-mono font-semibold text-[#14191F] tabular-nums mt-1">
                       {item.weight}
                     </p>
                   </div>
@@ -1710,7 +1710,7 @@ export function LearnerDashboard({
                 <div>
                   <p
                     className={`text-sm font-mono font-semibold uppercase ${
-                      lastQuizReview.result.passed ? 'text-[#0D7A5F]' : 'text-[#DC2626]'
+                      lastQuizReview.result.passed ? 'text-[#007A38]' : 'text-[#DC2626]'
                     }`}
                   >
                     {lastQuizReview.result.passed
@@ -1721,12 +1721,12 @@ export function LearnerDashboard({
                         ? 'Review & Retry Recommended'
                         : 'Subiramo Witegure Neza'}
                   </p>
-                  <h3 className="text-xl font-display font-bold text-[#0D0D0F]">
+                  <h3 className="text-xl font-display font-bold text-[#14191F]">
                     {lang === 'en' ? lastQuizReview.quiz.titleEn : lastQuizReview.quiz.titleRw}
                   </h3>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F]">
                     {lastQuizReview.result.score}%
                   </p>
                   <p className="text-sm font-mono text-[#5D5D66]">
@@ -1752,11 +1752,11 @@ export function LearnerDashboard({
                       key={q.id}
                       className={`rounded-xl border p-4 text-sm space-y-1.5 ${
                         isCorrect
-                          ? 'bg-[#F2FBF8] border-[#0D7A5F]/25'
+                          ? 'bg-[#ECF9F2] border-[#007A38]/25'
                           : 'bg-[#FEF2F2] border-[#DC2626]/20'
                       }`}
                     >
-                      <p className="font-semibold text-[#0D0D0F]">
+                      <p className="font-semibold text-[#14191F]">
                         {idx + 1}. {lang === 'en' ? q.questionEn : q.questionRw || q.questionEn}{' '}
                         <span className="font-mono">({isCorrect ? 'Correct' : 'Incorrect'})</span>
                       </p>
@@ -1769,7 +1769,7 @@ export function LearnerDashboard({
               <button
                 type="button"
                 onClick={() => setLastQuizReview(null)}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-4 py-2 text-sm font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {lang === 'en' ? 'Back to Assessments' : 'Subira ku Masuzuma'}
               </button>
@@ -1780,17 +1780,17 @@ export function LearnerDashboard({
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.08] pb-4">
                 <div>
-                  <p className="text-sm font-mono text-[#0D7A5F]">
+                  <p className="text-sm font-mono text-[#007A38]">
                     Week {activeQuiz.weekNumber} · Pass ≥{activeQuiz.passThreshold}%
                   </p>
-                  <h3 className="text-xl font-display font-bold text-[#0D0D0F]">
+                  <h3 className="text-xl font-display font-bold text-[#14191F]">
                     {lang === 'en' ? activeQuiz.titleEn : activeQuiz.titleRw || activeQuiz.titleEn}
                   </h3>
                 </div>
                 <div className="flex items-center gap-4">
                   {secondsLeft !== null && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F5F7] font-mono text-sm font-semibold text-[#0D0D0F]">
-                      <Clock className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF2F6] font-mono text-sm font-semibold text-[#14191F]">
+                      <Clock className="w-3.5 h-3.5 text-[#007A38]" />
                       {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
                       {String(secondsLeft % 60).padStart(2, '0')}
                     </span>
@@ -1829,7 +1829,7 @@ export function LearnerDashboard({
 
                   return (
                     <div key={q.id} className="space-y-2.5">
-                      <p className="text-[15px] font-medium text-[#0D0D0F]">
+                      <p className="text-[15px] font-medium text-[#14191F]">
                         {qIdx + 1}. {promptText}{' '}
                         <span className="text-sm font-mono text-[#5D5D66]">
                           ({q.marks} {q.marks === 1 ? 'pt' : 'pts'})
@@ -1856,8 +1856,8 @@ export function LearnerDashboard({
                               onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
                               className={`w-full text-left px-4 py-2.5 rounded-xl border text-[15px] sm:text-[15px] transition-colors ${
                                 answers[q.id] === oIdx
-                                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                                  : 'bg-[#F9F9FB] text-[#0D0D0F] border-black/[0.08] hover:border-black/25'
+                                  ? 'bg-[#14191F] text-white border-[#14191F]'
+                                  : 'bg-[#F4F7FA] text-[#14191F] border-black/[0.08] hover:border-black/25'
                               }`}
                             >
                               {opt}
@@ -1874,7 +1874,7 @@ export function LearnerDashboard({
                 type="button"
                 disabled={quizSaving}
                 onClick={submitActiveQuiz}
-                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
               >
                 {quizSaving
                   ? lang === 'en'
@@ -1908,11 +1908,11 @@ export function LearnerDashboard({
                     className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-col justify-between gap-4"
                   >
                     <div>
-                      <p className="text-sm font-mono text-[#0D7A5F] mb-1">
+                      <p className="text-sm font-mono text-[#007A38] mb-1">
                         {course?.code || quiz.courseId} · Week {quiz.weekNumber} · {qList.length} Qs
                         {quiz.timeLimitMinutes > 0 ? ` · ${quiz.timeLimitMinutes} min` : ''}
                       </p>
-                      <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-1">
+                      <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mb-1">
                         {lang === 'en' ? quiz.titleEn : quiz.titleRw || quiz.titleEn}
                       </h3>
                       <p className="text-sm text-[#5D5D66]">
@@ -1931,7 +1931,7 @@ export function LearnerDashboard({
                       type="button"
                       disabled={limitReached || qList.length === 0}
                       onClick={() => startQuiz(quiz)}
-                      className="self-start px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg disabled:opacity-50"
+                      className="self-start px-4 py-2 text-sm font-medium text-white bg-[#14191F] rounded-lg disabled:opacity-50"
                     >
                       {limitReached
                         ? lang === 'en'
@@ -1958,7 +1958,7 @@ export function LearnerDashboard({
       {tab === 'projects' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
               {lang === 'en' ? 'Submit Practical Project' : 'Tanga Umushinga Ngiro'}
             </h2>
             <p className="text-sm text-[#5D5D66] mb-5">
@@ -1973,7 +1973,7 @@ export function LearnerDashboard({
 
             <form onSubmit={handleSubmitProject} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Course' : 'Isomo'}
                 </label>
                 <select
@@ -1990,7 +1990,7 @@ export function LearnerDashboard({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Project Track' : 'Icyiciro cy’umushinga'}
                 </label>
                 <select
@@ -2019,7 +2019,7 @@ export function LearnerDashboard({
 
               {projTrackId === 'custom' && (
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'en'
                       ? 'Custom Track Focus / Category (optional)'
                       : 'Icyiciro cy’umushinga wihariye'}
@@ -2036,7 +2036,7 @@ export function LearnerDashboard({
               )}
 
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Project Title' : 'Izina ry’umushinga'}
                 </label>
                 <input
@@ -2051,7 +2051,7 @@ export function LearnerDashboard({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Problem Statement' : 'Ikibazo ukemura'}
                 </label>
                 <textarea
@@ -2065,7 +2065,7 @@ export function LearnerDashboard({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Tools Used (comma-separated)' : 'Porogaramu zakoreshejwe'}
                 </label>
                 <input
@@ -2078,7 +2078,7 @@ export function LearnerDashboard({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en'
                     ? 'Documentation & Human Oversight Summary'
                     : 'Ibisobanuro n’uko umuntu agenzura'}
@@ -2094,7 +2094,7 @@ export function LearnerDashboard({
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-[#0D0D0F]">
+                <label className="block text-sm font-medium text-[#14191F]">
                   {lang === 'en'
                     ? 'Demo Link or Uploaded File (PDF, DOCX, ZIP, PNG/JPG, MD — max 10 MB)'
                     : 'Link cyangwa Dosiye y’umushinga (PDF, DOCX, ZIP, PNG/JPG — max 10 MB)'}
@@ -2107,8 +2107,8 @@ export function LearnerDashboard({
                     placeholder="https://docs.google.com/... or /api/files/..."
                     className="flex-1 min-w-0 px-3.5 py-2 text-[15px] border border-black/15 rounded-lg"
                   />
-                  <label className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0">
-                    <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0">
+                    <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                     <span>{projUploading ? 'Uploading...' : 'Upload File'}</span>
                     <input
                       type="file"
@@ -2137,7 +2137,7 @@ export function LearnerDashboard({
               </div>
 
               {projMsg && (
-                <p className="text-sm text-[#0D7A5F] bg-[#ECFDF5] border border-[#0D7A5F]/20 rounded-lg px-3 py-2">
+                <p className="text-sm text-[#007A38] bg-[#ECFDF5] border border-[#007A38]/20 rounded-lg px-3 py-2">
                   {projMsg}
                 </p>
               )}
@@ -2145,7 +2145,7 @@ export function LearnerDashboard({
               <button
                 type="submit"
                 disabled={projSaving}
-                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {projSaving
                   ? lang === 'en'
@@ -2159,11 +2159,11 @@ export function LearnerDashboard({
           </div>
 
           <div className="lg:col-span-6 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {lang === 'en' ? 'Your Submissions & Feedback' : 'Imishinga Watanze'}
             </h2>
             {submissions.length === 0 ? (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
                 {lang === 'en'
                   ? 'No project submissions yet. Download the rubric in Projects & Tools before submitting.'
                   : 'Nta mushinga uratanga.'}
@@ -2194,10 +2194,10 @@ export function LearnerDashboard({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-xs font-mono text-[#0D7A5F]">
+                        <p className="text-xs font-mono text-[#007A38]">
                           {sub.courseId} · {sub.customProjectTitle || sub.projectKey.replace(/_/g, ' ')}
                         </p>
-                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                           {sub.title}
                         </h3>
                       </div>
@@ -2206,7 +2206,7 @@ export function LearnerDashboard({
                           sub.status === 'needs_revision'
                             ? 'text-[#B45309]'
                             : sub.status === 'approved'
-                              ? 'text-[#0D7A5F]'
+                              ? 'text-[#007A38]'
                               : 'text-[#5D5D66]'
                         }`}
                       >
@@ -2219,7 +2219,7 @@ export function LearnerDashboard({
                         <button
                           type="button"
                           onClick={() => openProtectedFile(sub.artifactUrl!, user)}
-                          className="text-sm font-mono text-[#0D7A5F] underline hover:text-[#0B664F]"
+                          className="text-sm font-mono text-[#007A38] underline hover:text-[#00662F]"
                         >
                           {lang === 'en' ? 'Open Attached File' : 'Fungura Dosiye'} ({sub.artifactUrl})
                         </button>
@@ -2228,14 +2228,14 @@ export function LearnerDashboard({
                           href={sub.artifactUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="block text-sm font-mono text-[#0D7A5F] underline truncate"
+                          className="block text-sm font-mono text-[#007A38] underline truncate"
                         >
                           {sub.artifactUrl}
                         </a>
                       )
                     )}
                     {typeof sub.score === 'number' && (
-                      <p className="text-sm font-mono font-semibold text-[#0D0D0F] tabular-nums">
+                      <p className="text-sm font-mono font-semibold text-[#14191F] tabular-nums">
                         Score: {sub.score}/100
                       </p>
                     )}
@@ -2245,7 +2245,7 @@ export function LearnerDashboard({
                           typeof savedCritMap[c.id] === 'number' ? (
                             <span
                               key={c.id}
-                              className="text-xs font-mono bg-[#F4F5F7] border border-black/[0.06] rounded-md px-2 py-1 text-[#0D0D0F]"
+                              className="text-xs font-mono bg-[#EEF2F6] border border-black/[0.06] rounded-md px-2 py-1 text-[#14191F]"
                             >
                               {lang === 'en' ? c.labelEn : c.labelRw || c.labelEn}:{' '}
                               {savedCritMap[c.id]}/100 ({c.weightPct}%)
@@ -2255,7 +2255,7 @@ export function LearnerDashboard({
                       </div>
                     )}
                     {sub.reviewerFeedback && (
-                      <p className="text-sm bg-[#F9F9FB] border border-black/[0.06] rounded-lg p-3 text-[#0D0D0F]">
+                      <p className="text-sm bg-[#F4F7FA] border border-black/[0.06] rounded-lg p-3 text-[#14191F]">
                         <strong>Feedback:</strong> {sub.reviewerFeedback}
                       </p>
                     )}
@@ -2271,7 +2271,7 @@ export function LearnerDashboard({
                           setEditUrl(sub.artifactUrl || '');
                           setEditSummary(sub.documentationSummary);
                         }}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D0D0F] border border-black/15 rounded-lg px-3 py-1.5 hover:border-black/35"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#14191F] border border-black/15 rounded-lg px-3 py-1.5 hover:border-black/35"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>
@@ -2331,8 +2331,8 @@ export function LearnerDashboard({
                             placeholder="Demo URL or /api/files/..."
                             className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                           />
-                          <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
-                            <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                          <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                            <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                             <span>{editUploading ? '...' : 'Upload'}</span>
                             <input
                               type="file"
@@ -2361,7 +2361,7 @@ export function LearnerDashboard({
                             type="button"
                             disabled={editSaving}
                             onClick={() => handleSaveSubmissionRevision(sub)}
-                            className="px-3.5 py-1.5 font-medium text-white bg-[#0D7A5F] rounded-lg"
+                            className="px-3.5 py-1.5 font-medium text-white bg-[#007A38] rounded-lg"
                           >
                             {editSaving
                               ? 'Saving...'
@@ -2391,13 +2391,13 @@ export function LearnerDashboard({
       {tab === 'certificates' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {lang === 'en' ? 'Earned Certificates' : 'Impamyabumenyi Zawe'}
             </h2>
             {certificates.length === 0 ? (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-3">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-3">
                 <FileText className="w-6 h-6 text-[#5D5D66]" />
-                <p className="text-[15px] font-medium text-[#0D0D0F]">
+                <p className="text-[15px] font-medium text-[#14191F]">
                   {lang === 'en'
                     ? 'Certificate issued upon completion'
                     : 'Impamyabumenyi itangwa iyo urangije'}
@@ -2417,7 +2417,7 @@ export function LearnerDashboard({
                   <button
                     type="button"
                     onClick={() => onNavigate('verify')}
-                    className="text-sm font-medium text-[#0D7A5F] hover:underline"
+                    className="text-sm font-medium text-[#007A38] hover:underline"
                   >
                     {lang === 'en'
                       ? 'Preview public verifier (RW-AI-2026-0042) ->'
@@ -2431,7 +2431,7 @@ export function LearnerDashboard({
                   <div
                     className={`rounded-xl px-4 py-3 text-sm border ${
                       pdfNotice.type === 'ok'
-                        ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F]'
+                        ? 'bg-[#ECFDF5] border-[#007A38]/25 text-[#007A38]'
                         : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
                     }`}
                   >
@@ -2446,11 +2446,11 @@ export function LearnerDashboard({
                       className="bg-white border border-black/15 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
                     >
                       <div className="space-y-2">
-                        <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D7A5F]">
+                        <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#007A38]">
                           <ShieldCheck className="w-4 h-4" />
                           <span>{cert.status === 'valid' ? 'VERIFIED · VALID' : cert.status.toUpperCase()}</span>
                         </div>
-                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{cert.courseTitle}</h3>
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">{cert.courseTitle}</h3>
                         <p className="text-sm text-[#5D5D66]">
                           {platformSettings?.certificateOrgName || 'AI Education Rwanda'} ·{' '}
                           {platformSettings?.certificateSignatoryName || 'Academic Director'}
@@ -2463,7 +2463,7 @@ export function LearnerDashboard({
                             type="button"
                             disabled={!canDownload || pdfDownloadingId === cert.id}
                             onClick={() => handleDownloadCertificatePdf(cert)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg disabled:opacity-50"
                           >
                             <Download className="w-4 h-4" />
                             <span>
@@ -2502,7 +2502,7 @@ export function LearnerDashboard({
                               })}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D7A5F] border border-[#0D7A5F]/25 bg-[#F2FBF8] rounded-lg hover:border-[#0D7A5F]"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#007A38] border border-[#007A38]/25 bg-[#ECF9F2] rounded-lg hover:border-[#007A38]"
                             >
                               <Share2 className="w-3.5 h-3.5" />
                               <span>{lang === 'en' ? 'Share & Invite' : 'Sangiza'}</span>
@@ -2519,11 +2519,11 @@ export function LearnerDashboard({
           </div>
 
           <div className="lg:col-span-5 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {lang === 'en' ? 'Your Event Registrations' : 'Ibiganiro Wiyandikishijemo'}
             </h2>
             {eventRegistrations.length === 0 ? (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-sm text-[#5D5D66]">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 text-sm text-[#5D5D66]">
                 {lang === 'en' ? 'No workshop RSVPs yet.' : 'Nta kiganiro uriyandikishamo.'}
               </div>
             ) : (
@@ -2533,12 +2533,12 @@ export function LearnerDashboard({
                   className="bg-white border border-black/[0.08] rounded-xl p-4 flex items-center justify-between gap-3"
                 >
                   <div>
-                    <p className="text-[15px] font-medium text-[#0D0D0F]">{reg.eventTitle}</p>
+                    <p className="text-[15px] font-medium text-[#14191F]">{reg.eventTitle}</p>
                     <p className="text-sm text-[#5D5D66] font-mono">
                       {reg.attendanceMode === 'kigali_in_person' ? 'Kigali In-Person' : 'Online'}
                     </p>
                   </div>
-                  <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0" />
                 </div>
               ))
             )}
@@ -2550,7 +2550,7 @@ export function LearnerDashboard({
       {tab === 'referrals' && (
         <div className="space-y-8">
           {platformSettings?.enableReferrals === false ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 text-center">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-8 text-center">
               <p className="text-[15px] text-[#5D5D66]">
                 {lang === 'en'
                   ? 'The referral programme is currently paused by platform administration.'
@@ -2561,7 +2561,7 @@ export function LearnerDashboard({
             <>
               <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="max-w-2xl space-y-2">
-                  <div className="inline-flex items-center gap-2 text-sm font-mono uppercase text-[#0D7A5F]">
+                  <div className="inline-flex items-center gap-2 text-sm font-mono uppercase text-[#007A38]">
                     <Gift className="w-4 h-4" />
                     <span>
                       {myReferralProfile?.tier === 'ambassador'
@@ -2573,7 +2573,7 @@ export function LearnerDashboard({
                           : 'Gahunda yo Gutumira Inshuti'}
                     </span>
                   </div>
-                  <h2 className="text-[24px] sm:text-[30px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F]">
+                  <h2 className="text-[24px] sm:text-[30px] font-display font-bold tracking-[-0.02em] text-[#14191F]">
                     {lang === 'en'
                       ? `Give friends ${myReferralProfile ? formatReferralDiscountLabel(myReferralProfile) : `${platformSettings?.referralDiscountPercent ?? 10}%`} off — earn ${(myReferralProfile?.rewardRwfPerReferral ?? platformSettings?.referralRewardRwf ?? 250).toLocaleString()} RWF per enrollment`
                       : `Ha inshuti zawe ${myReferralProfile ? formatReferralDiscountLabel(myReferralProfile) : `${platformSettings?.referralDiscountPercent ?? 10}%`} y’igabanyirizwa — winjize ${(myReferralProfile?.rewardRwfPerReferral ?? platformSettings?.referralRewardRwf ?? 250).toLocaleString()} RWF`}
@@ -2590,7 +2590,7 @@ export function LearnerDashboard({
                     type="button"
                     disabled={refActivating}
                     onClick={handleActivateReferralProfile}
-                    className="min-h-[48px] px-6 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-xl shrink-0"
+                    className="min-h-[48px] px-6 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-xl shrink-0"
                   >
                     {refActivating
                       ? lang === 'en'
@@ -2601,12 +2601,12 @@ export function LearnerDashboard({
                         : 'Fungura Link Yo Gutumira'}
                   </button>
                 ) : (
-                  <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 sm:min-w-[330px] space-y-3">
+                  <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 sm:min-w-[330px] space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-mono uppercase text-[#5D5D66]">
                         {lang === 'en' ? 'Your Code' : 'Kode Yawe'}
                       </span>
-                      <span className="text-base font-mono font-bold text-[#0D7A5F]">
+                      <span className="text-base font-mono font-bold text-[#007A38]">
                         {myReferralProfile.code}
                       </span>
                     </div>
@@ -2619,7 +2619,7 @@ export function LearnerDashboard({
                         onClick={() => handleCopyInviteLink(myReferralProfile.code)}
                         className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-white border border-black/15 rounded-lg hover:border-black/30"
                       >
-                        {refCopied ? <Check className="w-4 h-4 text-[#0D7A5F]" /> : <Copy className="w-4 h-4" />}
+                        {refCopied ? <Check className="w-4 h-4 text-[#007A38]" /> : <Copy className="w-4 h-4" />}
                         <span>{refCopied ? (lang === 'en' ? 'Copied' : 'Byakoporowe') : lang === 'en' ? 'Copy Link' : 'Kopora'}</span>
                       </button>
                       <a
@@ -2631,7 +2631,7 @@ export function LearnerDashboard({
                         })}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                        className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                       >
                         <Share2 className="w-4 h-4" />
                         <span>WhatsApp</span>
@@ -2652,7 +2652,7 @@ export function LearnerDashboard({
                 <div
                   className={`rounded-xl px-4 py-3 text-sm border ${
                     refMsg.type === 'ok'
-                      ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F]'
+                      ? 'bg-[#ECFDF5] border-[#007A38]/25 text-[#007A38]'
                       : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
                   }`}
                 >
@@ -2662,35 +2662,35 @@ export function LearnerDashboard({
 
               {/* 4 KPI Summary Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+                <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
                   <p className="text-sm text-[#5D5D66] mb-1">
                     {lang === 'en' ? 'Friends Invited' : 'Inshuti Zatumiwe'}
                   </p>
-                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F]">
                     {referralSummary.totalSignups}
                   </p>
                 </div>
-                <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+                <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
                   <p className="text-sm text-[#5D5D66] mb-1">
                     {lang === 'en' ? 'Verified Conversions' : 'Abishyuye Byemewe'}
                   </p>
-                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D7A5F]">
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#007A38]">
                     {referralSummary.verifiedCount}
                   </p>
                 </div>
-                <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+                <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
                   <p className="text-sm text-[#5D5D66] mb-1">
                     {lang === 'en' ? 'Earned Rewards' : 'Ibihembo Byose'}
                   </p>
-                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F]">
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F]">
                     {referralSummary.earnedRwf.toLocaleString()} RWF
                   </p>
                 </div>
-                <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-xl p-5">
-                  <p className="text-sm text-[#0D7A5F] mb-1">
+                <div className="bg-[#ECF9F2] border border-[#007A38]/20 rounded-xl p-5">
+                  <p className="text-sm text-[#007A38] mb-1">
                     {lang === 'en' ? 'Available to Redeem' : 'Asigaye yo Gukoresha'}
                   </p>
-                  <p className="text-2xl font-display font-semibold tabular-nums text-[#0D7A5F]">
+                  <p className="text-2xl font-display font-semibold tabular-nums text-[#007A38]">
                     {referralSummary.availableRwf.toLocaleString()} RWF
                   </p>
                 </div>
@@ -2700,10 +2700,10 @@ export function LearnerDashboard({
               <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-mono text-[#0D7A5F] uppercase">
+                    <p className="text-sm font-mono text-[#007A38] uppercase">
                       {lang === 'en' ? 'Ambassador Milestone' : 'Icyiciro cy’Ubutumire'}
                     </p>
-                    <h3 className="text-lg font-display font-bold text-[#0D0D0F]">
+                    <h3 className="text-lg font-display font-bold text-[#14191F]">
                       {lang === 'en' ? referralMilestone.labelEn : referralMilestone.labelRw}
                     </h3>
                   </div>
@@ -2719,7 +2719,7 @@ export function LearnerDashboard({
                 </div>
                 <div className="w-full h-2.5 bg-[#ECEEF2] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#0D7A5F] transition-all"
+                    className="h-full bg-[#007A38] transition-all"
                     style={{ width: `${referralMilestone.progressPct}%` }}
                   />
                 </div>
@@ -2733,7 +2733,7 @@ export function LearnerDashboard({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 {/* Redeem Balance Form */}
                 <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-                  <h3 className="text-[20px] font-display font-bold text-[#0D0D0F]">
+                  <h3 className="text-[20px] font-display font-bold text-[#14191F]">
                     {lang === 'en' ? 'Redeem Rewards' : 'Koresha Ibihembo Byawe'}
                   </h3>
                   <p className="text-sm text-[#5D5D66]">
@@ -2743,7 +2743,7 @@ export function LearnerDashboard({
                   </p>
 
                   {!myReferralProfile || referralSummary.availableRwf < 250 ? (
-                    <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 text-sm text-[#5D5D66]">
+                    <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 text-sm text-[#5D5D66]">
                       {!myReferralProfile
                         ? lang === 'en'
                           ? 'Activate your referral link above first to start earning.'
@@ -2760,8 +2760,8 @@ export function LearnerDashboard({
                           onClick={() => setPayoutType('momo_payout')}
                           className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                             payoutType === 'momo_payout'
-                              ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                              : 'bg-white text-[#0D0D0F] border-black/15'
+                              ? 'bg-[#007A38] text-white border-[#007A38]'
+                              : 'bg-white text-[#14191F] border-black/15'
                           }`}
                         >
                           {lang === 'en' ? 'Mobile Money' : 'MoMo / Airtel'}
@@ -2771,8 +2771,8 @@ export function LearnerDashboard({
                           onClick={() => setPayoutType('course_credit')}
                           className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                             payoutType === 'course_credit'
-                              ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                              : 'bg-white text-[#0D0D0F] border-black/15'
+                              ? 'bg-[#007A38] text-white border-[#007A38]'
+                              : 'bg-white text-[#14191F] border-black/15'
                           }`}
                         >
                           {lang === 'en' ? 'Course Credit' : 'Kugura Isomo'}
@@ -2787,8 +2787,8 @@ export function LearnerDashboard({
                               onClick={() => setPayoutProvider('mtn_momo')}
                               className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                                 payoutProvider === 'mtn_momo'
-                                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                                  : 'bg-white text-[#0D0D0F] border-black/15'
+                                  ? 'bg-[#14191F] text-white border-[#14191F]'
+                                  : 'bg-white text-[#14191F] border-black/15'
                               }`}
                             >
                               MTN MoMo
@@ -2798,8 +2798,8 @@ export function LearnerDashboard({
                               onClick={() => setPayoutProvider('airtel_money')}
                               className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                                 payoutProvider === 'airtel_money'
-                                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                                  : 'bg-white text-[#0D0D0F] border-black/15'
+                                  ? 'bg-[#14191F] text-white border-[#14191F]'
+                                  : 'bg-white text-[#14191F] border-black/15'
                               }`}
                             >
                               Airtel Money
@@ -2860,7 +2860,7 @@ export function LearnerDashboard({
                       <button
                         type="submit"
                         disabled={payoutSaving}
-                        className="w-full min-h-[44px] px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-60"
+                        className="w-full min-h-[44px] px-4 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg disabled:opacity-60"
                       >
                         {payoutSaving
                           ? lang === 'en'
@@ -2875,16 +2875,16 @@ export function LearnerDashboard({
 
                   {referralPayouts.length > 0 && (
                     <div className="pt-4 border-t border-black/[0.08] space-y-2.5">
-                      <p className="text-sm font-semibold text-[#0D0D0F]">
+                      <p className="text-sm font-semibold text-[#14191F]">
                         {lang === 'en' ? 'Payout History' : 'Amateka yo Kubikuza'}
                       </p>
                       {referralPayouts.map((po) => (
                         <div
                           key={po.id}
-                          className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3 flex items-center justify-between gap-3 text-sm"
+                          className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3 flex items-center justify-between gap-3 text-sm"
                         >
                           <div>
-                            <p className="font-semibold text-[#0D0D0F] tabular-nums">
+                            <p className="font-semibold text-[#14191F] tabular-nums">
                               {po.amountRwf.toLocaleString()} RWF ·{' '}
                               {po.payoutType === 'course_credit'
                                 ? lang === 'en'
@@ -2900,7 +2900,7 @@ export function LearnerDashboard({
                           <span
                             className={`text-xs font-mono uppercase font-semibold ${
                               po.status === 'approved'
-                                ? 'text-[#0D7A5F]'
+                                ? 'text-[#007A38]'
                                 : po.status === 'rejected'
                                   ? 'text-[#DC2626]'
                                   : 'text-[#B45309]'
@@ -2917,7 +2917,7 @@ export function LearnerDashboard({
                 {/* Invited Friends Ledger */}
                 <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-[20px] font-display font-bold text-[#0D0D0F]">
+                    <h3 className="text-[20px] font-display font-bold text-[#14191F]">
                       {lang === 'en' ? 'Invited Friends & Status' : 'Inshuti Watumiye'}
                     </h3>
                     <span className="text-sm font-mono text-[#5D5D66] tabular-nums">
@@ -2926,7 +2926,7 @@ export function LearnerDashboard({
                   </div>
 
                   {referredFriends.length === 0 ? (
-                    <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-6 text-sm text-[#5D5D66]">
+                    <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-6 text-sm text-[#5D5D66]">
                       {lang === 'en'
                         ? 'No invited learners yet. Share your link in WhatsApp study groups or with friends who want practical AI skills.'
                         : 'Nta nshuti iriyandikisha ikoresheje link yawe. Sangiza link yawe kuri WhatsApp.'}
@@ -2939,7 +2939,7 @@ export function LearnerDashboard({
                           className="py-3.5 flex flex-wrap items-center justify-between gap-3 text-sm"
                         >
                           <div>
-                            <p className="font-semibold text-[#0D0D0F]">{rec.referredName}</p>
+                            <p className="font-semibold text-[#14191F]">{rec.referredName}</p>
                             <p className="text-xs font-mono text-[#5D5D66]">
                               Code: {rec.referralCode}
                               {rec.courseId ? ` · ${rec.courseId}` : ''}
@@ -2949,7 +2949,7 @@ export function LearnerDashboard({
                             <span
                               className={`inline-block text-xs font-mono uppercase font-semibold ${
                                 rec.status === 'verified'
-                                  ? 'text-[#0D7A5F]'
+                                  ? 'text-[#007A38]'
                                   : rec.status === 'payment_pending'
                                     ? 'text-[#B45309]'
                                     : rec.status === 'rejected'
@@ -2959,7 +2959,7 @@ export function LearnerDashboard({
                             >
                               {rec.status.replace('_', ' ')}
                             </span>
-                            <p className="text-xs font-mono text-[#0D0D0F] tabular-nums mt-0.5">
+                            <p className="text-xs font-mono text-[#14191F] tabular-nums mt-0.5">
                               +{rec.rewardRwf.toLocaleString()} RWF
                             </p>
                           </div>
@@ -2988,7 +2988,7 @@ export function LearnerDashboard({
           <div className="lg:col-span-8 bg-white border border-black/[0.08] rounded-2xl overflow-hidden">
             <div className="px-6 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                   {lang === 'en' ? 'Notifications' : 'Imenyesha'}
                 </h2>
                 <p className="text-sm text-[#5D5D66] mt-0.5">
@@ -3001,9 +3001,9 @@ export function LearnerDashboard({
                 type="button"
                 onClick={handleMarkAllFeedRead}
                 disabled={markingAllNotifs || unreadCount === 0}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium border border-black/15 rounded-lg bg-white hover:bg-[#F7F8F6] text-[#0D0D0F] disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium border border-black/15 rounded-lg bg-white hover:bg-[#F4F7FA] text-[#14191F] disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0"
               >
-                <ListChecks className="w-4 h-4 text-[#0D7A5F]" />
+                <ListChecks className="w-4 h-4 text-[#007A38]" />
                 <span>{lang === 'en' ? 'Mark all read' : 'Byose byasomwe'}</span>
               </button>
             </div>
@@ -3024,13 +3024,13 @@ export function LearnerDashboard({
                     onClick={() => setNotifSection(sectionTab.id)}
                     className={`py-3 text-[14px] whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                       isSelected
-                        ? 'border-[#0D7A5F] text-[#0D0D0F] font-semibold'
-                        : 'border-transparent text-[#5D5D66] hover:text-[#0D0D0F] font-medium'
+                        ? 'border-[#007A38] text-[#14191F] font-semibold'
+                        : 'border-transparent text-[#5D5D66] hover:text-[#14191F] font-medium'
                     }`}
                   >
                     <span>{sectionTab.label}</span>
                     {sectionTab.unreadCount > 0 && (
-                      <span className="ml-1.5 text-[12px] font-semibold tabular-nums text-[#0D7A5F]">
+                      <span className="ml-1.5 text-[12px] font-semibold tabular-nums text-[#007A38]">
                         {sectionTab.unreadCount}
                       </span>
                     )}
@@ -3051,7 +3051,7 @@ export function LearnerDashboard({
                 return (
                   <div className="py-12 px-6 flex flex-col items-center text-center">
                     <EmptyInboxIllustration className="w-32 h-24 mb-3" />
-                    <p className="text-[16px] font-semibold text-[#0D0D0F]">
+                    <p className="text-[16px] font-semibold text-[#14191F]">
                       {activeSectionMeta?.emptyHeadline}
                     </p>
                     <p className="text-sm text-[#5D5D66] mt-1 max-w-md leading-relaxed">
@@ -3078,24 +3078,24 @@ export function LearnerDashboard({
                           onNavigate(item.target.route);
                         }
                       }}
-                      className={`p-5 flex items-start justify-between gap-4 cursor-pointer transition-colors hover:bg-[#F7F8F6] ${
-                        item.isRead ? 'bg-white' : 'bg-[#F2FBF8]/75'
+                      className={`p-5 flex items-start justify-between gap-4 cursor-pointer transition-colors hover:bg-[#F4F7FA] ${
+                        item.isRead ? 'bg-white' : 'bg-[#ECF9F2]/75'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-xs text-[#5D5D66]">
                           {!item.isRead && (
-                            <span className="w-2 h-2 rounded-full bg-[#0D7A5F] shrink-0" aria-hidden="true" />
+                            <span className="w-2 h-2 rounded-full bg-[#007A38] shrink-0" aria-hidden="true" />
                           )}
-                          <span className="font-semibold text-[#0D7A5F]">{item.categoryLabel}</span>
+                          <span className="font-semibold text-[#007A38]">{item.categoryLabel}</span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">{item.timeLabel}</span>
                         </div>
-                        <h3 className="text-[17px] sm:text-[18px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mt-1">
+                        <h3 className="text-[17px] sm:text-[18px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mt-1">
                           {item.title}
                         </h3>
                         <p className="text-sm text-[#5D5D66] mt-1 leading-relaxed">{item.message}</p>
-                        <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D7A5F] mt-2">
+                        <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#007A38] mt-2">
                           <span>{item.actionLabel}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </p>
@@ -3120,17 +3120,17 @@ export function LearnerDashboard({
           </div>
 
           <div className="lg:col-span-4 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {lang === 'en' ? 'Platform Announcements' : 'Amatangazo Rusange'}
             </h2>
             {publishedAnnouncements.length === 0 ? (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-sm text-[#5D5D66]">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 text-sm text-[#5D5D66]">
                 {lang === 'en' ? 'No active announcements.' : 'Nta matangazo ahari ubu.'}
               </div>
             ) : (
               publishedAnnouncements.map((ann) => (
                 <div key={ann.id} className="bg-white border border-black/[0.08] rounded-2xl p-5">
-                  <h3 className="text-[17px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                  <h3 className="text-[17px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                     {lang === 'en' ? ann.titleEn : ann.titleRw}
                   </h3>
                   <p className="text-sm text-[#5D5D66] mt-1.5 leading-relaxed">
@@ -3147,11 +3147,11 @@ export function LearnerDashboard({
       {tab === 'support' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
               {lang === 'en' ? 'Request Learner Support' : 'Saba Ubufasha'}
             </h2>
             {platformSettings?.enableSupportTickets === false ? (
-              <p className="text-sm text-[#5D5D66] bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4">
+              <p className="text-sm text-[#5D5D66] bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4">
                 {lang === 'en'
                   ? 'New support ticket submissions are temporarily paused by administrators. You can still review and reply to existing tickets on the right.'
                   : 'Gufungura ibibazo bishya byahagaritswe by’agateganyo. Ushobora gukomeza kureba ibibazo bisanzwe iburyo.'}
@@ -3233,7 +3233,7 @@ export function LearnerDashboard({
                   </div>
 
                   {ticketMsg && (
-                    <p className="text-sm text-[#0D7A5F] bg-[#ECFDF5] border border-[#0D7A5F]/20 rounded-lg px-3 py-2">
+                    <p className="text-sm text-[#007A38] bg-[#ECFDF5] border border-[#007A38]/20 rounded-lg px-3 py-2">
                       {ticketMsg}
                     </p>
                   )}
@@ -3241,7 +3241,7 @@ export function LearnerDashboard({
                   <button
                     type="submit"
                     disabled={ticketSaving}
-                    className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                    className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
                   >
                     {ticketSaving
                       ? lang === 'en'
@@ -3257,11 +3257,11 @@ export function LearnerDashboard({
           </div>
 
           <div className="lg:col-span-7 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {lang === 'en' ? 'Your Support Requests' : 'Ibibazo Watanze'}
             </h2>
             {supportTickets.length === 0 ? (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
                 {lang === 'en' ? 'No support tickets opened yet.' : 'Nta kibazo uratanga.'}
               </div>
             ) : (
@@ -3276,14 +3276,14 @@ export function LearnerDashboard({
                     className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{tkt.subject}</h3>
-                      <span className="text-sm font-mono uppercase text-[#0D7A5F]">
+                      <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">{tkt.subject}</h3>
+                      <span className="text-sm font-mono uppercase text-[#007A38]">
                         {tkt.status.replace('_', ' ')} · {tkt.priority}
                       </span>
                     </div>
                     <p className="text-sm text-[#5D5D66]">{tkt.description}</p>
                     {tkt.resolutionNote && (
-                      <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-lg p-3 text-sm text-[#0D0D0F]">
+                      <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-lg p-3 text-sm text-[#14191F]">
                         <strong>Staff Resolution:</strong> {tkt.resolutionNote}
                       </div>
                     )}
@@ -3300,8 +3300,8 @@ export function LearnerDashboard({
                             key={msg.id}
                             className={`rounded-xl px-3.5 py-2.5 text-sm ${
                               msg.senderRole === 'staff'
-                                ? 'bg-[#F2FBF8] border border-[#0D7A5F]/20 text-[#0D0D0F]'
-                                : 'bg-[#F9F9FB] border border-black/[0.06] text-[#0D0D0F]'
+                                ? 'bg-[#ECF9F2] border border-[#007A38]/20 text-[#14191F]'
+                                : 'bg-[#F4F7FA] border border-black/[0.06] text-[#14191F]'
                             }`}
                           >
                             <p className="font-semibold text-[15px] text-[#5D5D66] mb-0.5">
@@ -3331,7 +3331,7 @@ export function LearnerDashboard({
                             type="button"
                             disabled={replyBusyId === tkt.id || !(replyDrafts[tkt.id] || '').trim()}
                             onClick={() => handleSendTicketReply(tkt)}
-                            className="px-3 py-1.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg disabled:opacity-50"
+                            className="px-3 py-1.5 text-sm font-medium text-white bg-[#14191F] rounded-lg disabled:opacity-50"
                           >
                             {lang === 'en' ? 'Send Reply' : 'Ohereza'}
                           </button>
@@ -3339,7 +3339,7 @@ export function LearnerDashboard({
                             type="button"
                             disabled={replyBusyId === tkt.id}
                             onClick={() => handleCloseTicket(tkt)}
-                            className="px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg text-[#5D5D66] hover:text-[#0D0D0F]"
+                            className="px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg text-[#5D5D66] hover:text-[#14191F]"
                           >
                             {lang === 'en' ? 'Close Ticket' : 'Funga Ikibazo'}
                           </button>
@@ -3359,12 +3359,12 @@ export function LearnerDashboard({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-6 space-y-6">
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8">
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-4">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-4">
                 {lang === 'en' ? 'Learner Profile & Settings' : 'Umwirondoro n’Ururimi'}
               </h2>
               <form onSubmit={handleSaveSettings} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'en' ? 'Display Name (appears on Certificate)' : 'Amazina yawe'}
                   </label>
                   <input
@@ -3377,7 +3377,7 @@ export function LearnerDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'en'
                       ? 'Mobile Number (for SMS Course & Cohort Reminders)'
                       : 'Nimero ya Telefoni (y’Ubutumwa bwa SMS)'}
@@ -3397,7 +3397,7 @@ export function LearnerDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'en' ? 'Preferred Course Language' : 'Ururimi uhisemo'}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -3406,8 +3406,8 @@ export function LearnerDashboard({
                       onClick={() => onChangeLang('en')}
                       className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                         lang === 'en'
-                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                          : 'bg-white text-[#0D0D0F] border-black/15'
+                          ? 'bg-[#14191F] text-white border-[#14191F]'
+                          : 'bg-white text-[#14191F] border-black/15'
                       }`}
                     >
                       English
@@ -3417,8 +3417,8 @@ export function LearnerDashboard({
                       onClick={() => onChangeLang('rw')}
                       className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                         lang === 'rw'
-                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                          : 'bg-white text-[#0D0D0F] border-black/15'
+                          ? 'bg-[#14191F] text-white border-[#14191F]'
+                          : 'bg-white text-[#14191F] border-black/15'
                       }`}
                     >
                       Kinyarwanda
@@ -3427,13 +3427,13 @@ export function LearnerDashboard({
                 </div>
 
                 <div className="pt-2 border-t border-black/[0.08] space-y-2.5">
-                  <p className="text-sm font-semibold text-[#0D0D0F]">
+                  <p className="text-sm font-semibold text-[#14191F]">
                     {lang === 'en'
                       ? 'Course, Cohort & Platform Activity Alerts'
                       : 'Uko Wakira Amakuru y’Amasomo n’Ibyiciro'}
                   </p>
 
-                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                  <label className="flex items-start gap-2.5 text-sm text-[#14191F]">
                     <input
                       type="checkbox"
                       checked={notifyEmail}
@@ -3447,7 +3447,7 @@ export function LearnerDashboard({
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                  <label className="flex items-start gap-2.5 text-sm text-[#14191F]">
                     <input
                       type="checkbox"
                       checked={notifySms}
@@ -3461,7 +3461,7 @@ export function LearnerDashboard({
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                  <label className="flex items-start gap-2.5 text-sm text-[#14191F]">
                     <input
                       type="checkbox"
                       checked={privacyAccepted}
@@ -3473,14 +3473,14 @@ export function LearnerDashboard({
                         ? 'I accept the AI Education Rwanda privacy and learner record verification policy.'
                         : 'Nemeye amabwiriza y’ibanga n’ububiko bw’amakuru bya AI Education Rwanda.'}
                       {profile?.privacyConsentAcceptedAt && (
-                        <span className="block text-sm font-mono text-[#0D7A5F] mt-0.5">
+                        <span className="block text-sm font-mono text-[#007A38] mt-0.5">
                           Accepted: {profile.privacyConsentAcceptedAt.slice(0, 10)}
                         </span>
                       )}
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-2.5 text-sm text-[#0D0D0F]">
+                  <label className="flex items-start gap-2.5 text-sm text-[#14191F]">
                     <input
                       type="checkbox"
                       checked={marketingOptIn}
@@ -3496,7 +3496,7 @@ export function LearnerDashboard({
                 </div>
 
                 {settingsSaved && (
-                  <p className="text-sm text-[#0D7A5F]">
+                  <p className="text-sm text-[#007A38]">
                     {lang === 'en' ? 'Preferences saved.' : 'Byabitswe neza.'}
                   </p>
                 )}
@@ -3504,7 +3504,7 @@ export function LearnerDashboard({
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
                 >
                   {savingSettings
                     ? lang === 'en'
@@ -3518,13 +3518,13 @@ export function LearnerDashboard({
             </div>
 
             {platformSettings?.enableReferrals !== false && (
-              <div className="bg-[#F2FBF8] border border-[#0D7A5F]/25 rounded-2xl p-6 space-y-3">
+              <div className="bg-[#ECF9F2] border border-[#007A38]/25 rounded-2xl p-6 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                    <p className="text-xs font-mono uppercase text-[#007A38]">
                       {lang === 'en' ? 'Refer & Earn Rewards' : 'Tumira Inshuti Winjize'}
                     </p>
-                    <h3 className="text-[19px] font-display font-bold text-[#0D0D0F] mt-0.5">
+                    <h3 className="text-[19px] font-display font-bold text-[#14191F] mt-0.5">
                       {myReferralProfile
                         ? `${lang === 'en' ? 'Your Code' : 'Kode Yawe'}: ${myReferralProfile.code}`
                         : lang === 'en'
@@ -3532,7 +3532,7 @@ export function LearnerDashboard({
                           : 'Tumira Inshuti Ubone Ibihembo'}
                     </h3>
                   </div>
-                  <Gift className="w-5 h-5 text-[#0D7A5F] shrink-0" />
+                  <Gift className="w-5 h-5 text-[#007A38] shrink-0" />
                 </div>
                 <p className="text-sm text-[#5D5D66]">
                   {myReferralProfile
@@ -3546,7 +3546,7 @@ export function LearnerDashboard({
                 <button
                   type="button"
                   onClick={() => setTab('referrals')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#007A38] hover:underline"
                 >
                   <span>
                     {myReferralProfile
@@ -3566,21 +3566,21 @@ export function LearnerDashboard({
           <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-mono text-[#0D7A5F] uppercase mb-1">
+                <p className="text-sm font-mono text-[#007A38] uppercase mb-1">
                   {lang === 'en' ? 'Verified Credentials' : 'Impamyabumenyi Zemewe'}
                 </p>
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                   {lang === 'en' ? 'Course Completion Certificates' : 'Impamyabumenyi Z’Amasomo'}
                 </h2>
               </div>
-              <Award className="w-6 h-6 text-[#0D7A5F] shrink-0" />
+              <Award className="w-6 h-6 text-[#007A38] shrink-0" />
             </div>
 
             {pdfNotice && (
               <div
                 className={`rounded-xl px-4 py-3 text-sm border ${
                   pdfNotice.type === 'ok'
-                    ? 'bg-[#ECFDF5] border-[#0D7A5F]/25 text-[#0D7A5F]'
+                    ? 'bg-[#ECFDF5] border-[#007A38]/25 text-[#007A38]'
                     : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
                 }`}
               >
@@ -3589,8 +3589,8 @@ export function LearnerDashboard({
             )}
 
             {certificates.length === 0 ? (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5 space-y-3">
-                <p className="text-[15px] font-medium text-[#0D0D0F]">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5 space-y-3">
+                <p className="text-[15px] font-medium text-[#14191F]">
                   {lang === 'en'
                     ? 'No issued certificates on your profile yet.'
                     : 'Nta mpamyabumenyi irashyirwa kuri konti yawe.'}
@@ -3603,7 +3603,7 @@ export function LearnerDashboard({
                 <button
                   type="button"
                   onClick={() => setTab('courses')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#007A38] hover:underline"
                 >
                   <span>{lang === 'en' ? 'Check course progress' : 'Reba aho ugeze wiga'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -3616,11 +3616,11 @@ export function LearnerDashboard({
                   return (
                     <div
                       key={cert.id}
-                      className="bg-[#FAFAFB] border border-black/[0.08] rounded-xl p-4 sm:p-5 space-y-3"
+                      className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 sm:p-5 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D7A5F]">
+                          <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#007A38]">
                             <ShieldCheck className="w-4 h-4 shrink-0" />
                             <span>
                               {cert.status === 'valid'
@@ -3630,7 +3630,7 @@ export function LearnerDashboard({
                                 : cert.status.toUpperCase()}
                             </span>
                           </div>
-                          <h3 className="text-[18px] font-display font-bold text-[#0D0D0F] mt-1">
+                          <h3 className="text-[18px] font-display font-bold text-[#14191F] mt-1">
                             {cert.courseTitle}
                           </h3>
                           <p className="text-sm text-[#5D5D66] font-mono mt-0.5">
@@ -3645,7 +3645,7 @@ export function LearnerDashboard({
                           type="button"
                           disabled={!canDownload || pdfDownloadingId === cert.id}
                           onClick={() => handleDownloadCertificatePdf(cert)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg disabled:opacity-50"
                         >
                           <Download className="w-4 h-4" />
                           <span>
@@ -3684,7 +3684,7 @@ export function LearnerDashboard({
                             })}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D7A5F] border border-[#0D7A5F]/25 bg-[#F2FBF8] rounded-lg hover:border-[#0D7A5F]"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#007A38] border border-[#007A38]/25 bg-[#ECF9F2] rounded-lg hover:border-[#007A38]"
                           >
                             <Share2 className="w-3.5 h-3.5" />
                             <span>{lang === 'en' ? 'Share & Invite' : 'Sangiza'}</span>
@@ -3716,7 +3716,7 @@ export function LearnerDashboard({
                     type="button"
                     disabled={pdfDownloadingId === printCert.id}
                     onClick={() => handleDownloadCertificatePdf(printCert)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg disabled:opacity-50"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>
@@ -3735,7 +3735,7 @@ export function LearnerDashboard({
                 <button
                   type="button"
                   onClick={() => setPrintCert(null)}
-                  className="p-1.5 rounded-lg hover:bg-[#F4F5F7]"
+                  className="p-1.5 rounded-lg hover:bg-[#EEF2F6]"
                   aria-label="Close certificate preview"
                 >
                   <X className="w-4 h-4" />
@@ -3743,15 +3743,15 @@ export function LearnerDashboard({
               </div>
             </div>
 
-            <div className="border-2 border-[#0D0D0F] rounded-xl p-8 space-y-6 bg-[#FAFAFC]">
+            <div className="border-2 border-[#14191F] rounded-xl p-8 space-y-6 bg-[#FAFAFC]">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
                   <BrandLogoMark className="w-10 h-10 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-mono tracking-widest uppercase text-[#0D7A5F]">
+                    <p className="text-sm font-mono tracking-widest uppercase text-[#007A38]">
                       {platformSettings?.certificateOrgName || 'AI Education Rwanda'}
                     </p>
-                    <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F] mt-1">
+                    <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F] mt-1">
                       Certificate of Practical Completion
                     </h2>
                   </div>
@@ -3761,20 +3761,20 @@ export function LearnerDashboard({
 
               <div className="py-4 border-y border-black/10 space-y-2">
                 <p className="text-sm text-[#5D5D66]">This certifies that</p>
-                <p className="text-3xl font-display font-semibold text-[#0D0D0F]">
+                <p className="text-3xl font-display font-semibold text-[#14191F]">
                   {printCert.learnerName}
                 </p>
                 <p className="text-[15px] text-[#5D5D66]">
                   successfully completed{' '}
-                  <strong className="text-[#0D0D0F]">{printCert.courseTitle}</strong> with a final
+                  <strong className="text-[#14191F]">{printCert.courseTitle}</strong> with a final
                   rubric-verified score of{' '}
-                  <strong className="text-[#0D0D0F]">{printCert.finalScore}%</strong>.
+                  <strong className="text-[#14191F]">{printCert.finalScore}%</strong>.
                 </p>
               </div>
 
               <div className="flex items-end justify-between gap-4 text-sm">
                 <div>
-                  <p className="font-semibold text-[#0D0D0F]">
+                  <p className="font-semibold text-[#14191F]">
                     {platformSettings?.certificateSignatoryName || 'Founder & Academic Director'}
                   </p>
                   <p className="text-[#5D5D66]">

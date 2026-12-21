@@ -110,8 +110,8 @@ export function TrustPagesView({
   if (mode === 'not-found') {
     return (
       <div className="max-w-[780px] mx-auto px-4 sm:px-6 py-16 text-center space-y-5">
-        <p className="text-sm font-mono uppercase text-[#0D7A5F]">404 · Not Found</p>
-        <h1 className="text-[36px] sm:text-[44px] font-display font-bold tracking-[-0.025em] text-[#0D0D0F]">
+        <p className="text-sm font-mono uppercase text-[#007A38]">404 · Not Found</p>
+        <h1 className="text-[36px] sm:text-[44px] font-display font-bold tracking-[-0.025em] text-[#14191F]">
           {lang === 'rw' ? 'Urupapuro ntirubonetse' : 'Page not found'}
         </h1>
         <p className="text-[16px] sm:text-[17px] text-[#5D5D66] leading-relaxed">
@@ -123,28 +123,28 @@ export function TrustPagesView({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+            className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
           >
             {lang === 'rw' ? 'Ahabanza' : 'Back to Home'}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('courses')}
-            className="px-5 py-2.5 text-[15px] font-semibold text-[#0D0D0F] bg-white border border-black/15 rounded-lg hover:border-black/35"
+            className="px-5 py-2.5 text-[15px] font-semibold text-[#14191F] bg-white border border-black/15 rounded-lg hover:border-black/35"
           >
             {lang === 'rw' ? 'Amasomo' : 'Browse Courses'}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('guides')}
-            className="px-5 py-2.5 text-[15px] font-semibold text-[#0D0D0F] bg-white border border-black/15 rounded-lg hover:border-black/35"
+            className="px-5 py-2.5 text-[15px] font-semibold text-[#14191F] bg-white border border-black/15 rounded-lg hover:border-black/35"
           >
             {lang === 'rw' ? 'Inyandiko Ngiro' : 'Practical Guides'}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('sitemap')}
-            className="px-5 py-2.5 text-[15px] font-semibold text-[#0D0D0F] bg-white border border-black/15 rounded-lg hover:border-black/35"
+            className="px-5 py-2.5 text-[15px] font-semibold text-[#14191F] bg-white border border-black/15 rounded-lg hover:border-black/35"
           >
             {lang === 'rw' ? 'Ibice byose' : 'HTML Sitemap'}
           </button>
@@ -157,10 +157,10 @@ export function TrustPagesView({
     return (
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
         <header className="max-w-2xl space-y-2.5">
-          <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+          <p className="text-sm font-mono uppercase text-[#007A38]">
             {lang === 'rw' ? 'Twandikire' : 'Contact & Partnerships'}
           </p>
-          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#0D0D0F]">
+          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#14191F]">
             {lang === 'rw'
               ? 'Vugana na AI Education Rwanda'
               : 'Contact AI Education Rwanda'}
@@ -175,16 +175,16 @@ export function TrustPagesView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 space-y-5">
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-              <h2 className="text-[20px] font-display font-bold text-[#0D0D0F]">
+              <h2 className="text-[20px] font-display font-bold text-[#14191F]">
                 {lang === 'rw' ? 'Aho Tubarizwa' : 'Direct Channels'}
               </h2>
               <div className="space-y-3 text-[15px] text-[#5D5D66]">
                 <p className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
+                  <MapPin className="w-5 h-5 text-[#007A38] shrink-0 mt-0.5" />
                   <span>Kigali, Rwanda · Online &amp; In-Person Workshops</span>
                 </p>
                 <p className="flex items-start gap-3">
-                  <Mail className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
+                  <Mail className="w-5 h-5 text-[#007A38] shrink-0 mt-0.5" />
                   <span>
                     {lang === 'rw'
                       ? 'Ubutumwa bwose bwoherejwe kuri uru rubuga busubizwa mu masaha 24–48 y’akazi.'
@@ -196,7 +196,7 @@ export function TrustPagesView({
                 <button
                   type="button"
                   onClick={() => onNavigate('verify')}
-                  className="font-semibold text-[#0D7A5F] hover:underline"
+                  className="font-semibold text-[#007A38] hover:underline"
                 >
                   {lang === 'rw' ? 'Genzura Impamyabumenyi' : 'Verify a Certificate'}
                 </button>
@@ -204,7 +204,7 @@ export function TrustPagesView({
                 <button
                   type="button"
                   onClick={() => onNavigate('about')}
-                  className="font-semibold text-[#0D7A5F] hover:underline"
+                  className="font-semibold text-[#007A38] hover:underline"
                 >
                   {lang === 'rw' ? 'Ibibazo Bikunze Kubazwa' : 'Read FAQ'}
                 </button>
@@ -214,10 +214,10 @@ export function TrustPagesView({
 
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8">
             {contactSent ? (
-              <div className="bg-[#ECFDF5] border border-[#0D7A5F]/25 rounded-xl p-6 flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
+              <div className="bg-[#ECFDF5] border border-[#007A38]/25 rounded-xl p-6 flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#007A38] shrink-0 mt-0.5" />
                 <div>
-                  <h2 className="text-[18px] font-bold text-[#0D0D0F]">
+                  <h2 className="text-[18px] font-bold text-[#14191F]">
                     {lang === 'rw' ? 'Ubutumwa bwakiriwe' : 'Inquiry received'}
                   </h2>
                   <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -230,7 +230,7 @@ export function TrustPagesView({
             ) : (
               <form onSubmit={handleContactSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="contact-page-name" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label htmlFor="contact-page-name" className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'rw' ? 'Amazina yose' : 'Full name'}
                   </label>
                   <input
@@ -243,7 +243,7 @@ export function TrustPagesView({
                   />
                 </div>
                 <div>
-                  <label htmlFor="contact-page-email" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label htmlFor="contact-page-email" className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'rw' ? 'Imeri' : 'Email address'}
                   </label>
                   <input
@@ -256,7 +256,7 @@ export function TrustPagesView({
                   />
                 </div>
                 <div>
-                  <label htmlFor="contact-page-topic" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label htmlFor="contact-page-topic" className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'rw' ? 'Ingingo' : 'Topic'}
                   </label>
                   <select
@@ -272,7 +272,7 @@ export function TrustPagesView({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="contact-page-msg" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label htmlFor="contact-page-msg" className="block text-sm font-medium text-[#14191F] mb-1">
                     {lang === 'rw' ? 'Ubutumwa' : 'Message'}
                   </label>
                   <textarea
@@ -292,7 +292,7 @@ export function TrustPagesView({
                 <button
                   type="submit"
                   disabled={contactBusy}
-                  className="px-6 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                  className="px-6 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                 >
                   {contactBusy
                     ? lang === 'rw'
@@ -320,8 +320,8 @@ export function TrustPagesView({
     return (
       <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
         <header className="max-w-2xl space-y-2">
-          <p className="text-sm font-mono uppercase text-[#0D7A5F]">HTML Sitemap</p>
-          <h1 className="text-[34px] sm:text-[42px] font-display font-bold text-[#0D0D0F]">
+          <p className="text-sm font-mono uppercase text-[#007A38]">HTML Sitemap</p>
+          <h1 className="text-[34px] sm:text-[42px] font-display font-bold text-[#14191F]">
             {lang === 'rw' ? 'Urutonde rw’Ibice byose by’Urubuga' : 'Platform Directory & Sitemap'}
           </h1>
           <p className="text-[16px] text-[#5D5D66]">
@@ -333,18 +333,18 @@ export function TrustPagesView({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <section className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-            <h2 className="text-[19px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[19px] font-display font-bold text-[#14191F]">
               {lang === 'rw' ? 'Amasomo' : 'Courses'}
             </h2>
             <ul className="space-y-2 text-[15px]">
               <li>
-                <button type="button" onClick={() => onNavigate('courses')} className="text-[#0D7A5F] font-medium hover:underline text-left">
+                <button type="button" onClick={() => onNavigate('courses')} className="text-[#007A38] font-medium hover:underline text-left">
                   {lang === 'rw' ? 'Urutonde rw’amasomo yose' : 'All Courses Catalog'}
                 </button>
               </li>
               {publicCourses.map((c) => (
                 <li key={c.id}>
-                  <button type="button" onClick={() => onSelectCourse(c.id)} className="text-[#27272A] hover:text-[#0D7A5F] hover:underline text-left">
+                  <button type="button" onClick={() => onSelectCourse(c.id)} className="text-[#27272A] hover:text-[#007A38] hover:underline text-left">
                     {c.title[lang]}
                   </button>
                 </li>
@@ -353,18 +353,18 @@ export function TrustPagesView({
           </section>
 
           <section className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-            <h2 className="text-[19px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[19px] font-display font-bold text-[#14191F]">
               {lang === 'rw' ? 'Ibyiciro mu Rwanda' : 'Rwanda Topic Hubs'}
             </h2>
             <ul className="space-y-2 text-[15px]">
               <li>
-                <button type="button" onClick={() => onNavigate('topics')} className="text-[#0D7A5F] font-medium hover:underline text-left">
+                <button type="button" onClick={() => onNavigate('topics')} className="text-[#007A38] font-medium hover:underline text-left">
                   {lang === 'rw' ? 'Reba Ibyiciro byose' : 'All Topic Hubs'}
                 </button>
               </li>
               {SEO_TOPICS.map((t) => (
                 <li key={t.id}>
-                  <button type="button" onClick={() => onOpenTopic(t.slug)} className="text-[#27272A] hover:text-[#0D7A5F] hover:underline text-left">
+                  <button type="button" onClick={() => onOpenTopic(t.slug)} className="text-[#27272A] hover:text-[#007A38] hover:underline text-left">
                     {t.title[lang]}
                   </button>
                 </li>
@@ -373,18 +373,18 @@ export function TrustPagesView({
           </section>
 
           <section className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-            <h2 className="text-[19px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[19px] font-display font-bold text-[#14191F]">
               {lang === 'rw' ? 'Inyandiko Ngiro' : 'Educational Guides'}
             </h2>
             <ul className="space-y-2 text-[15px]">
               <li>
-                <button type="button" onClick={() => onNavigate('guides')} className="text-[#0D7A5F] font-medium hover:underline text-left">
+                <button type="button" onClick={() => onNavigate('guides')} className="text-[#007A38] font-medium hover:underline text-left">
                   {lang === 'rw' ? 'Inyandiko zose' : 'All Guides'}
                 </button>
               </li>
               {publishedArticles.map((a) => (
                 <li key={a.id}>
-                  <button type="button" onClick={() => onOpenGuide(a.slug, a.language)} className="text-[#27272A] hover:text-[#0D7A5F] hover:underline text-left">
+                  <button type="button" onClick={() => onOpenGuide(a.slug, a.language)} className="text-[#27272A] hover:text-[#007A38] hover:underline text-left">
                     {a.title} ({a.language.toUpperCase()})
                   </button>
                 </li>
@@ -393,12 +393,12 @@ export function TrustPagesView({
           </section>
 
           <section className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-            <h2 className="text-[19px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[19px] font-display font-bold text-[#14191F]">
               {lang === 'rw' ? 'Gahunda n’Amahugurwa' : 'Programmes & Workshops'}
             </h2>
             <ul className="space-y-2 text-[15px]">
               <li>
-                <button type="button" onClick={() => onNavigate('events')} className="text-[#0D7A5F] font-medium hover:underline text-left">
+                <button type="button" onClick={() => onNavigate('events')} className="text-[#007A38] font-medium hover:underline text-left">
                   {lang === 'rw' ? 'Ibikorwa n’Amahugurwa' : 'Events & Workshops'}
                 </button>
               </li>
@@ -407,7 +407,7 @@ export function TrustPagesView({
                 const target = 'slug' in p && p.slug ? p.slug : p.id;
                 return (
                   <li key={p.id}>
-                    <button type="button" onClick={() => onOpenProgramme(target)} className="text-[#27272A] hover:text-[#0D7A5F] hover:underline text-left">
+                    <button type="button" onClick={() => onOpenProgramme(target)} className="text-[#27272A] hover:text-[#007A38] hover:underline text-left">
                       {label}
                     </button>
                   </li>
@@ -417,7 +417,7 @@ export function TrustPagesView({
           </section>
 
           <section className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-            <h2 className="text-[19px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[19px] font-display font-bold text-[#14191F]">
               {lang === 'rw' ? 'Icyizere & Amategeko' : 'Trust, Governance & Policies'}
             </h2>
             <ul className="space-y-2 text-[15px]">
@@ -433,7 +433,7 @@ export function TrustPagesView({
                 ] as Array<[PageRoute, string]>
               ).map(([r, label]) => (
                 <li key={r}>
-                  <button type="button" onClick={() => onNavigate(r)} className="text-[#27272A] hover:text-[#0D7A5F] hover:underline text-left">
+                  <button type="button" onClick={() => onNavigate(r)} className="text-[#27272A] hover:text-[#007A38] hover:underline text-left">
                     {label}
                   </button>
                 </li>
@@ -441,23 +441,23 @@ export function TrustPagesView({
             </ul>
           </section>
 
-          <section className="bg-[#FAFAFB] border border-black/[0.08] rounded-2xl p-6 space-y-3">
-            <h2 className="text-[19px] font-display font-bold text-[#0D0D0F]">
+          <section className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-3">
+            <h2 className="text-[19px] font-display font-bold text-[#14191F]">
               {lang === 'rw' ? 'Imfashanyigisho za Search Engine' : 'Machine-Readable Endpoints'}
             </h2>
             <ul className="space-y-2 text-[15px] font-mono">
               <li>
-                <a href="/sitemap.xml" className="inline-flex items-center gap-1.5 text-[#0D7A5F] hover:underline">
+                <a href="/sitemap.xml" className="inline-flex items-center gap-1.5 text-[#007A38] hover:underline">
                   <FileText className="w-4 h-4" /> /sitemap.xml
                 </a>
               </li>
               <li>
-                <a href="/sitemap-index.xml" className="inline-flex items-center gap-1.5 text-[#0D7A5F] hover:underline">
+                <a href="/sitemap-index.xml" className="inline-flex items-center gap-1.5 text-[#007A38] hover:underline">
                   <FileText className="w-4 h-4" /> /sitemap-index.xml
                 </a>
               </li>
               <li>
-                <a href="/robots.txt" className="inline-flex items-center gap-1.5 text-[#0D7A5F] hover:underline">
+                <a href="/robots.txt" className="inline-flex items-center gap-1.5 text-[#007A38] hover:underline">
                   <ShieldCheck className="w-4 h-4" /> /robots.txt
                 </a>
               </li>
@@ -621,8 +621,8 @@ export function TrustPagesView({
   return (
     <div className="max-w-[920px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
       <header className="space-y-3 border-b border-black/[0.08] pb-6">
-        <p className="text-sm font-mono uppercase text-[#0D7A5F]">{docData.kicker}</p>
-        <h1 className="text-[32px] sm:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F]">
+        <p className="text-sm font-mono uppercase text-[#007A38]">{docData.kicker}</p>
+        <h1 className="text-[32px] sm:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#14191F]">
           {docData.title[lang]}
         </h1>
         <p className="text-[17px] text-[#5D5D66] leading-relaxed">{docData.lead[lang]}</p>
@@ -631,15 +631,15 @@ export function TrustPagesView({
       <div className="space-y-5">
         {docData.sections.map((sec) => (
           <section key={sec.heading.en} className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-2">
-            <h2 className="text-[20px] font-display font-bold text-[#0D0D0F]">{sec.heading[lang]}</h2>
+            <h2 className="text-[20px] font-display font-bold text-[#14191F]">{sec.heading[lang]}</h2>
             <p className="text-[15px] sm:text-[16px] text-[#5D5D66] leading-relaxed">{sec.body[lang]}</p>
           </section>
         ))}
 
         {mode === 'privacy' && (
-          <section className="bg-[#FAFAFB] border border-black/[0.08] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <section className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-[17px] font-bold text-[#0D0D0F]">
+              <h2 className="text-[17px] font-bold text-[#14191F]">
                 {lang === 'rw' ? 'Amahitamo y’Ibipimo by’Urubuga' : 'Public Analytics Preference'}
               </h2>
               <p className="text-sm text-[#5D5D66] mt-0.5">
@@ -659,7 +659,7 @@ export function TrustPagesView({
                 setAnalyticsOptOut(next);
                 setLocalOptOut(next);
               }}
-              className="px-4 py-2 text-sm font-semibold rounded-lg border border-black/15 bg-white hover:border-[#0D7A5F] text-[#0D0D0F] shrink-0"
+              className="px-4 py-2 text-sm font-semibold rounded-lg border border-black/15 bg-white hover:border-[#007A38] text-[#14191F] shrink-0"
             >
               {analyticsOptOut
                 ? lang === 'rw'
@@ -677,7 +677,7 @@ export function TrustPagesView({
         <button
           type="button"
           onClick={() => onNavigate('contact')}
-          className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0D7A5F] hover:underline"
+          className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#007A38] hover:underline"
         >
           <span>{lang === 'rw' ? 'Baza ikibazo cyangwa utwandikire' : 'Questions? Contact our team'}</span>
           <ArrowRight className="w-4 h-4" />
@@ -685,7 +685,7 @@ export function TrustPagesView({
         <button
           type="button"
           onClick={() => onNavigate('courses')}
-          className="px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+          className="px-4 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
         >
           {lang === 'rw' ? 'Reba Amasomo' : 'Explore Courses'}
         </button>

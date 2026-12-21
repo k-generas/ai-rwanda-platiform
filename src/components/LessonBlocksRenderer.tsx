@@ -28,7 +28,7 @@ function renderInlineFormatting(text: string, keyPrefix: string): React.ReactNod
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={`${keyPrefix}_b_${idx}`} className="font-semibold text-[#0D0D0F]">
+        <strong key={`${keyPrefix}_b_${idx}`} className="font-semibold text-[#14191F]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -44,7 +44,7 @@ function renderInlineFormatting(text: string, keyPrefix: string): React.ReactNod
             href={href}
             target={href.startsWith('/') ? undefined : '_blank'}
             rel={href.startsWith('/') ? undefined : 'noreferrer'}
-            className="text-[#0D7A5F] underline underline-offset-2 hover:text-[#095C47]"
+            className="text-[#007A38] underline underline-offset-2 hover:text-[#095C47]"
           >
             {label}
           </a>
@@ -133,7 +133,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
 
   if (blocks.length === 0) {
     return (
-      <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
+      <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
         {lang === 'en'
           ? 'No structured content blocks have been published in this language yet.'
           : 'Nta bice by’isomo biratangazwa muri uru rurimi.'}
@@ -151,7 +151,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               className="border border-black/[0.08] rounded-2xl p-6 bg-white space-y-2.5"
             >
               {block.title && (
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                   {block.title}
                 </h2>
               )}
@@ -163,12 +163,12 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
         if (block.type === 'callout') {
           const variantStyles =
             block.variant === 'rwanda_context'
-              ? 'bg-[#F2FBF8] border-[#0D7A5F]/25 text-[#0D0D0F]'
+              ? 'bg-[#ECF9F2] border-[#007A38]/25 text-[#14191F]'
               : block.variant === 'warning'
-                ? 'bg-[#FFFBEB] border-[#D97706]/30 text-[#0D0D0F]'
+                ? 'bg-[#FFFBEB] border-[#D97706]/30 text-[#14191F]'
                 : block.variant === 'tip'
-                  ? 'bg-[#EFF8F5] border-[#0D7A5F]/20 text-[#0D0D0F]'
-                  : 'bg-[#F9F9FB] border-black/[0.08] text-[#0D0D0F]';
+                  ? 'bg-[#EFF8F5] border-[#007A38]/20 text-[#14191F]'
+                  : 'bg-[#F4F7FA] border-black/[0.08] text-[#14191F]';
 
           return (
             <section key={block.id} className={`border rounded-2xl p-6 space-y-2 ${variantStyles}`}>
@@ -186,7 +186,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
         if (block.type === 'code') {
           const codeText = block.code || '';
           return (
-            <section key={block.id} className="bg-[#0D0D0F] text-white rounded-2xl p-5 space-y-3">
+            <section key={block.id} className="bg-[#14191F] text-white rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-mono text-white/75">
                   {block.title || 'Prompt / Code'} {block.language ? `· ${block.language}` : ''}
@@ -225,7 +225,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               className="border border-black/[0.08] rounded-2xl p-6 bg-white space-y-3 overflow-x-auto"
             >
               {block.title && (
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">{block.title}</h2>
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">{block.title}</h2>
               )}
               <table className="w-full text-left text-sm border-collapse">
                 {headers.length > 0 && (
@@ -243,7 +243,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                   {rows.map((row, rIdx) => (
                     <tr key={rIdx}>
                       {row.map((cell, cIdx) => (
-                        <td key={cIdx} className="py-2.5 pr-4 text-[#0D0D0F] tabular-nums">
+                        <td key={cIdx} className="py-2.5 pr-4 text-[#14191F] tabular-nums">
                           {cell}
                         </td>
                       ))}
@@ -259,10 +259,10 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
           return (
             <figure
               key={block.id}
-              className="border border-black/[0.08] rounded-2xl p-5 bg-[#F9F9FB] space-y-3"
+              className="border border-black/[0.08] rounded-2xl p-5 bg-[#F4F7FA] space-y-3"
             >
               {block.title && (
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">{block.title}</h2>
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">{block.title}</h2>
               )}
               {isSafeUrl(block.url) ? (
                 <img
@@ -289,7 +289,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               className="border border-black/[0.08] rounded-2xl p-5 bg-white space-y-3"
             >
               {block.title && (
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">{block.title}</h2>
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">{block.title}</h2>
               )}
               {block.url ? (
                 <VideoStreamPlayer
@@ -303,7 +303,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                   lang={lang}
                 />
               ) : (
-                <div className="py-10 text-center text-sm text-[#5D5D66] border border-dashed border-black/15 rounded-xl bg-[#F9F9FB]">
+                <div className="py-10 text-center text-sm text-[#5D5D66] border border-dashed border-black/15 rounded-xl bg-[#F4F7FA]">
                   {lang === 'en' ? 'Video URL not attached yet' : 'Amashusho ntabwo arashyirwaho'}
                 </div>
               )}
@@ -316,9 +316,9 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
           return (
             <section
               key={block.id}
-              className="border border-black/[0.08] rounded-2xl p-5 bg-[#F9F9FB] space-y-2.5"
+              className="border border-black/[0.08] rounded-2xl p-5 bg-[#F4F7FA] space-y-2.5"
             >
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 {block.title || (lang === 'en' ? 'Audio Walkthrough' : 'Isomo mu Majwi')}
               </h2>
               {isSafeUrl(block.url) ? (
@@ -341,7 +341,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               className="border border-black/[0.08] rounded-2xl p-5 bg-white flex flex-wrap items-center justify-between gap-4"
             >
               <div>
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                   {block.title || (isDownload ? 'Downloadable Worksheet' : 'External Resource')}
                 </h2>
                 {block.caption && <p className="text-sm text-[#5D5D66] mt-0.5">{block.caption}</p>}
@@ -352,7 +352,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                   target="_blank"
                   rel="noreferrer"
                   download={isDownload ? true : undefined}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
                 >
                   {isDownload ? (
                     <Download className="w-3.5 h-3.5" />
@@ -373,16 +373,16 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
           return (
             <section
               key={block.id}
-              className="border border-[#0D7A5F]/25 rounded-2xl p-6 bg-[#F2FBF8] space-y-3"
+              className="border border-[#007A38]/25 rounded-2xl p-6 bg-[#ECF9F2] space-y-3"
             >
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                   {block.title || 'Interactive Prompt Sandbox'}
                 </h2>
                 <button
                   type="button"
                   onClick={() => handleCopy(block.id, currentVal)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 text-sm font-medium bg-[#0D0D0F] text-white rounded-md"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-sm font-medium bg-[#14191F] text-white rounded-md"
                 >
                   {copiedBlockId === block.id ? (
                     <>
@@ -404,7 +404,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                 onChange={(e) =>
                   setSandboxValues((prev) => ({ ...prev, [block.id]: e.target.value }))
                 }
-                className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-black/15 rounded-xl focus:outline-none focus:border-[#0D7A5F]"
+                className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-black/15 rounded-xl focus:outline-none focus:border-[#007A38]"
               />
             </section>
           );
@@ -417,7 +417,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               key={block.id}
               className="border border-black/[0.08] rounded-2xl p-6 bg-white space-y-3"
             >
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 {block.title || 'Action Checklist'}
               </h2>
               {block.body && <p className="text-sm text-[#5D5D66]">{block.body}</p>}
@@ -432,14 +432,14 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                       onClick={() =>
                         setCheckedItems((prev) => ({ ...prev, [key]: !prev[key] }))
                       }
-                      className="w-full flex items-start gap-2.5 text-left text-[15px] py-1.5 px-2 rounded-lg hover:bg-[#F9F9FB]"
+                      className="w-full flex items-start gap-2.5 text-left text-[15px] py-1.5 px-2 rounded-lg hover:bg-[#F4F7FA]"
                     >
                       {checked ? (
-                        <CheckSquare className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5" />
+                        <CheckSquare className="w-4 h-4 text-[#007A38] shrink-0 mt-0.5" />
                       ) : (
                         <Square className="w-4 h-4 text-[#5D5D66] shrink-0 mt-0.5" />
                       )}
-                      <span className={checked ? 'line-through text-[#5D5D66]' : 'text-[#0D0D0F]'}>
+                      <span className={checked ? 'line-through text-[#5D5D66]' : 'text-[#14191F]'}>
                         {item}
                       </span>
                     </button>
@@ -456,12 +456,12 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
           return (
             <section
               key={block.id}
-              className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-3"
+              className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-3"
             >
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display font-mono uppercase text-[#0D7A5F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display font-mono uppercase text-[#007A38]">
                 {block.title || (lang === 'en' ? 'Knowledge Check' : 'Isuzuma')}
               </h2>
-              <p className="text-base font-medium text-[#0D0D0F]">{block.question}</p>
+              <p className="text-base font-medium text-[#14191F]">{block.question}</p>
               <div className="space-y-2">
                 {(block.options || []).map((opt, idx) => {
                   const isPicked = picked === idx;
@@ -474,9 +474,9 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
                       className={`w-full text-left px-4 py-2.5 rounded-xl border text-[15px] transition-colors ${
                         isPicked
                           ? isCorrect
-                            ? 'bg-[#ECFDF5] border-[#0D7A5F] text-[#0D0D0F]'
-                            : 'bg-[#FEF2F2] border-[#DC2626] text-[#0D0D0F]'
-                          : 'bg-white border-black/[0.08] text-[#0D0D0F] hover:border-black/25'
+                            ? 'bg-[#ECFDF5] border-[#007A38] text-[#14191F]'
+                            : 'bg-[#FEF2F2] border-[#DC2626] text-[#14191F]'
+                          : 'bg-white border-black/[0.08] text-[#14191F] hover:border-black/25'
                       }`}
                     >
                       {opt}
@@ -486,7 +486,7 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
               </div>
               {picked !== null && block.explanation && (
                 <p className="text-sm text-[#5D5D66] pt-1">
-                  <strong className="text-[#0D0D0F]">
+                  <strong className="text-[#14191F]">
                     {picked === correctIndex
                       ? lang === 'en'
                         ? 'Correct: '
@@ -506,13 +506,13 @@ export function LessonBlocksRenderer({ lang, blocks }: LessonBlocksRendererProps
         return (
           <section
             key={block.id}
-            className="border border-black/[0.08] rounded-2xl p-6 bg-[#F9F9FB] space-y-2"
+            className="border border-black/[0.08] rounded-2xl p-6 bg-[#F4F7FA] space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 {block.title || (block.type === 'assignment' ? 'Practical Assignment' : 'Reflection')}
               </h2>
-              <span className="text-[15px] font-mono uppercase text-[#0D7A5F]">
+              <span className="text-[15px] font-mono uppercase text-[#007A38]">
                 {block.type}
               </span>
             </div>

@@ -34,21 +34,21 @@ export function SubBar({
           : 'UMUNYESHURI';
 
   return (
-    <div className="bg-[#FAFAFB] border-b border-black/[0.06]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-4">
+    <div className="bg-[#FEF9E1] border-b border-[#14191F]/[0.08]">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div
-            className="inline-flex items-center p-0.5 bg-[#ECEEF2] rounded-lg"
+            className="inline-flex items-center p-0.5 bg-[#14191F]/[0.08] rounded-lg"
             role="group"
             aria-label="Course language selector"
           >
             <button
               type="button"
               onClick={() => onChangeLang('en')}
-              className={`px-3 py-1.5 text-[13px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1 text-[13px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 lang === 'en'
-                  ? 'bg-white text-[#0D0D0F] shadow-xs'
-                  : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                  ? 'bg-[#14191F] text-white shadow-xs'
+                  : 'text-[#14191F]/75 hover:text-[#14191F]'
               }`}
             >
               English
@@ -56,10 +56,10 @@ export function SubBar({
             <button
               type="button"
               onClick={() => onChangeLang('rw')}
-              className={`px-3 py-1.5 text-[13px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1 text-[13px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 lang === 'rw'
-                  ? 'bg-white text-[#0D0D0F] shadow-xs'
-                  : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                  ? 'bg-[#14191F] text-white shadow-xs'
+                  : 'text-[#14191F]/75 hover:text-[#14191F]'
               }`}
             >
               Kinyarwanda
@@ -69,10 +69,10 @@ export function SubBar({
           <button
             type="button"
             onClick={() => onNavigate('verify')}
-            className={`text-[13px] sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
               currentRoute === 'verify'
-                ? 'text-[#0D7A5F] underline underline-offset-4'
-                : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                ? 'text-[#0073A8] underline underline-offset-4'
+                : 'text-[#14191F]/80 hover:text-[#0073A8]'
             }`}
           >
             {UI_COPY.nav.verify[lang]}
@@ -85,21 +85,21 @@ export function SubBar({
               <span
                 className={`text-xs font-mono tracking-wide whitespace-nowrap shrink-0 ${
                   staffRole === 'superadmin'
-                    ? 'text-[#0D7A5F] font-semibold'
+                    ? 'text-[#00662F] font-semibold'
                     : isStaff
-                      ? 'text-[#0D0D0F] font-medium'
-                      : 'text-[#5D5D66]'
+                      ? 'text-[#14191F] font-semibold'
+                      : 'text-[#14191F]/75'
                 }`}
               >
                 {roleTag}
               </span>
-              <span className="text-[13px] text-[#5D5D66] truncate max-w-[180px]" aria-label="Signed in email">
+              <span className="text-[13px] text-[#14191F]/75 truncate max-w-[180px]" aria-label="Signed in email">
                 {user.email || user.displayName}
               </span>
               <button
                 type="button"
                 onClick={onSignOut}
-                className="text-[13px] font-medium text-[#5D5D66] hover:text-[#0D0D0F] transition-colors whitespace-nowrap shrink-0"
+                className="text-[13px] font-semibold text-[#14191F]/80 hover:text-[#14191F] transition-colors whitespace-nowrap shrink-0"
               >
                 {UI_COPY.nav.signOut[lang]}
               </button>

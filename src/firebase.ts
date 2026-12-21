@@ -22,7 +22,8 @@ try {
     {
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager()
-      })
+      }),
+      experimentalAutoDetectLongPolling: true
     },
     firebaseConfig.firestoreDatabaseId
   );
@@ -69,12 +70,36 @@ export function isBootstrappedSuperadminEmail(email: string | null | undefined):
   return (BOOTSTRAPPED_SUPERADMIN_EMAILS as readonly string[]).includes(normalized);
 }
 
+export function isFirestoreOfflineError(error: unknown): boolean {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error || '');
+  const lower = msg.toLowerCase();
+  if (code === 'permission-denied' || lower.includes('insufficient permissions')) {
+    return false;
+  }
+  return (
+    code === 'unavailable' ||
+    lower.includes('client is offline') ||
+    lower.includes('network-request-failed') ||
+    lower.includes('failed to get document because the client is offline')
+  );
+}
+
+export function isAlreadyWrappedFirestoreError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const trimmed = error.message.trim();
+  return trimmed.startsWith('{') && trimmed.includes('"operationType"') && trimmed.includes('"authInfo"');
+}
+
 export async function testConnection(): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+      console.warn('Firestore initial server check reported offline; using long-polling / local cache fallback.');
     }
   }
 }
@@ -114,6 +139,9 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  if (isAlreadyWrappedFirestoreError(error)) {
+    throw error;
+  }
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {

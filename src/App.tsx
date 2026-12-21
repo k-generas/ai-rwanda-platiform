@@ -24,6 +24,7 @@ import {
   auth,
   db,
   handleFirestoreError,
+  isFirestoreOfflineError,
   OperationType
 } from './firebase';
 import type {
@@ -484,6 +485,10 @@ function PlatformShell() {
         }
       }
     } catch (err) {
+      if (isFirestoreOfflineError(err)) {
+        console.warn('Firestore client reported offline during learner_workspace load; using cached state.');
+        return;
+      }
       handleFirestoreError(err, OperationType.LIST, 'learner_workspace');
     }
   }, []);
@@ -641,10 +646,26 @@ function PlatformShell() {
             .slice(0, 120);
           const fallbackEmail = (nextUser.email || '').trim().slice(0, 200);
 
-          let userSnap;
+          let userSnap = null;
           try {
             userSnap = await getDoc(userRef);
           } catch (err) {
+            if (isFirestoreOfflineError(err)) {
+              console.warn('Firestore offline fetching user profile; using temporary in-memory profile.');
+              setProfile({
+                uid: nextUser.uid,
+                displayName: fallbackName || 'Learner',
+                email: fallbackEmail,
+                notifyEmail: true,
+                notifySms: true,
+                preferredLanguage: lang,
+                role: resolved.role,
+                accountStatus: 'active',
+                privacyConsentAcceptedAt: new Date().toISOString(),
+                marketingOptIn: false
+              });
+              return;
+            }
             handleFirestoreError(err, OperationType.GET, userPath);
             return;
           }
@@ -1315,7 +1336,7 @@ function PlatformShell() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#0D0D0F]">
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#14191F]">
       <Header
         currentRoute={route}
         lang={lang}
@@ -1414,10 +1435,10 @@ function PlatformShell() {
             !inviteBannerDismissed &&
             ((pendingRefProfile && (!user || pendingRefProfile.ownerUid !== user.uid)) ||
               (myReferralAttribution && myReferralAttribution.status === 'signed_up')) && (
-              <div className="bg-[#F2FBF8] border-b border-[#0D7A5F]/20 px-4 py-2.5">
+              <div className="bg-[#ECF9F2] border-b border-[#007A38]/20 px-4 py-2.5">
                 <div className="max-w-[1220px] mx-auto flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <div className="text-[#0D0D0F]">
-                    <span className="font-semibold text-[#0D7A5F]">
+                  <div className="text-[#14191F]">
+                    <span className="font-semibold text-[#007A38]">
                       {lang === 'en' ? 'Invited Referral Discount · ' : 'Ubutumire bw’Inshuti · '}
                     </span>
                     <span>
@@ -1444,7 +1465,7 @@ function PlatformShell() {
                     <button
                       type="button"
                       onClick={() => handleSelectCourse('challenge-28')}
-                      className="px-3 py-1.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                      className="px-3 py-1.5 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                     >
                       {lang === 'en' ? 'Apply at Checkout' : 'Reba Isomo'}
                     </button>
@@ -1460,7 +1481,7 @@ function PlatformShell() {
                     <button
                       type="button"
                       onClick={() => setInviteBannerDismissed(true)}
-                      className="px-2 py-1 text-sm text-[#5D5D66] hover:text-[#0D0D0F]"
+                      className="px-2 py-1 text-sm text-[#5D5D66] hover:text-[#14191F]"
                     >
                       {lang === 'en' ? 'Dismiss' : 'Funga'}
                     </button>
@@ -1615,17 +1636,17 @@ function PlatformShell() {
               <button
                 type="button"
                 onClick={handleOpenSignIn}
-                className="px-5 py-2.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2.5 text-sm font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {lang === 'en' ? 'Sign in' : 'Injira'}
               </button>
             </div>
           ) : access.isStaff && !allowStaffLearnerPreview ? (
             <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-              <p className="text-xs font-mono text-[#0D7A5F] uppercase">
+              <p className="text-xs font-mono text-[#007A38] uppercase">
                 {access.isSuperadmin ? 'Founder · Superadmin Account' : `Staff Account · ${access.role}`}
               </p>
-              <h1 className="text-2xl font-display font-semibold text-[#0D0D0F]">
+              <h1 className="text-2xl font-display font-semibold text-[#14191F]">
                 {access.isSuperadmin
                   ? 'You are signed in to the Superadmin Governance Account'
                   : 'You are signed in to a Staff Operations Account'}
@@ -1637,7 +1658,7 @@ function PlatformShell() {
                 <button
                   type="button"
                   onClick={() => handleNavigate('admin')}
-                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                 >
                   {access.isSuperadmin ? 'Open Founder Control Center' : 'Open Staff Console'}
                 </button>
@@ -1698,7 +1719,7 @@ function PlatformShell() {
               <button
                 type="button"
                 onClick={handleOpenSignIn}
-                className="px-5 py-2.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2.5 text-sm font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {lang === 'en' ? 'Sign in' : 'Injira'}
               </button>
@@ -1717,7 +1738,7 @@ function PlatformShell() {
           ) : (
             <div className="max-w-lg mx-auto px-6 py-20 text-center space-y-4">
               <p className="text-xs font-mono text-[#DC2626] uppercase">Access Restricted</p>
-              <h1 className="text-2xl font-display font-semibold text-[#0D0D0F]">
+              <h1 className="text-2xl font-display font-semibold text-[#14191F]">
                 {lang === 'en'
                   ? 'Superadmin or Staff Authorization Required'
                   : 'Urugendo rwagenewe Ubuyobozi gusa'}
@@ -1730,7 +1751,7 @@ function PlatformShell() {
               <button
                 type="button"
                 onClick={() => handleNavigate('dashboard')}
-                className="px-5 py-2.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2.5 text-sm font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {lang === 'en' ? 'Open Learner Portal' : 'Fungura Ibikorwa byanjye'}
               </button>

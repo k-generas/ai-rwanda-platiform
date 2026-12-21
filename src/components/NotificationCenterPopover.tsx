@@ -51,15 +51,15 @@ export function EmptyInboxIllustration({ className = 'w-28 h-24' }: { className?
       {/* Dashed flight trail */}
       <path
         d="M68 48C66 36 72 28 84 22"
-        stroke="#0D7A5F"
+        stroke="#007A38"
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeDasharray="3 4"
         opacity="0.7"
       />
       {/* Paper airplane */}
-      <path d="M84 18L116 10L97 34L91 25L84 18Z" fill="#E6F4F0" stroke="#0D7A5F" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M91 25L116 10L97 34L91 25Z" fill="#0D7A5F" fillOpacity="0.18" />
+      <path d="M84 18L116 10L97 34L91 25L84 18Z" fill="#E6F4F0" stroke="#007A38" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M91 25L116 10L97 34L91 25Z" fill="#007A38" fillOpacity="0.18" />
     </svg>
   );
 }
@@ -111,7 +111,7 @@ export function NotificationCenterPopover({
       <div className="px-5 pt-4 pb-2.5 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-baseline gap-2">
-            <p className="text-[17px] font-bold font-display text-[#0D0D0F] tracking-[-0.015em]">
+            <p className="text-[17px] font-bold font-display text-[#14191F] tracking-[-0.015em]">
               {lang === 'en' ? 'Notification' : 'Imenyesha'}
             </p>
             {user && (
@@ -130,7 +130,7 @@ export function NotificationCenterPopover({
               disabled={markingAll || totalUnread === 0}
               title={lang === 'en' ? 'Mark all as read' : 'Emeza ko byose byasomwe'}
               aria-label={lang === 'en' ? 'Mark all as read' : 'Emeza ko byose byasomwe'}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#4B4B55] hover:bg-[#F4F5F7] hover:text-[#0D7A5F] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#4B4B55] hover:bg-[#EEF2F6] hover:text-[#007A38] disabled:opacity-40 disabled:pointer-events-none transition-colors"
             >
               <ListChecks className="w-[18px] h-[18px]" />
             </button>
@@ -139,7 +139,7 @@ export function NotificationCenterPopover({
             type="button"
             onClick={onClose}
             aria-label={lang === 'en' ? 'Close notifications' : 'Funga imenyesha'}
-            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#5D5D66] hover:bg-[#F4F5F7] hover:text-[#0D0D0F] transition-colors"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#5D5D66] hover:bg-[#EEF2F6] hover:text-[#14191F] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -161,15 +161,15 @@ export function NotificationCenterPopover({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveTab(tab.id)}
-              className={`relative py-2.5 text-[13.5px] whitespace-nowrap shrink-0 border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-[#0D7A5F] ${
+              className={`relative py-2.5 text-[13.5px] whitespace-nowrap shrink-0 border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-[#007A38] ${
                 isSelected
-                  ? 'border-[#0D7A5F] text-[#0D0D0F] font-semibold'
-                  : 'border-transparent text-[#5D5D66] hover:text-[#0D0D0F] font-medium'
+                  ? 'border-[#007A38] text-[#14191F] font-semibold'
+                  : 'border-transparent text-[#5D5D66] hover:text-[#14191F] font-medium'
               }`}
             >
               <span>{tab.label}</span>
               {tab.unreadCount > 0 && (
-                <span className="ml-1.5 text-[11px] font-semibold tabular-nums text-[#0D7A5F]">
+                <span className="ml-1.5 text-[11px] font-semibold tabular-nums text-[#007A38]">
                   {tab.unreadCount > 99 ? '99+' : tab.unreadCount}
                 </span>
               )}
@@ -183,7 +183,7 @@ export function NotificationCenterPopover({
         {visibleItems.length === 0 ? (
           <div className="py-10 px-6 flex flex-col items-center text-center">
             <EmptyInboxIllustration className="w-28 h-24 mb-3" />
-            <p className="text-[15px] font-semibold text-[#0D0D0F]">
+            <p className="text-[15px] font-semibold text-[#14191F]">
               {activeTabMeta?.emptyHeadline ||
                 (lang === 'en' ? 'You have no new notifications.' : 'Nta menyesha mashya uhari.')}
             </p>
@@ -214,7 +214,7 @@ export function NotificationCenterPopover({
                     onSelectTarget(item.target);
                   }
                 }}
-                className={`w-full text-left px-5 py-3.5 cursor-pointer transition-colors hover:bg-[#F7F8F6] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0D7A5F] ${
+                className={`w-full text-left px-5 py-3.5 cursor-pointer transition-colors hover:bg-[#F4F7FA] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007A38] ${
                   item.isRead ? 'bg-white' : 'bg-[#F4FBF8]/75'
                 }`}
               >
@@ -227,7 +227,7 @@ export function NotificationCenterPopover({
                             ? 'bg-[#DC2626]'
                             : item.severity === 'warning'
                               ? 'bg-[#D97706]'
-                              : 'bg-[#0D7A5F]'
+                              : 'bg-[#007A38]'
                         }`}
                         aria-hidden="true"
                       />
@@ -255,21 +255,21 @@ export function NotificationCenterPopover({
                         e.stopPropagation();
                         onMarkItemRead(item);
                       }}
-                      className="text-[12px] font-medium text-[#0D7A5F] hover:underline shrink-0"
+                      className="text-[12px] font-medium text-[#007A38] hover:underline shrink-0"
                     >
                       {isBusy ? '...' : lang === 'en' ? 'Mark read' : 'Yasomwe'}
                     </button>
                   )}
                 </div>
 
-                <p className="text-[14px] font-semibold text-[#0D0D0F] mt-1 leading-snug">
+                <p className="text-[14px] font-semibold text-[#14191F] mt-1 leading-snug">
                   {item.title}
                 </p>
                 <p className="text-[13px] text-[#5D5D66] mt-0.5 line-clamp-2 leading-relaxed">
                   {item.message}
                 </p>
 
-                <div className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0D7A5F]">
+                <div className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#007A38]">
                   <span>{item.actionLabel}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -280,7 +280,7 @@ export function NotificationCenterPopover({
       </div>
 
       {/* Footer Action */}
-      <div className="border-t border-black/[0.08] px-5 py-3 bg-[#FAFAFB] shrink-0">
+      <div className="border-t border-black/[0.08] px-5 py-3 bg-[#F4F7FA] shrink-0">
         {!user ? (
           <div className="flex items-center justify-between gap-3">
             <p className="text-[12.5px] text-[#5D5D66] leading-snug">
@@ -291,7 +291,7 @@ export function NotificationCenterPopover({
             <button
               type="button"
               onClick={onSignIn}
-              className="px-3.5 py-1.5 text-[13px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg whitespace-nowrap shrink-0"
+              className="px-3.5 py-1.5 text-[13px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg whitespace-nowrap shrink-0"
             >
               {lang === 'en' ? 'Sign in' : 'Injira'}
             </button>
@@ -300,7 +300,7 @@ export function NotificationCenterPopover({
           <button
             type="button"
             onClick={onOpenWorkspaceUpdates}
-            className="w-full py-1 text-[13.5px] font-semibold text-[#0D7A5F] hover:underline text-center"
+            className="w-full py-1 text-[13.5px] font-semibold text-[#007A38] hover:underline text-center"
           >
             {lang === 'en' ? `Open ${workspaceLabel}` : `Fungura ${workspaceLabel}`}
           </button>

@@ -203,10 +203,10 @@ export function FounderOverviewPanel({
             key={kpi.label}
             type="button"
             onClick={() => onNavigateSection(kpi.target)}
-            className="text-left bg-[#F9F9FB] hover:bg-[#F3F4F6] border border-black/[0.08] rounded-xl p-5 transition-colors"
+            className="text-left bg-[#F4F7FA] hover:bg-[#F3F4F6] border border-black/[0.08] rounded-xl p-5 transition-colors"
           >
             <p className="text-[15px] font-medium text-[#5D5D66] mb-1">{kpi.label}</p>
-            <p className="text-2xl sm:text-[28px] font-display font-semibold tabular-nums text-[#0D0D0F]">
+            <p className="text-2xl sm:text-[28px] font-display font-semibold tabular-nums text-[#14191F]">
               {kpi.value}
             </p>
             <p className="text-sm text-[#5D5D66] tabular-nums mt-1.5">{kpi.context}</p>
@@ -219,7 +219,7 @@ export function FounderOverviewPanel({
         <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">Operational Alerts</h2>
+              <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">Operational Alerts</h2>
               <p className="text-[15px] text-[#5D5D66] mt-0.5">
                 Conditions derived directly from live Firestore records and integration status.
               </p>
@@ -230,7 +230,7 @@ export function FounderOverviewPanel({
           </div>
 
           {alerts.length === 0 ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-5 text-[15px] text-[#5D5D66]">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-5 text-[15px] text-[#5D5D66]">
               All monitored queues are clear. No pending payments, open urgent tickets, or failed records.
             </div>
           ) : (
@@ -248,19 +248,19 @@ export function FounderOverviewPanel({
                             ? 'text-[#DC2626]'
                             : alert.severity === 'warning'
                               ? 'text-[#D97706]'
-                              : 'text-[#0D7A5F]'
+                              : 'text-[#007A38]'
                         }`}
                       >
                         {alert.severity}
                       </span>
-                      <span className="text-[15px] sm:text-base font-semibold text-[#0D0D0F]">{alert.title}</span>
+                      <span className="text-[15px] sm:text-base font-semibold text-[#14191F]">{alert.title}</span>
                     </div>
                     <p className="text-[15px] text-[#5D5D66]">{alert.reason}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigateSection(alert.target)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/30 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/30 whitespace-nowrap shrink-0"
                   >
                     <span>{alert.actionLabel}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -273,11 +273,11 @@ export function FounderOverviewPanel({
 
         <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">Recent Founder & Staff Activity</h2>
+            <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">Recent Founder & Staff Activity</h2>
             <button
               type="button"
               onClick={() => onNavigateSection('audit')}
-              className="text-[15px] font-medium text-[#0D7A5F] hover:underline whitespace-nowrap shrink-0"
+              className="text-[15px] font-medium text-[#007A38] hover:underline whitespace-nowrap shrink-0"
             >
               All logs
             </button>
@@ -290,7 +290,7 @@ export function FounderOverviewPanel({
               {auditLogs.slice(0, 6).map((log) => (
                 <div key={log.id} className="py-3 first:pt-0 last:pb-0 text-[15px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-semibold text-[#0D0D0F]">{log.action}</span>
+                    <span className="font-mono text-sm font-semibold text-[#14191F]">{log.action}</span>
                     <span className="text-sm text-[#5D5D66]">{log.targetCollection}</span>
                   </div>
                   <p className="text-[#5D5D66] mt-0.5 line-clamp-2">{log.summary}</p>

@@ -495,7 +495,7 @@ export function LearnersAndBusinessPanel({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Learners & Accounts Directory
               </h2>
               <p className="text-[15px] text-[#5D5D66]">
@@ -535,8 +535,8 @@ export function LearnersAndBusinessPanel({
                   filteredUsers.map((u) => {
                     const userEnrs = enrollments.filter((e) => e.userId === u.uid);
                     return (
-                      <tr key={u.uid} className="hover:bg-[#F9F9FB]">
-                        <td className="py-3 pr-4 font-medium text-[#0D0D0F]">{u.displayName}</td>
+                      <tr key={u.uid} className="hover:bg-[#F4F7FA]">
+                        <td className="py-3 pr-4 font-medium text-[#14191F]">{u.displayName}</td>
                         <td className="py-3 pr-4 text-[#5D5D66]">{u.email}</td>
                         <td className="py-3 pr-4 font-medium">{u.role}</td>
                         <td className="py-3 pr-4 uppercase">{u.preferredLanguage}</td>
@@ -544,7 +544,7 @@ export function LearnersAndBusinessPanel({
                         <td className="py-3 pr-4">
                           <span
                             className={`text-sm font-semibold uppercase ${
-                              u.accountStatus === 'suspended' ? 'text-[#DC2626]' : 'text-[#0D7A5F]'
+                              u.accountStatus === 'suspended' ? 'text-[#DC2626]' : 'text-[#007A38]'
                             }`}
                           >
                             {u.accountStatus || 'active'}
@@ -594,13 +594,13 @@ export function LearnersAndBusinessPanel({
             <div className="bg-white w-full max-w-xl h-full overflow-y-auto admin-scroll p-6 sm:p-8 space-y-6 border-l border-black/10">
               <div className="flex items-start justify-between gap-4 pb-4 border-b border-black/[0.08]">
                 <div>
-                  <p className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">Learner Profile</p>
-                  <h3 className="text-xl font-display font-bold text-[#0D0D0F]">
+                  <p className="text-sm font-semibold uppercase tracking-wide text-[#007A38]">Learner Profile</p>
+                  <h3 className="text-xl font-display font-bold text-[#14191F]">
                     {selectedLearner.displayName}
                   </h3>
                   <p className="text-[15px] text-[#5D5D66]">{selectedLearner.email}</p>
                   <p className="text-sm text-[#5D5D66] mt-1">
-                    Phone: <span className="font-mono text-[#0D0D0F]">{selectedLearner.phoneNumber || 'Not set'}</span> · Email Alerts:{' '}
+                    Phone: <span className="font-mono text-[#14191F]">{selectedLearner.phoneNumber || 'Not set'}</span> · Email Alerts:{' '}
                     {selectedLearner.notifyEmail !== false ? 'On' : 'Off'} · SMS Alerts:{' '}
                     {selectedLearner.notifySms ? 'On' : 'Off'}
                   </p>
@@ -608,26 +608,26 @@ export function LearnersAndBusinessPanel({
                 <button
                   type="button"
                   onClick={() => setSelectedLearner(null)}
-                  className="p-1.5 rounded-lg hover:bg-[#F4F5F7]"
+                  className="p-1.5 rounded-lg hover:bg-[#EEF2F6]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="grid grid-cols-3 gap-3 text-[15px]">
-                <div className="bg-[#F9F9FB] rounded-xl p-3">
+                <div className="bg-[#F4F7FA] rounded-xl p-3">
                   <p className="text-[#5D5D66]">Enrollments</p>
                   <p className="text-lg font-semibold tabular-nums">
                     {enrollments.filter((e) => e.userId === selectedLearner.uid).length}
                   </p>
                 </div>
-                <div className="bg-[#F9F9FB] rounded-xl p-3">
+                <div className="bg-[#F4F7FA] rounded-xl p-3">
                   <p className="text-[#5D5D66]">Quizzes</p>
                   <p className="text-lg font-semibold tabular-nums">
                     {quizAttempts.filter((q) => q.userId === selectedLearner.uid).length}
                   </p>
                 </div>
-                <div className="bg-[#F9F9FB] rounded-xl p-3">
+                <div className="bg-[#F4F7FA] rounded-xl p-3">
                   <p className="text-[#5D5D66]">Certificates</p>
                   <p className="text-lg font-semibold tabular-nums">
                     {certificates.filter((c) => c.userId === selectedLearner.uid).length}
@@ -636,7 +636,7 @@ export function LearnersAndBusinessPanel({
               </div>
 
               <div className="space-y-2 text-[15px]">
-                <h4 className="font-semibold text-[#0D0D0F]">Course Enrollments</h4>
+                <h4 className="font-semibold text-[#14191F]">Course Enrollments</h4>
                 {enrollments.filter((e) => e.userId === selectedLearner.uid).length === 0 ? (
                   <p className="text-[#5D5D66]">No enrollments yet.</p>
                 ) : (
@@ -646,7 +646,7 @@ export function LearnersAndBusinessPanel({
                       const courseDays =
                         courseCatalog.find((c) => c.id === enr.courseId)?.durationDays ?? 28;
                       return (
-                        <div key={enr.id} className="bg-[#F9F9FB] rounded-lg p-3 flex justify-between">
+                        <div key={enr.id} className="bg-[#F4F7FA] rounded-lg p-3 flex justify-between">
                           <span>
                             {enr.courseId} · {enr.completedDays.length}/{courseDays} days (
                             {enr.accessType ?? 'paid'})
@@ -660,11 +660,11 @@ export function LearnersAndBusinessPanel({
               </div>
 
               <div className="space-y-2 text-[15px]">
-                <h4 className="font-semibold text-[#0D0D0F]">Payments & Support Tickets</h4>
+                <h4 className="font-semibold text-[#14191F]">Payments & Support Tickets</h4>
                 {payments
                   .filter((p) => p.userId === selectedLearner.uid)
                   .map((p) => (
-                    <div key={p.id} className="bg-[#F9F9FB] rounded-lg p-3 flex justify-between">
+                    <div key={p.id} className="bg-[#F4F7FA] rounded-lg p-3 flex justify-between">
                       <span className="font-mono text-sm">{p.transactionRef}</span>
                       <span className="font-mono text-sm">
                         {p.amountRwf.toLocaleString()} RWF · {p.status}
@@ -674,7 +674,7 @@ export function LearnersAndBusinessPanel({
                 {supportTickets
                   .filter((t) => t.userId === selectedLearner.uid)
                   .map((t) => (
-                    <div key={t.id} className="bg-[#F9F9FB] rounded-lg p-3 flex justify-between">
+                    <div key={t.id} className="bg-[#F4F7FA] rounded-lg p-3 flex justify-between">
                       <span>{t.subject}</span>
                       <span className="text-sm font-semibold uppercase">{t.status}</span>
                     </div>
@@ -682,7 +682,7 @@ export function LearnersAndBusinessPanel({
                 {submissions
                   .filter((s) => s.userId === selectedLearner.uid)
                   .map((s) => (
-                    <div key={s.id} className="bg-[#F9F9FB] rounded-lg p-3 flex justify-between">
+                    <div key={s.id} className="bg-[#F4F7FA] rounded-lg p-3 flex justify-between">
                       <span>Project: {s.title}</span>
                       <span className="text-sm font-semibold">{s.status}</span>
                     </div>
@@ -690,12 +690,12 @@ export function LearnersAndBusinessPanel({
               </div>
 
               <div className="pt-4 border-t border-black/[0.08] space-y-3">
-                <h4 className="text-[15px] font-semibold text-[#0D0D0F]">
+                <h4 className="text-[15px] font-semibold text-[#14191F]">
                   Account Suspension / Reactivation Control
                 </h4>
                 {selectedLearner.role === 'superadmin' ||
                 isBootstrappedSuperadminEmail(selectedLearner.email) ? (
-                  <p className="text-[15px] text-[#0D7A5F]">
+                  <p className="text-[15px] text-[#007A38]">
                     Protected Superadmin account cannot be suspended.
                   </p>
                 ) : (
@@ -713,7 +713,7 @@ export function LearnersAndBusinessPanel({
                       onClick={() => handleToggleSuspendUser(selectedLearner)}
                       className={`w-full px-4 py-2.5 text-[15px] font-medium rounded-lg ${
                         selectedLearner.accountStatus === 'suspended'
-                          ? 'bg-[#0D7A5F] text-white'
+                          ? 'bg-[#007A38] text-white'
                           : 'bg-[#DC2626] text-white'
                       }`}
                     >
@@ -736,7 +736,7 @@ export function LearnersAndBusinessPanel({
     return (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             Manual Course Access Grant
           </h2>
           <p className="text-[15px] text-[#5D5D66]">
@@ -817,12 +817,12 @@ export function LearnersAndBusinessPanel({
               />
             </div>
 
-            {grantMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{grantMsg}</p>}
+            {grantMsg && <p className="text-[15px] text-[#007A38] font-medium">{grantMsg}</p>}
 
             <button
               type="submit"
               disabled={grantBusy}
-              className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+              className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
             >
               {grantBusy ? 'Granting...' : 'Grant Active Course Access'}
             </button>
@@ -831,7 +831,7 @@ export function LearnersAndBusinessPanel({
 
         <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Enrollments ({enrollments.length})
             </h2>
             <button
@@ -867,7 +867,7 @@ export function LearnersAndBusinessPanel({
                 return (
                 <div key={enr.id} className="py-3 flex items-center justify-between gap-3 text-[15px]">
                   <div className="min-w-0">
-                    <p className="font-medium text-[#0D0D0F] truncate">
+                    <p className="font-medium text-[#14191F] truncate">
                       {enr.userName} ({enr.userEmail})
                     </p>
                     <p className="text-sm text-[#5D5D66] tabular-nums">
@@ -876,7 +876,7 @@ export function LearnersAndBusinessPanel({
                       <span
                         className={`font-semibold uppercase ${
                           enr.status === 'active'
-                            ? 'text-[#0D7A5F]'
+                            ? 'text-[#007A38]'
                             : enr.status === 'pending'
                               ? 'text-[#D97706]'
                               : 'text-[#DC2626]'
@@ -952,19 +952,19 @@ export function LearnersAndBusinessPanel({
     return (
       <div className="space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
             <p className="text-[15px] text-[#5D5D66]">Verified Gross Revenue</p>
-            <p className="text-2xl font-display font-semibold tabular-nums text-[#0D7A5F]">
+            <p className="text-2xl font-display font-semibold tabular-nums text-[#007A38]">
               {totalVerified.toLocaleString()} RWF
             </p>
           </div>
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
             <p className="text-[15px] text-[#5D5D66]">Pending Verification</p>
             <p className="text-2xl font-display font-semibold tabular-nums text-[#D97706]">
               {totalPending.toLocaleString()} RWF
             </p>
           </div>
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
             <p className="text-[15px] text-[#5D5D66]">Refunded Total</p>
             <p className="text-2xl font-display font-semibold tabular-nums text-[#DC2626]">
               {totalRefunded.toLocaleString()} RWF
@@ -974,7 +974,7 @@ export function LearnersAndBusinessPanel({
 
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F5F7] rounded-xl">
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EEF2F6] rounded-xl">
               {(['all', 'pending', 'verified', 'failed', 'refunded'] as const).map((statusKey) => (
                 <button
                   key={statusKey}
@@ -982,7 +982,7 @@ export function LearnersAndBusinessPanel({
                   onClick={() => setPayFilter(statusKey)}
                   className={`px-3.5 py-2 text-[15px] font-medium rounded-lg capitalize ${
                     payFilter === statusKey
-                      ? 'bg-white text-[#0D0D0F] shadow-xs'
+                      ? 'bg-white text-[#14191F] shadow-xs'
                       : 'text-[#5D5D66]'
                   }`}
                 >
@@ -1025,13 +1025,13 @@ export function LearnersAndBusinessPanel({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-semibold text-[#0D0D0F]">
+                      <span className="font-mono font-semibold text-[#14191F]">
                         {pay.transactionRef}
                       </span>
                       <span
                         className={`text-sm font-semibold uppercase ${
                           pay.status === 'verified'
-                            ? 'text-[#0D7A5F]'
+                            ? 'text-[#007A38]'
                             : pay.status === 'pending'
                               ? 'text-[#D97706]'
                               : 'text-[#DC2626]'
@@ -1042,7 +1042,7 @@ export function LearnersAndBusinessPanel({
                     </div>
                     <p className="text-[#5D5D66]">
                       {pay.provider} · {pay.phoneMasked} · {pay.courseId} ·{' '}
-                      <strong className="font-mono tabular-nums text-[#0D0D0F]">
+                      <strong className="font-mono tabular-nums text-[#14191F]">
                         {pay.amountRwf.toLocaleString()} RWF
                       </strong>
                     </p>
@@ -1068,7 +1068,7 @@ export function LearnersAndBusinessPanel({
                         type="button"
                         disabled={payBusyId === pay.id}
                         onClick={() => handleVerifyOrFailPayment(pay, 'verified')}
-                        className="px-3.5 py-2 font-medium text-white bg-[#0D7A5F] rounded-lg whitespace-nowrap"
+                        className="px-3.5 py-2 font-medium text-white bg-[#007A38] rounded-lg whitespace-nowrap"
                       >
                         Verify & Unlock Access
                       </button>
@@ -1113,7 +1113,7 @@ export function LearnersAndBusinessPanel({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">Process Refund Record</h2>
+        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">Process Refund Record</h2>
         <p className="text-[15px] text-[#5D5D66]">
           Records a refund entry, updates the transaction status to refunded, optionally revokes course access, and writes an audit trail.
         </p>
@@ -1149,7 +1149,7 @@ export function LearnersAndBusinessPanel({
             />
           </div>
 
-          <label className="flex items-center gap-2 text-[15px] text-[#0D0D0F]">
+          <label className="flex items-center gap-2 text-[15px] text-[#14191F]">
             <input
               type="checkbox"
               checked={revokeOnRefund}
@@ -1158,12 +1158,12 @@ export function LearnersAndBusinessPanel({
             <span>Automatically revoke learner course enrollment on refund</span>
           </label>
 
-          {refundMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{refundMsg}</p>}
+          {refundMsg && <p className="text-[15px] text-[#007A38] font-medium">{refundMsg}</p>}
 
           <button
             type="submit"
             disabled={refundBusy}
-            className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+            className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
           >
             {refundBusy ? 'Recording...' : 'Record Refund'}
           </button>
@@ -1171,7 +1171,7 @@ export function LearnersAndBusinessPanel({
       </div>
 
       <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
           Refund Ledger ({refunds.length})
         </h2>
         {refunds.length === 0 ? (
@@ -1181,7 +1181,7 @@ export function LearnersAndBusinessPanel({
             {refunds.map((ref) => (
               <div key={ref.id} className="py-3 text-[15px] space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-semibold text-[#0D0D0F]">{ref.id}</span>
+                  <span className="font-mono font-semibold text-[#14191F]">{ref.id}</span>
                   <span className="font-mono font-semibold tabular-nums">
                     {ref.amountRwf.toLocaleString()} RWF
                   </span>
@@ -1189,7 +1189,7 @@ export function LearnersAndBusinessPanel({
                 <p className="text-[#5D5D66]">
                   Payment: {ref.paymentId} · Processed by: {ref.processedBy}
                 </p>
-                <p className="text-[#0D0D0F]">Reason: {ref.reason}</p>
+                <p className="text-[#14191F]">Reason: {ref.reason}</p>
               </div>
             ))}
           </div>

@@ -422,10 +422,12 @@ export function Header({
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 text-[15px] min-[400px]:text-[17px] sm:text-[21px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F] hover:opacity-80 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D7A5F]"
+              className="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 text-[15px] min-[400px]:text-[17px] sm:text-[20px] font-display font-extrabold tracking-[-0.025em] text-[#14191F] hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#009ADE]"
             >
               <BrandLogoMark className="w-6 h-6 sm:w-8 sm:h-8 shrink-0" />
-              <span className="truncate">AI Education Rwanda</span>
+              <span className="truncate whitespace-nowrap">
+                AI Education <span className="text-[#007A38]">Rwanda</span>
+              </span>
             </button>
 
             {onToggleDesktopSidebar && (
@@ -451,7 +453,7 @@ export function Header({
                       : 'Hisha urutonde'
                 }
                 aria-expanded={!desktopSidebarHidden}
-                className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-black/[0.1] bg-white hover:bg-[#F4F5F7] text-[#4B4B55] hover:text-[#0D0D0F] transition-colors shrink-0 shadow-2xs"
+                className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-black/[0.1] bg-white hover:bg-[#EEF2F6] text-[#4B5563] hover:text-[#14191F] transition-colors shrink-0 shadow-2xs"
               >
                 {desktopSidebarHidden ? (
                   <PanelLeftOpen className="w-[18px] h-[18px]" />
@@ -478,7 +480,7 @@ export function Header({
                   }}
                   placeholder={lang === 'en' ? 'Search courses, events...' : 'Shakisha amasomo...'}
                   aria-label={lang === 'en' ? 'Search platform' : 'Shakisha'}
-                  className="w-full pl-10 pr-4 py-2 text-[15px] bg-[#F4F5F7] hover:bg-[#ECEEF2] focus:bg-white border border-transparent focus:border-[#0D7A5F] rounded-lg text-[#0D0D0F] placeholder:text-[#5D5D66] focus:outline-none transition-colors"
+                  className="w-full pl-10 pr-4 py-2 text-[14px] bg-[#EEF2F6] hover:bg-[#E4EAF1] focus:bg-white border border-transparent focus:border-[#009ADE] rounded-lg text-[#14191F] placeholder:text-[#5D5D66] focus:outline-none transition-colors"
                 />
               </div>
 
@@ -497,7 +499,7 @@ export function Header({
                     <button
                       type="button"
                       onClick={() => setSearchOpen(false)}
-                      className="text-xs text-[#5D5D66] hover:text-[#0D0D0F]"
+                      className="text-xs text-[#5D5D66] hover:text-[#14191F]"
                     >
                       {lang === 'en' ? 'Close' : 'Funga'}
                     </button>
@@ -519,9 +521,9 @@ export function Header({
                             setSearchQuery('');
                             hit.action();
                           }}
-                          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#F7F8F6] transition-colors flex items-start gap-3"
+                          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#F4F7FA] transition-colors flex items-start gap-3"
                         >
-                          <span className="mt-0.5 text-[#0D7A5F] shrink-0">
+                          <span className="mt-0.5 text-[#007A38] shrink-0">
                             {hit.kind === 'event' ? (
                               <Calendar className="w-4 h-4" />
                             ) : hit.kind === 'project' ? (
@@ -531,7 +533,7 @@ export function Header({
                             )}
                           </span>
                           <span className="min-w-0">
-                            <span className="block text-[15px] font-semibold text-[#0D0D0F] truncate">
+                            <span className="block text-[15px] font-semibold text-[#14191F] truncate">
                               {hit.title}
                             </span>
                             <span className="block text-sm text-[#5D5D66] truncate">{hit.meta}</span>
@@ -549,7 +551,7 @@ export function Header({
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={lang === 'en' ? 'Open search' : 'Shakisha'}
-              className="lg:hidden inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full text-[#4B4B55] hover:bg-[#F4F5F7] transition-colors shrink-0"
+              className="lg:hidden inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full text-[#4B4B55] hover:bg-[#EEF2F6] transition-colors shrink-0"
             >
               <Search className="w-5 h-5" />
             </button>
@@ -564,11 +566,11 @@ export function Header({
                 }}
                 aria-expanded={notifOpen}
                 aria-label={lang === 'en' ? 'Notifications' : 'Imenyesha'}
-                className="relative inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full text-[#4B4B55] hover:bg-[#F4F5F7] transition-colors"
+                className="relative inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full text-[#4B4B55] hover:bg-[#EEF2F6] transition-colors"
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0D7A5F] text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#007A38] text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -623,7 +625,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-4 py-1.5 sm:py-2 text-[13px] sm:text-[15px] font-medium lg:font-semibold text-[#0D0D0F] lg:text-white bg-transparent lg:bg-[#0D7A5F] hover:text-[#0D7A5F] lg:hover:text-white lg:hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A5F]"
+                  className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-4 py-1.5 sm:py-2 text-[13px] sm:text-[15px] font-medium lg:font-semibold text-[#14191F] lg:text-white bg-transparent lg:bg-[#007A38] hover:text-[#007A38] lg:hover:text-white lg:hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007A38]"
                 >
                   <span>{UI_COPY.nav.signIn[lang]}</span>
                 </button>
@@ -637,7 +639,7 @@ export function Header({
                     }}
                     aria-expanded={menuOpen}
                     aria-label="Account menu"
-                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-black/15 hover:border-[#0D7A5F] bg-[#F4F5F7] text-[#0D0D0F] flex items-center justify-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A5F]"
+                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-black/15 hover:border-[#007A38] bg-[#EEF2F6] text-[#14191F] flex items-center justify-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007A38]"
                   >
                     {user.photoURL ? (
                       <img
@@ -656,7 +658,7 @@ export function Header({
                   {menuOpen && (
                     <div className="fixed sm:absolute right-3 sm:right-0 top-[70px] sm:top-12 w-[calc(100vw-1.5rem)] max-w-[320px] sm:w-80 bg-white border border-black/10 rounded-2xl shadow-xl p-3.5 z-50 max-h-[82vh] overflow-y-auto">
                       <div className="flex items-center gap-3 px-2 py-2.5 border-b border-black/[0.08] mb-2">
-                        <div className="w-11 h-11 rounded-full overflow-hidden bg-[#F4F5F7] border border-black/10 flex items-center justify-center text-sm font-bold text-[#0D0D0F] shrink-0">
+                        <div className="w-11 h-11 rounded-full overflow-hidden bg-[#EEF2F6] border border-black/10 flex items-center justify-center text-sm font-bold text-[#14191F] shrink-0">
                           {user.photoURL ? (
                             <img
                               src={user.photoURL}
@@ -669,7 +671,7 @@ export function Header({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[15px] font-bold text-[#0D0D0F] truncate">
+                          <p className="text-[15px] font-bold text-[#14191F] truncate">
                             {user.displayName || 'Learner'}
                           </p>
                           <p className="text-sm text-[#5D5D66] truncate">
@@ -690,9 +692,9 @@ export function Header({
                             setMenuOpen(false);
                             onNavigate(workspaceRoute);
                           }}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#0D0D0F] hover:bg-[#F7F8F6] font-medium"
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#14191F] hover:bg-[#F4F7FA] font-medium"
                         >
-                          <ShieldCheck className="w-4 h-4 text-[#0D7A5F]" />
+                          <ShieldCheck className="w-4 h-4 text-[#007A38]" />
                           <span>{workspaceLabel}</span>
                         </button>
                         <button
@@ -701,7 +703,7 @@ export function Header({
                             setMenuOpen(false);
                             onNavigate('events');
                           }}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#0D0D0F] hover:bg-[#F7F8F6]"
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#14191F] hover:bg-[#F4F7FA]"
                         >
                           <Calendar className="w-4 h-4 text-[#5D5D66]" />
                           <span>{lang === 'en' ? 'My schedule & events' : 'Gahunda y’ibiganiro'}</span>
@@ -712,7 +714,7 @@ export function Header({
                             setMenuOpen(false);
                             onNavigate('courses');
                           }}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#0D0D0F] hover:bg-[#F7F8F6]"
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#14191F] hover:bg-[#F4F7FA]"
                         >
                           <BookOpen className="w-4 h-4 text-[#5D5D66]" />
                           <span>{lang === 'en' ? 'My courses' : 'Amasomo yanjye'}</span>
@@ -723,7 +725,7 @@ export function Header({
                             setMenuOpen(false);
                             onNavigate('verify');
                           }}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#0D0D0F] hover:bg-[#F7F8F6]"
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#14191F] hover:bg-[#F4F7FA]"
                         >
                           <Award className="w-4 h-4 text-[#5D5D66]" />
                           <span>{lang === 'en' ? 'My certificates' : 'Impamyabumenyi zanjye'}</span>
@@ -737,13 +739,13 @@ export function Header({
                             onChangeLang(lang === 'en' ? 'rw' : 'en');
                             setMenuOpen(false);
                           }}
-                          className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-[#0D0D0F] hover:bg-[#F7F8F6]"
+                          className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-[#14191F] hover:bg-[#F4F7FA]"
                         >
                           <span className="inline-flex items-center gap-3">
                             <Globe className="w-4 h-4 text-[#5D5D66]" />
                             <span>{lang === 'en' ? 'Language' : 'Ururimi'}</span>
                           </span>
-                          <span className="text-xs font-mono text-[#0D7A5F]">
+                          <span className="text-xs font-mono text-[#007A38]">
                             {lang === 'en' ? 'EN → RW' : 'RW → EN'}
                           </span>
                         </button>
@@ -774,8 +776,8 @@ export function Header({
               aria-expanded={mobileOpen}
               className={`lg:hidden inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg transition-colors shrink-0 ${
                 mobileOpen
-                  ? 'bg-[#F4F5F7] text-[#0D0D0F] hover:bg-[#E5E7EB]'
-                  : 'bg-[#0D7A5F] text-white hover:bg-[#095945]'
+                  ? 'bg-[#EEF2F6] text-[#14191F] hover:bg-[#E5E7EB]'
+                  : 'bg-[#007A38] text-white hover:bg-[#005727]'
               }`}
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -803,13 +805,13 @@ export function Header({
                 placeholder={
                   lang === 'en' ? 'Search courses, 28 days, events...' : 'Shakisha amasomo n’ibiganiro...'
                 }
-                className="flex-1 text-base text-[#0D0D0F] placeholder:text-[#5D5D66] focus:outline-none"
+                className="flex-1 text-base text-[#14191F] placeholder:text-[#5D5D66] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="p-2 rounded-lg text-[#5D5D66] hover:bg-[#F4F5F7]"
+                className="p-2 rounded-lg text-[#5D5D66] hover:bg-[#EEF2F6]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -831,9 +833,9 @@ export function Header({
                       setSearchQuery('');
                       hit.action();
                     }}
-                    className="w-full text-left px-3.5 py-3 rounded-xl hover:bg-[#F7F8F6] transition-colors flex items-start gap-3"
+                    className="w-full text-left px-3.5 py-3 rounded-xl hover:bg-[#F4F7FA] transition-colors flex items-start gap-3"
                   >
-                    <span className="mt-0.5 text-[#0D7A5F] shrink-0">
+                    <span className="mt-0.5 text-[#007A38] shrink-0">
                       {hit.kind === 'event' ? (
                         <Calendar className="w-5 h-5" />
                       ) : hit.kind === 'project' ? (
@@ -843,7 +845,7 @@ export function Header({
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[16px] font-semibold text-[#0D0D0F]">
+                      <span className="block text-[16px] font-semibold text-[#14191F]">
                         {hit.title}
                       </span>
                       <span className="block text-sm text-[#5D5D66] mt-0.5">{hit.meta}</span>

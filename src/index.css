@@ -1,15 +1,47 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-body: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --color-brand-ink: #14191F;
+  --color-brand-ink-deep: #0D1218;
+  --color-brand-ink-soft: #1E2732;
+  --color-brand-blue: #009ADE;
+  --color-brand-blue-dark: #0073A8;
+  --color-brand-blue-soft: #EBF7FD;
+  --color-brand-green: #009E49;
+  --color-brand-green-dark: #007A38;
+  --color-brand-green-soft: #ECF9F2;
+  --color-brand-gold: #FAD201;
+  --color-brand-gold-soft: #FEF9E1;
+  --color-brand-surface: #F4F7FA;
+  --color-brand-surface-2: #EEF2F6;
+}
+
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Montserrat', system-ui, -apple-system, sans-serif;
+    --font-body: 'Montserrat', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --brand-ink: #14191F;
+    --brand-ink-deep: #0D1218;
+    --brand-ink-soft: #1E2732;
+    --brand-blue: #009ADE;
+    --brand-blue-dark: #0073A8;
+    --brand-blue-soft: #EBF7FD;
+    --brand-green: #009E49;
+    --brand-green-dark: #007A38;
+    --brand-green-soft: #ECF9F2;
+    --brand-gold: #FAD201;
+    --brand-gold-soft: #FEF9E1;
+    --brand-surface: #F4F7FA;
+    --brand-surface-2: #EEF2F6;
   }
 
   html {
     font-family: var(--font-body);
-    color: #0D0D0F;
+    color: var(--brand-ink);
     background-color: #FFFFFF;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
@@ -18,10 +50,15 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    text-wrap: balance;
   }
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
+  }
+
+  :focus-visible {
+    outline-color: var(--brand-blue);
   }
 }
 
@@ -35,7 +72,7 @@
 
 .admin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(13, 13, 15, 0.24) transparent;
+  scrollbar-color: rgba(20, 25, 31, 0.24) transparent;
 }
 
 .admin-scroll::-webkit-scrollbar {
@@ -48,12 +85,12 @@
 }
 
 .admin-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(13, 13, 15, 0.22);
+  background-color: rgba(20, 25, 31, 0.22);
   border-radius: 9999px;
 }
 
 .admin-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(13, 13, 15, 0.38);
+  background-color: rgba(20, 25, 31, 0.38);
 }
 
 .no-scrollbar {

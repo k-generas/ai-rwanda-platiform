@@ -31,6 +31,31 @@ export function BrandLogoMark({ className = 'w-8 h-8' }: { className?: string })
   );
 }
 
+/** Subtle concentric rings echoing the AI Education Rwanda logo mark for dark heroes & footers. */
+export function BrandRingsMotif({
+  className = '',
+  opacity = 0.24
+}: {
+  className?: string;
+  opacity?: number;
+}) {
+  return (
+    <svg
+      viewBox="0 0 600 600"
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${className}`}
+      style={{ opacity }}
+    >
+      <circle cx="300" cy="300" r="265" fill="none" stroke="#009ADE" strokeWidth="1.5" />
+      <circle cx="300" cy="300" r="205" fill="none" stroke="#009ADE" strokeWidth="1.5" strokeOpacity="0.65" />
+      <circle cx="300" cy="300" r="145" fill="none" stroke="#009E49" strokeWidth="2" />
+      <circle cx="300" cy="300" r="88" fill="none" stroke="#009E49" strokeWidth="1.5" strokeOpacity="0.7" />
+      <rect x="296" y="28" width="8" height="44" rx="2" fill="#FAD201" fillOpacity="0.75" />
+      <rect x="296" y="528" width="8" height="44" rx="2" fill="#009ADE" fillOpacity="0.45" />
+    </svg>
+  );
+}
+
 export type LuminousCoverVariant =
   | 'emerald'
   | 'amber'
@@ -46,43 +71,52 @@ const LUMINOUS_VARIANTS: Record<
     glowA: string;
     glowB: string;
     glowC: string;
+    rings?: boolean;
   }
 > = {
+  // Primary Rwanda Emerald (#009E49)
   emerald: {
-    base: 'bg-gradient-to-br from-[#0E8768] via-[#10B981] to-[#6EE7B7]',
-    glowA: 'bg-[#FFFFFF]/55',
-    glowB: 'bg-[#A7F3D0]/80',
-    glowC: 'bg-[#0F766E]/45'
+    base: 'bg-gradient-to-br from-[#006B31] via-[#009E49] to-[#2DD4BF]',
+    glowA: 'bg-[#FFFFFF]/45',
+    glowB: 'bg-[#6EE7B7]/60',
+    glowC: 'bg-[#0073A8]/35'
   },
+  // Rwanda Sun Gold (#FAD201) warmed into deep amber for legible white overlays
   amber: {
-    base: 'bg-gradient-to-br from-[#D97706] via-[#F59E0B] to-[#FDE047]',
-    glowA: 'bg-[#FFFFFF]/55',
-    glowB: 'bg-[#FEF08A]/75',
-    glowC: 'bg-[#10B981]/30'
+    base: 'bg-gradient-to-br from-[#8A6D00] via-[#C89B00] to-[#FAD201]',
+    glowA: 'bg-[#FFFFFF]/40',
+    glowB: 'bg-[#FEF08A]/70',
+    glowC: 'bg-[#14191F]/30'
   },
+  // Rwanda Sky Blue (#009ADE)
   teal: {
-    base: 'bg-gradient-to-br from-[#0F766E] via-[#14B8A6] to-[#5EEAD4]',
-    glowA: 'bg-[#FFFFFF]/55',
-    glowB: 'bg-[#99F6E4]/75',
-    glowC: 'bg-[#059669]/40'
+    base: 'bg-gradient-to-br from-[#005B87] via-[#009ADE] to-[#38BDF8]',
+    glowA: 'bg-[#FFFFFF]/45',
+    glowB: 'bg-[#BAE6FD]/65',
+    glowC: 'bg-[#007A38]/30'
   },
+  // Deep Charcoal Ink + Sky Blue edge (#14191F + #009ADE)
   coral: {
-    base: 'bg-gradient-to-br from-[#EA580C] via-[#FB923C] to-[#FCD34D]',
-    glowA: 'bg-[#FFFFFF]/55',
-    glowB: 'bg-[#FED7AA]/80',
-    glowC: 'bg-[#0D9488]/30'
+    base: 'bg-gradient-to-br from-[#0D1218] via-[#1B2A38] to-[#0073A8]',
+    glowA: 'bg-[#009ADE]/45',
+    glowB: 'bg-[#FAD201]/25',
+    glowC: 'bg-[#009E49]/35',
+    rings: true
   },
+  // Sky Blue → Emerald harmonic bridge
   lime: {
-    base: 'bg-gradient-to-br from-[#0D7A5F] via-[#34D399] to-[#BEF264]',
-    glowA: 'bg-[#FFFFFF]/55',
-    glowB: 'bg-[#D9F99D]/75',
-    glowC: 'bg-[#0F766E]/40'
+    base: 'bg-gradient-to-br from-[#0073A8] via-[#009ADE] to-[#009E49]',
+    glowA: 'bg-[#FFFFFF]/35',
+    glowB: 'bg-[#6EE7B7]/50',
+    glowC: 'bg-[#FAD201]/25'
   },
+  // Brand Signature Dark Banner (#0D1218 charcoal anchored by logo blue & green)
   banner: {
-    base: 'bg-gradient-to-br from-[#0B4F3E] via-[#0D7A5F] to-[#14B8A6]',
-    glowA: 'bg-[#6EE7B7]/35',
-    glowB: 'bg-[#FFFFFF]/25',
-    glowC: 'bg-[#FDE68A]/20'
+    base: 'bg-gradient-to-br from-[#0D1218] via-[#141F2B] to-[#0B3B4F]',
+    glowA: 'bg-[#009ADE]/25',
+    glowB: 'bg-[#009E49]/22',
+    glowC: 'bg-[#FAD201]/12',
+    rings: true
   }
 };
 
@@ -101,7 +135,12 @@ export function LuminousCover({
 
   return (
     <div className={`relative overflow-hidden ${palette.base} ${className}`}>
-      {/* Soft blurred sunlit white & mineral aurora blooms */}
+      {palette.rings && (
+        <BrandRingsMotif
+          className="absolute -right-24 -top-24 w-[460px] h-[460px]"
+          opacity={0.22}
+        />
+      )}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute -top-10 -right-8 w-44 h-44 rounded-full blur-2xl ${palette.glowA}`}
@@ -116,12 +155,12 @@ export function LuminousCover({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-white/15 via-transparent to-white/25"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-white/5 via-transparent to-white/15"
       />
       {scrim && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-black/20 to-black/10"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1218]/65 via-[#0D1218]/25 to-transparent"
         />
       )}
       {children ? <div className="relative z-10 h-full flex flex-col justify-between">{children}</div> : null}
@@ -138,22 +177,22 @@ export function CourseArtwork({
 }) {
   if (category === 'foundations') {
     return (
-      <div className="relative w-full aspect-[16/10] bg-[#F4F5F7] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
+      <div className="relative w-full aspect-[16/10] bg-[#EEF2F6] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
         <svg viewBox="0 0 400 240" className="w-full h-full" aria-hidden="true">
           <defs>
             <pattern id="grid-f" width="24" height="24" patternUnits="userSpaceOnUse">
-              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0D0D0F" strokeOpacity="0.06" strokeWidth="1" />
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#14191F" strokeOpacity="0.06" strokeWidth="1" />
             </pattern>
           </defs>
           <rect width="400" height="240" fill="url(#grid-f)" />
-          <circle cx="110" cy="120" r="46" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.2" strokeWidth="1.25" />
-          <circle cx="200" cy="120" r="46" fill="#FFFFFF" stroke="#0D7A5F" strokeWidth="1.5" />
-          <circle cx="290" cy="120" r="46" fill="#0D0D0F" />
-          <path d="M 156 120 L 154 120" stroke="#0D0D0F" strokeWidth="1.5" />
-          <line x1="156" y1="120" x2="154" y2="120" stroke="#0D0D0F" />
-          <text x="110" y="124" textAnchor="middle" className="fill-[#0D0D0F] text-[11px] font-mono">L1–L2</text>
-          <text x="200" y="124" textAnchor="middle" className="fill-[#0D7A5F] text-[11px] font-mono">L3–L5</text>
-          <text x="290" y="124" textAnchor="middle" className="fill-white text-[11px] font-mono">L6–L7</text>
+          <circle cx="110" cy="120" r="46" fill="#FFFFFF" stroke="#009ADE" strokeOpacity="0.6" strokeWidth="1.5" />
+          <circle cx="200" cy="120" r="46" fill="#FFFFFF" stroke="#007A38" strokeWidth="1.75" />
+          <circle cx="290" cy="120" r="46" fill="#14191F" />
+          <path d="M 156 120 L 154 120" stroke="#14191F" strokeWidth="1.5" />
+          <line x1="156" y1="120" x2="154" y2="120" stroke="#14191F" />
+          <text x="110" y="124" textAnchor="middle" className="fill-[#0073A8] text-[11px] font-mono">L1–L2</text>
+          <text x="200" y="124" textAnchor="middle" className="fill-[#007A38] text-[11px] font-mono">L3–L5</text>
+          <text x="290" y="124" textAnchor="middle" className="fill-[#FAD201] text-[11px] font-mono">L6–L7</text>
         </svg>
         <span className="sr-only">{code} visual</span>
       </div>
@@ -162,18 +201,18 @@ export function CourseArtwork({
 
   if (category === 'prompting') {
     return (
-      <div className="relative w-full aspect-[16/10] bg-[#F4F5F7] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
+      <div className="relative w-full aspect-[16/10] bg-[#F4F7FA] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
         <svg viewBox="0 0 400 240" className="w-full h-full" aria-hidden="true">
-          <rect x="44" y="42" width="140" height="156" rx="10" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.14" />
-          <line x1="64" y1="74" x2="154" y2="74" stroke="#0D0D0F" strokeOpacity="0.25" strokeWidth="2" />
-          <line x1="64" y1="98" x2="164" y2="98" stroke="#0D0D0F" strokeOpacity="0.15" strokeWidth="2" />
-          <line x1="64" y1="122" x2="140" y2="122" stroke="#0D7A5F" strokeWidth="2.5" />
-          <line x1="64" y1="146" x2="158" y2="146" stroke="#0D0D0F" strokeOpacity="0.15" strokeWidth="2" />
-          <path d="M 196 120 L 228 120" stroke="#0D7A5F" strokeWidth="1.75" strokeDasharray="3 3" />
-          <rect x="238" y="64" width="118" height="112" rx="10" fill="#0D0D0F" />
+          <rect x="44" y="42" width="140" height="156" rx="10" fill="#FFFFFF" stroke="#14191F" strokeOpacity="0.14" />
+          <line x1="64" y1="74" x2="154" y2="74" stroke="#14191F" strokeOpacity="0.25" strokeWidth="2" />
+          <line x1="64" y1="98" x2="164" y2="98" stroke="#14191F" strokeOpacity="0.15" strokeWidth="2" />
+          <line x1="64" y1="122" x2="140" y2="122" stroke="#009ADE" strokeWidth="2.5" />
+          <line x1="64" y1="146" x2="158" y2="146" stroke="#14191F" strokeOpacity="0.15" strokeWidth="2" />
+          <path d="M 196 120 L 228 120" stroke="#007A38" strokeWidth="1.75" strokeDasharray="3 3" />
+          <rect x="238" y="64" width="118" height="112" rx="10" fill="#14191F" />
           <line x1="258" y1="96" x2="334" y2="96" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="2" />
-          <line x1="258" y1="118" x2="320" y2="118" stroke="#10A37F" strokeWidth="2.5" />
-          <line x1="258" y1="140" x2="336" y2="140" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="2" />
+          <line x1="258" y1="118" x2="320" y2="118" stroke="#FAD201" strokeWidth="2.5" />
+          <line x1="258" y1="140" x2="336" y2="140" stroke="#38BDF8" strokeOpacity="0.7" strokeWidth="2" />
         </svg>
       </div>
     );
@@ -181,16 +220,16 @@ export function CourseArtwork({
 
   if (category === 'automation') {
     return (
-      <div className="relative w-full aspect-[16/10] bg-[#F4F5F7] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
+      <div className="relative w-full aspect-[16/10] bg-[#F4F7FA] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
         <svg viewBox="0 0 400 240" className="w-full h-full" aria-hidden="true">
-          <rect x="44" y="88" width="84" height="64" rx="8" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.2" />
-          <rect x="158" y="88" width="84" height="64" rx="8" fill="#FFFFFF" stroke="#0D7A5F" strokeWidth="1.5" />
-          <rect x="272" y="88" width="84" height="64" rx="8" fill="#0D0D0F" />
-          <path d="M 128 120 L 158 120" stroke="#0D0D0F" strokeWidth="1.5" />
-          <path d="M 242 120 L 272 120" stroke="#0D7A5F" strokeWidth="1.5" />
-          <text x="86" y="124" textAnchor="middle" className="fill-[#0D0D0F] text-[10px] font-mono">Form</text>
-          <text x="200" y="124" textAnchor="middle" className="fill-[#0D7A5F] text-[10px] font-mono">Sheets</text>
-          <text x="314" y="124" textAnchor="middle" className="fill-white text-[10px] font-mono">Email</text>
+          <rect x="44" y="88" width="84" height="64" rx="8" fill="#FFFFFF" stroke="#009ADE" strokeOpacity="0.6" strokeWidth="1.5" />
+          <rect x="158" y="88" width="84" height="64" rx="8" fill="#FFFFFF" stroke="#007A38" strokeWidth="1.5" />
+          <rect x="272" y="88" width="84" height="64" rx="8" fill="#14191F" />
+          <path d="M 128 120 L 158 120" stroke="#009ADE" strokeWidth="1.5" />
+          <path d="M 242 120 L 272 120" stroke="#007A38" strokeWidth="1.5" />
+          <text x="86" y="124" textAnchor="middle" className="fill-[#0073A8] text-[10px] font-mono">Form</text>
+          <text x="200" y="124" textAnchor="middle" className="fill-[#007A38] text-[10px] font-mono">Sheets</text>
+          <text x="314" y="124" textAnchor="middle" className="fill-[#FAD201] text-[10px] font-mono">Email</text>
         </svg>
       </div>
     );
@@ -198,18 +237,18 @@ export function CourseArtwork({
 
   if (category === 'agents') {
     return (
-      <div className="relative w-full aspect-[16/10] bg-[#F4F5F7] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
+      <div className="relative w-full aspect-[16/10] bg-[#F4F7FA] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
         <svg viewBox="0 0 400 240" className="w-full h-full" aria-hidden="true">
-          <circle cx="200" cy="120" r="38" fill="#0D0D0F" />
-          <circle cx="200" cy="120" r="72" fill="none" stroke="#0D7A5F" strokeOpacity="0.45" strokeDasharray="4 4" />
-          <circle cx="98" cy="74" r="20" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.2" />
-          <circle cx="302" cy="74" r="20" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.2" />
-          <circle cx="98" cy="166" r="20" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.2" />
-          <circle cx="302" cy="166" r="20" fill="#FFFFFF" stroke="#0D7A5F" strokeWidth="1.5" />
-          <line x1="116" y1="84" x2="168" y2="106" stroke="#0D0D0F" strokeOpacity="0.25" />
-          <line x1="284" y1="84" x2="232" y2="106" stroke="#0D0D0F" strokeOpacity="0.25" />
-          <line x1="116" y1="156" x2="168" y2="134" stroke="#0D0D0F" strokeOpacity="0.25" />
-          <line x1="284" y1="156" x2="232" y2="134" stroke="#0D7A5F" />
+          <circle cx="200" cy="120" r="38" fill="#14191F" />
+          <circle cx="200" cy="120" r="72" fill="none" stroke="#009ADE" strokeOpacity="0.45" strokeDasharray="4 4" />
+          <circle cx="98" cy="74" r="20" fill="#FFFFFF" stroke="#009ADE" strokeOpacity="0.55" />
+          <circle cx="302" cy="74" r="20" fill="#FFFFFF" stroke="#14191F" strokeOpacity="0.2" />
+          <circle cx="98" cy="166" r="20" fill="#FFFFFF" stroke="#FAD201" strokeWidth="1.5" />
+          <circle cx="302" cy="166" r="20" fill="#FFFFFF" stroke="#007A38" strokeWidth="1.5" />
+          <line x1="116" y1="84" x2="168" y2="106" stroke="#009ADE" strokeOpacity="0.55" />
+          <line x1="284" y1="84" x2="232" y2="106" stroke="#14191F" strokeOpacity="0.25" />
+          <line x1="116" y1="156" x2="168" y2="134" stroke="#FAD201" strokeOpacity="0.7" />
+          <line x1="284" y1="156" x2="232" y2="134" stroke="#007A38" />
           <text x="200" y="124" textAnchor="middle" className="fill-white text-[10px] font-mono">AGENT</text>
         </svg>
       </div>
@@ -217,20 +256,20 @@ export function CourseArtwork({
   }
 
   return (
-    <div className="relative w-full aspect-[16/10] bg-[#F4F5F7] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
+    <div className="relative w-full aspect-[16/10] bg-[#F4F7FA] border-b border-black/[0.06] overflow-hidden flex items-center justify-center">
       <svg viewBox="0 0 400 240" className="w-full h-full" aria-hidden="true">
-        <rect x="52" y="52" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.16" />
-        <rect x="155" y="52" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.16" />
-        <rect x="258" y="52" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#0D7A5F" strokeWidth="1.5" />
-        <rect x="52" y="128" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.16" />
-        <rect x="155" y="128" width="90" height="60" rx="8" fill="#0D0D0F" />
-        <rect x="258" y="128" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#0D0D0F" strokeOpacity="0.16" />
-        <text x="97" y="86" textAnchor="middle" className="fill-[#0D0D0F] text-[10px] font-mono">Education</text>
-        <text x="200" y="86" textAnchor="middle" className="fill-[#0D0D0F] text-[10px] font-mono">Agri</text>
-        <text x="303" y="86" textAnchor="middle" className="fill-[#0D7A5F] text-[10px] font-mono">Retail</text>
-        <text x="97" y="162" textAnchor="middle" className="fill-[#0D0D0F] text-[10px] font-mono">NGOs</text>
+        <rect x="52" y="52" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#009ADE" strokeOpacity="0.45" />
+        <rect x="155" y="52" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#14191F" strokeOpacity="0.16" />
+        <rect x="258" y="52" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#007A38" strokeWidth="1.5" />
+        <rect x="52" y="128" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#14191F" strokeOpacity="0.16" />
+        <rect x="155" y="128" width="90" height="60" rx="8" fill="#14191F" />
+        <rect x="258" y="128" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#FAD201" strokeWidth="1.5" />
+        <text x="97" y="86" textAnchor="middle" className="fill-[#0073A8] text-[10px] font-mono">Education</text>
+        <text x="200" y="86" textAnchor="middle" className="fill-[#14191F] text-[10px] font-mono">Agri</text>
+        <text x="303" y="86" textAnchor="middle" className="fill-[#007A38] text-[10px] font-mono">Retail</text>
+        <text x="97" y="162" textAnchor="middle" className="fill-[#14191F] text-[10px] font-mono">NGOs</text>
         <text x="200" y="162" textAnchor="middle" className="fill-white text-[10px] font-mono">Service</text>
-        <text x="303" y="162" textAnchor="middle" className="fill-[#0D0D0F] text-[10px] font-mono">Admin</text>
+        <text x="303" y="162" textAnchor="middle" className="fill-[#8A6D00] text-[10px] font-mono">Admin</text>
       </svg>
     </div>
   );
@@ -253,12 +292,12 @@ export function HeroSystemCanvas({ lang }: { lang: Language }) {
         ];
 
   return (
-    <div className="w-full h-full min-h-[340px] bg-[#F7F8F6] border border-black/[0.08] rounded-2xl p-6 lg:p-8 flex flex-col justify-between">
+    <div className="w-full h-full min-h-[340px] bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 lg:p-8 flex flex-col justify-between">
       <div className="flex items-center justify-between border-b border-black/[0.07] pb-4 mb-6">
         <span className="text-xs font-mono text-[#5D5D66]">
           {lang === 'en' ? '28-Day Practical Progression' : 'Urwego rw’imyigire y’iminsi 28'}
         </span>
-        <span className="text-xs font-mono text-[#0D7A5F] tabular-nums">
+        <span className="text-xs font-mono text-[#0073A8] tabular-nums font-semibold">
           {lang === 'en' ? 'Levels 1 -> 7' : 'Ibyiciro 1 -> 7'}
         </span>
       </div>
@@ -269,14 +308,20 @@ export function HeroSystemCanvas({ lang }: { lang: Language }) {
             key={step.code}
             className={`flex items-center justify-between gap-4 p-4 rounded-xl border transition-colors ${
               index === 3
-                ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                : 'bg-white text-[#0D0D0F] border-black/[0.07]'
+                ? 'bg-[#0D1218] text-white border-[#0D1218]'
+                : 'bg-white text-[#14191F] border-black/[0.07]'
             }`}
           >
             <div className="flex items-center gap-4 min-w-0">
               <span
-                className={`text-xs font-mono tabular-nums shrink-0 ${
-                  index === 3 ? 'text-[#34D399]' : 'text-[#0D7A5F]'
+                className={`text-xs font-mono tabular-nums shrink-0 font-semibold ${
+                  index === 3
+                    ? 'text-[#FAD201]'
+                    : index === 0
+                      ? 'text-[#0073A8]'
+                      : index === 1
+                        ? 'text-[#007A38]'
+                        : 'text-[#8A6D00]'
                 }`}
               >
                 {step.code}
@@ -294,7 +339,7 @@ export function HeroSystemCanvas({ lang }: { lang: Language }) {
             </div>
             <span
               className={`text-xs font-mono tabular-nums shrink-0 ${
-                index === 3 ? 'text-white/75' : 'text-[#5D5D66]'
+                index === 3 ? 'text-[#38BDF8]' : 'text-[#5D5D66]'
               }`}
             >
               {`W${index + 1}`}
@@ -305,7 +350,7 @@ export function HeroSystemCanvas({ lang }: { lang: Language }) {
 
       <div className="mt-6 pt-4 border-t border-black/[0.07] flex items-center justify-between text-xs text-[#5D5D66]">
         <span>{lang === 'en' ? '5 Practical Capstone Projects' : 'Imishinga ngiro 5'}</span>
-        <span className="font-mono tabular-nums text-[#0D0D0F]">1,000 RWF</span>
+        <span className="font-mono tabular-nums font-semibold text-[#14191F]">1,000 RWF</span>
       </div>
     </div>
   );
@@ -319,7 +364,7 @@ export function CertificateQrCode({ value }: { value: string }) {
     QRCode.toDataURL(value, {
       width: 140,
       margin: 1,
-      color: { dark: '#0D0D0F', light: '#FFFFFF' }
+      color: { dark: '#14191F', light: '#FFFFFF' }
     })
       .then((url) => {
         if (active) setDataUrl(url);
@@ -334,7 +379,7 @@ export function CertificateQrCode({ value }: { value: string }) {
 
   if (!dataUrl) {
     return (
-      <div className="w-24 h-24 rounded-lg border border-black/10 bg-[#F4F5F7] flex items-center justify-center text-[10px] font-mono text-[#5D5D66]">
+      <div className="w-24 h-24 rounded-lg border border-black/10 bg-[#EEF2F6] flex items-center justify-center text-[10px] font-mono text-[#5D5D66]">
         QR
       </div>
     );

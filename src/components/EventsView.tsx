@@ -295,7 +295,7 @@ export function EventsView({
           <button
             type="button"
             onClick={() => onBackToEvents?.()}
-            className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#0D0D0F]"
+            className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#14191F]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{lang === 'en' ? 'All Events & Programmes' : 'Ibikorwa n’Amahugurwa Yose'}</span>
@@ -303,11 +303,11 @@ export function EventsView({
 
           <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10 space-y-6">
             <div className="space-y-3">
-              <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+              <p className="text-sm font-mono uppercase text-[#007A38]">
                 {selectedProgrammeItem.typeLabel} · {selectedProgrammeItem.languageLabel} ·{' '}
                 {selectedProgrammeItem.dateLabel}
               </p>
-              <h1 className="text-[32px] sm:text-[44px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#0D0D0F]">
+              <h1 className="text-[32px] sm:text-[44px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#14191F]">
                 {lang === 'en' ? selectedProgrammeItem.titleEn : selectedProgrammeItem.titleRw}
               </h1>
               <p className="text-[17px] text-[#5D5D66] leading-relaxed max-w-3xl">
@@ -320,7 +320,7 @@ export function EventsView({
                 <p className="text-xs font-mono uppercase text-[#5D5D66] mb-1">
                   {lang === 'en' ? 'Schedule' : 'Igihe'}
                 </p>
-                <p className="font-semibold text-[#0D0D0F]">
+                <p className="font-semibold text-[#14191F]">
                   {selectedProgrammeItem.dateLabel} · {selectedProgrammeItem.timeLabel}
                 </p>
               </div>
@@ -328,7 +328,7 @@ export function EventsView({
                 <p className="text-xs font-mono uppercase text-[#5D5D66] mb-1">
                   {lang === 'en' ? 'Location' : 'Aho bibera'}
                 </p>
-                <p className="font-semibold text-[#0D0D0F]">
+                <p className="font-semibold text-[#14191F]">
                   {lang === 'en' ? selectedProgrammeItem.locationEn : selectedProgrammeItem.locationRw}
                 </p>
               </div>
@@ -336,7 +336,7 @@ export function EventsView({
                 <p className="text-xs font-mono uppercase text-[#5D5D66] mb-1">
                   {lang === 'en' ? 'Facilitator & Fee' : 'Umuyobozi & Ikiguzi'}
                 </p>
-                <p className="font-semibold text-[#0D0D0F]">
+                <p className="font-semibold text-[#14191F]">
                   {selectedProgrammeItem.speaker} ·{' '}
                   {selectedProgrammeItem.priceRwf > 0
                     ? `${selectedProgrammeItem.priceRwf.toLocaleString()} RWF`
@@ -348,8 +348,8 @@ export function EventsView({
             </div>
 
             {(selectedProgrammeItem.eligibilityEn || selectedProgrammeItem.eligibilityRw) && (
-              <div className="bg-[#FAFAFB] border border-black/[0.07] rounded-xl p-4 text-[15px] text-[#5D5D66]">
-                <strong className="text-[#0D0D0F]">
+              <div className="bg-[#F4F7FA] border border-black/[0.07] rounded-xl p-4 text-[15px] text-[#5D5D66]">
+                <strong className="text-[#14191F]">
                   {lang === 'en' ? 'Who should attend: ' : 'Abo bigenewe: '}
                 </strong>
                 {lang === 'en'
@@ -370,13 +370,13 @@ export function EventsView({
                       setDoneMessage(null);
                     }
                   }}
-                  className="px-6 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                  className="px-6 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                 >
                   {lang === 'en' ? 'Register for This Session' : 'Iyandikishe'}
                 </button>
               )}
               {isRegistered(selectedProgrammeItem.id) && (
-                <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0D7A5F]">
+                <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#007A38]">
                   <CheckCircle2 className="w-5 h-5" />
                   <span>{lang === 'en' ? 'You are registered' : 'Wariyandikishije'}</span>
                 </span>
@@ -417,8 +417,8 @@ export function EventsView({
               onClick={() => setFilter(tab.key as typeof filter)}
               className={`px-4 py-2.5 text-[15px] font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 filter === tab.key
-                  ? 'bg-[#0D7A5F] text-white'
-                  : 'bg-[#F4F5F7] text-[#4B4B55] hover:bg-[#EAECEF]'
+                  ? 'bg-[#007A38] text-white'
+                  : 'bg-[#EEF2F6] text-[#4B4B55] hover:bg-[#EAECEF]'
               }`}
             >
               {tab.label}
@@ -431,7 +431,7 @@ export function EventsView({
             value={formatFilter}
             onChange={(e) => setFormatFilter(e.target.value as typeof formatFilter)}
             aria-label={lang === 'en' ? 'Filter by event format' : 'Hitamo uburyo'}
-            className="px-4 py-2.5 text-[15px] bg-white border border-black/15 rounded-lg text-[#0D0D0F]"
+            className="px-4 py-2.5 text-[15px] bg-white border border-black/15 rounded-lg text-[#14191F]"
           >
             <option value="all">{lang === 'en' ? 'All formats' : 'Uburyo bwose'}</option>
             <option value="kigali">{lang === 'en' ? 'In-Person (Kigali)' : 'I Kigali'}</option>
@@ -444,7 +444,7 @@ export function EventsView({
               onClick={() => setViewMode('list')}
               aria-label="List view"
               className={`p-2 rounded-md ${
-                viewMode === 'list' ? 'bg-[#ECFDF5] text-[#0D7A5F]' : 'text-[#5D5D66]'
+                viewMode === 'list' ? 'bg-[#ECFDF5] text-[#007A38]' : 'text-[#5D5D66]'
               }`}
             >
               <ListIcon className="w-4 h-4" />
@@ -454,7 +454,7 @@ export function EventsView({
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
               className={`p-2 rounded-md ${
-                viewMode === 'grid' ? 'bg-[#ECFDF5] text-[#0D7A5F]' : 'text-[#5D5D66]'
+                viewMode === 'grid' ? 'bg-[#ECFDF5] text-[#007A38]' : 'text-[#5D5D66]'
               }`}
             >
               <LayoutGrid className="w-4 h-4" />
@@ -525,15 +525,15 @@ export function EventsView({
                 {/* Card Body */}
                 <div className="p-6 flex-1 flex flex-col justify-between gap-5">
                   <div>
-                    <p className="text-[15px] font-semibold text-[#0D7A5F] mb-1.5">
+                    <p className="text-[15px] font-semibold text-[#007A38] mb-1.5">
                       {formatLabel} · {evt.typeLabel} · {evt.languageLabel}
                     </p>
-                    <h2 className="text-[22px] sm:text-[24px] font-display font-bold text-[#0D0D0F] leading-[1.25] tracking-[-0.015em] mb-2.5">
+                    <h2 className="text-[22px] sm:text-[24px] font-display font-bold text-[#14191F] leading-[1.25] tracking-[-0.015em] mb-2.5">
                       {onOpenProgramme ? (
                         <button
                           type="button"
                           onClick={() => onOpenProgramme(evt.slug)}
-                          className="text-left hover:text-[#0D7A5F] transition-colors"
+                          className="text-left hover:text-[#007A38] transition-colors"
                         >
                           {lang === 'en' ? evt.titleEn : evt.titleRw}
                         </button>
@@ -573,7 +573,7 @@ export function EventsView({
                         <button
                           type="button"
                           onClick={() => setReplayEvent(evt)}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-[#0D7A5F] border border-[#0D7A5F]/40 hover:bg-[#ECFDF5] rounded-lg transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-[#007A38] border border-[#007A38]/40 hover:bg-[#ECFDF5] rounded-lg transition-colors whitespace-nowrap"
                         >
                           <RotateCcw className="w-4 h-4" />
                           <span>{lang === 'en' ? 'Replay' : 'Subiramo'}</span>
@@ -589,7 +589,7 @@ export function EventsView({
                         </span>
                       ) : registered ? (
                         <div className="flex flex-col items-end gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F]">
+                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#007A38]">
                             <CheckCircle2 className="w-4 h-4" />
                             <span>{lang === 'en' ? 'Registered' : 'Byemejwe'}</span>
                           </span>
@@ -599,7 +599,7 @@ export function EventsView({
                                 href={evt.meetingUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-sm font-medium text-[#0D7A5F] underline"
+                                className="text-sm font-medium text-[#007A38] underline"
                               >
                                 {lang === 'en' ? 'Join' : 'Injira'}
                               </a>
@@ -626,7 +626,7 @@ export function EventsView({
                               setDoneMessage(null);
                             }
                           }}
-                          className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap"
+                          className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap"
                         >
                           {lang === 'en' ? 'Register' : 'Iyandikishe'}
                         </button>
@@ -651,18 +651,18 @@ export function EventsView({
         >
           <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 sm:p-8 space-y-4">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-xl font-display font-bold text-[#0D0D0F]">
+              <h2 className="text-xl font-display font-bold text-[#14191F]">
                 {lang === 'en' ? 'Session Recording & Notes' : 'Inyandiko n’Amashusho y’Ikiganiro'}
               </h2>
               <button
                 type="button"
                 onClick={() => setReplayEvent(null)}
-                className="px-3 py-1.5 text-sm font-medium text-[#5D5D66] hover:text-[#0D0D0F] rounded-lg hover:bg-[#F4F5F7]"
+                className="px-3 py-1.5 text-sm font-medium text-[#5D5D66] hover:text-[#14191F] rounded-lg hover:bg-[#EEF2F6]"
               >
                 {lang === 'en' ? 'Close' : 'Funga'}
               </button>
             </div>
-            <p className="text-lg font-semibold text-[#0D0D0F]">
+            <p className="text-lg font-semibold text-[#14191F]">
               {lang === 'en' ? replayEvent.titleEn : replayEvent.titleRw}
             </p>
             <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -673,7 +673,7 @@ export function EventsView({
                 href={replayEvent.meetingUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
               >
                 <span>{lang === 'en' ? 'Watch Replay' : 'Reba Ikiganiro'}</span>
                 <ExternalLink className="w-4 h-4" />
@@ -698,13 +698,13 @@ export function EventsView({
         >
           <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 sm:p-8">
             <div className="flex items-center justify-between gap-4 mb-4">
-              <h2 className="text-xl font-display font-bold text-[#0D0D0F]">
+              <h2 className="text-xl font-display font-bold text-[#14191F]">
                 {lang === 'en' ? 'Confirm Event Registration' : 'Emeza Kwiyandikisha'}
               </h2>
               <button
                 type="button"
                 onClick={() => setRsvpEvent(null)}
-                className="px-3 py-1.5 text-sm font-medium text-[#5D5D66] hover:text-[#0D0D0F] rounded-lg hover:bg-[#F4F5F7]"
+                className="px-3 py-1.5 text-sm font-medium text-[#5D5D66] hover:text-[#14191F] rounded-lg hover:bg-[#EEF2F6]"
               >
                 {lang === 'en' ? 'Close' : 'Funga'}
               </button>
@@ -712,13 +712,13 @@ export function EventsView({
 
             {doneMessage ? (
               <div className="space-y-4">
-                <p className="text-[15px] text-[#0D7A5F] font-medium">{doneMessage}</p>
+                <p className="text-[15px] text-[#007A38] font-medium">{doneMessage}</p>
                 {rsvpEvent.meetingUrl && (
                   <a
                     href={rsvpEvent.meetingUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D7A5F] underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#007A38] underline"
                   >
                     <span>{lang === 'en' ? 'Save Session Link' : 'Bika Link y’Ikiganiro'}</span>
                     <ExternalLink className="w-4 h-4" />
@@ -727,7 +727,7 @@ export function EventsView({
                 <button
                   type="button"
                   onClick={() => setRsvpEvent(null)}
-                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] rounded-lg"
+                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] rounded-lg"
                 >
                   {lang === 'en' ? 'Done' : 'Byarangiye'}
                 </button>
@@ -735,7 +735,7 @@ export function EventsView({
             ) : (
               <form onSubmit={handleConfirmRsvp} className="space-y-5">
                 <div>
-                  <p className="text-lg font-semibold text-[#0D0D0F]">
+                  <p className="text-lg font-semibold text-[#14191F]">
                     {lang === 'en' ? rsvpEvent.titleEn : rsvpEvent.titleRw}
                   </p>
                   <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -744,7 +744,7 @@ export function EventsView({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-[#0D0D0F] mb-2">
+                  <label className="block text-sm font-semibold text-[#14191F] mb-2">
                     {lang === 'en' ? 'Attendance preference' : 'Uko uzitabira'}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -753,8 +753,8 @@ export function EventsView({
                       onClick={() => setAttendanceMode('online')}
                       className={`min-h-[44px] px-4 py-2.5 text-[15px] font-medium rounded-lg border ${
                         attendanceMode === 'online'
-                          ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                          : 'bg-white text-[#0D0D0F] border-black/15'
+                          ? 'bg-[#007A38] text-white border-[#007A38]'
+                          : 'bg-white text-[#14191F] border-black/15'
                       }`}
                     >
                       {lang === 'en' ? 'Online Stream' : 'Kuri Interineti'}
@@ -764,8 +764,8 @@ export function EventsView({
                       onClick={() => setAttendanceMode('kigali_in_person')}
                       className={`min-h-[44px] px-4 py-2.5 text-[15px] font-medium rounded-lg border ${
                         attendanceMode === 'kigali_in_person'
-                          ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                          : 'bg-white text-[#0D0D0F] border-black/15'
+                          ? 'bg-[#007A38] text-white border-[#007A38]'
+                          : 'bg-white text-[#14191F] border-black/15'
                       }`}
                     >
                       {lang === 'en' ? 'Kigali In-Person' : 'I Kigali Imbonankubone'}
@@ -782,7 +782,7 @@ export function EventsView({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                 >
                   {saving
                     ? lang === 'en'

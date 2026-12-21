@@ -874,14 +874,14 @@ export function CoursesView({
           <button
             type="button"
             onClick={() => onSelectDay(null)}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#5D5D66] hover:text-[#0D0D0F]"
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#5D5D66] hover:text-[#14191F]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{lang === 'en' ? 'Back to Course Syllabus' : 'Subira ku rutonde rw’amasomo'}</span>
           </button>
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 sm:p-12 text-center space-y-4">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-8 sm:p-12 text-center space-y-4">
             <Lock className="w-8 h-8 text-[#5D5D66] mx-auto" />
-            <h2 className="text-[24px] tracking-[-0.02em] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[24px] tracking-[-0.02em] font-display font-bold text-[#14191F]">
               {lang === 'en'
                 ? `Day ${selectedDay} is not published yet`
                 : `Umunsi wa ${selectedDay} nturashyirwa ahagaragara`}
@@ -894,7 +894,7 @@ export function CoursesView({
             <button
               type="button"
               onClick={() => onSelectDay(null)}
-              className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+              className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
             >
               {lang === 'en' ? 'View Published Lessons' : 'Reba amasomo yashyizwe ahagaragara'}
             </button>
@@ -1063,13 +1063,13 @@ export function CoursesView({
     });
 
     const renderNavigatorRail = () => (
-      <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 space-y-3">
+      <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[15px] font-mono text-[#0D7A5F] uppercase">
+            <p className="text-[15px] font-mono text-[#007A38] uppercase">
               {activeCourse.code} · {lang === 'en' ? 'Navigator' : 'Amasomo'}
             </p>
-            <p className="text-sm font-semibold text-[#0D0D0F] tabular-nums">
+            <p className="text-sm font-semibold text-[#14191F] tabular-nums">
               {activeEnrollment
                 ? `${Math.min(
                     totalCourseDays,
@@ -1084,7 +1084,7 @@ export function CoursesView({
           <button
             type="button"
             onClick={() => onSelectDay(null)}
-            className="text-sm font-medium text-[#5D5D66] hover:text-[#0D0D0F]"
+            className="text-sm font-medium text-[#5D5D66] hover:text-[#14191F]"
           >
             {lang === 'en' ? 'Syllabus' : 'Urutonde'}
           </button>
@@ -1107,7 +1107,7 @@ export function CoursesView({
             onClick={() => setRailWeekFilter('all')}
             className={`px-2 py-1 text-[15px] font-mono rounded-md border ${
               railWeekFilter === 'all'
-                ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                ? 'bg-[#14191F] text-white border-[#14191F]'
                 : 'bg-white text-[#5D5D66] border-black/10'
             }`}
           >
@@ -1120,7 +1120,7 @@ export function CoursesView({
               onClick={() => setRailWeekFilter(wk)}
               className={`px-2 py-1 text-[15px] font-mono rounded-md border ${
                 railWeekFilter === wk
-                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                  ? 'bg-[#14191F] text-white border-[#14191F]'
                   : 'bg-white text-[#5D5D66] border-black/10'
               }`}
             >
@@ -1142,15 +1142,15 @@ export function CoursesView({
                 }}
                 className={`w-full px-3 py-2 rounded-xl border text-left transition-colors flex items-start justify-between gap-2 ${
                   isCurrent
-                    ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                    ? 'bg-[#14191F] text-white border-[#14191F]'
                     : item.dayDone
-                      ? 'bg-[#ECFDF5]/80 border-[#0D7A5F]/25 text-[#0D0D0F]'
-                      : 'bg-white border-black/[0.08] text-[#0D0D0F] hover:border-black/25'
+                      ? 'bg-[#ECFDF5]/80 border-[#007A38]/25 text-[#14191F]'
+                      : 'bg-white border-black/[0.08] text-[#14191F] hover:border-black/25'
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[15px] font-mono tabular-nums">
-                    <span className={isCurrent ? 'text-[#34D399]' : 'text-[#0D7A5F]'}>
+                    <span className={isCurrent ? 'text-[#34D399]' : 'text-[#007A38]'}>
                       D{item.dayNum}
                     </span>
                     {item.daySample && !hasFullAccess && (
@@ -1163,7 +1163,7 @@ export function CoursesView({
                 </div>
                 <span className="shrink-0 mt-0.5">
                   {item.dayDone ? (
-                    <Check className={`w-3.5 h-3.5 ${isCurrent ? 'text-[#34D399]' : 'text-[#0D7A5F]'}`} />
+                    <Check className={`w-3.5 h-3.5 ${isCurrent ? 'text-[#34D399]' : 'text-[#007A38]'}`} />
                   ) : item.timeLocked ? (
                     <Clock className="w-3.5 h-3.5 opacity-70" />
                   ) : !item.dayUnlocked ? (
@@ -1188,7 +1188,7 @@ export function CoursesView({
             <button
               type="button"
               onClick={() => onSelectDay(null)}
-              className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#0D0D0F] transition-colors"
+              className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#14191F] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{lang === 'en' ? 'Syllabus' : 'Urutonde'}</span>
@@ -1231,7 +1231,7 @@ export function CoursesView({
             <p className="text-sm font-mono uppercase text-[#B45309] mb-2">
               {lang === 'en' ? 'Scheduled Release' : 'Isomo Rifungiwe Igihe'}
             </p>
-            <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F] mb-3">
+            <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F] mb-3">
               {lang === 'en'
                 ? `Day ${displayDay}: ${displayTitle}`
                 : `Umunsi wa ${displayDay}: ${displayTitle}`}
@@ -1245,7 +1245,7 @@ export function CoursesView({
               <button
                 type="button"
                 onClick={() => onSelectDay(null)}
-                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329] transition-colors"
+                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329] transition-colors"
               >
                 {lang === 'en' ? 'Return to Course Syllabus' : 'Subira ku Rutonde rw’Amasomo'}
               </button>
@@ -1253,7 +1253,7 @@ export function CoursesView({
                 <button
                   type="button"
                   onClick={() => onSelectDay(1)}
-                  className="px-4 py-2.5 text-[15px] font-medium text-[#0D0D0F] bg-white border border-black/15 rounded-lg hover:border-black/30"
+                  className="px-4 py-2.5 text-[15px] font-medium text-[#14191F] bg-white border border-black/15 rounded-lg hover:border-black/30"
                 >
                   {lang === 'en' ? 'Open Day 1' : 'Soma Umunsi wa 1'}
                 </button>
@@ -1261,9 +1261,9 @@ export function CoursesView({
             </div>
           </div>
         ) : !unlocked ? (
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 sm:p-12 text-center max-w-2xl mx-auto">
-            <Lock className="w-8 h-8 text-[#0D0D0F] mx-auto mb-4" />
-            <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F] mb-3">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-8 sm:p-12 text-center max-w-2xl mx-auto">
+            <Lock className="w-8 h-8 text-[#14191F] mx-auto mb-4" />
+            <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F] mb-3">
               {lang === 'en'
                 ? `Day ${displayDay}: ${displayTitle}`
                 : `Umunsi wa ${displayDay}: ${displayTitle}`}
@@ -1284,7 +1284,7 @@ export function CoursesView({
                     onSelectDay(null);
                   }
                 }}
-                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329] transition-colors"
+                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329] transition-colors"
               >
                 {user
                   ? lang === 'en'
@@ -1297,7 +1297,7 @@ export function CoursesView({
               <button
                 type="button"
                 onClick={() => onSelectDay(1)}
-                className="px-4 py-2.5 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/30"
+                className="px-4 py-2.5 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/30"
               >
                 {lang === 'en' ? 'Read Day 1 Sample' : 'Soma Umunsi wa 1 ku buntu'}
               </button>
@@ -1307,7 +1307,7 @@ export function CoursesView({
           <article className="space-y-8">
             <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-[#0D7A5F] mb-2">
+                <p className="text-sm font-medium text-[#007A38] mb-2">
                   {activeCourse.title[lang]}
                   {structuredRec?.isSample || (activeCourse.id === 'challenge-28' && lesson.isSample)
                     ? lang === 'en'
@@ -1315,7 +1315,7 @@ export function CoursesView({
                       : ' · Isomo ry’igerageza'
                     : ''}
                 </p>
-                <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#0D0D0F] text-balance mb-4">
+                <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#14191F] text-balance mb-4">
                   {lang === 'en'
                     ? `Day ${displayDay}: ${displayTitle}`
                     : `Umunsi wa ${displayDay}: ${displayTitle}`}
@@ -1332,8 +1332,8 @@ export function CoursesView({
                   onClick={() => handleSaveStudyNote(!noteBookmarked)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border shrink-0 transition-colors ${
                     noteBookmarked
-                      ? 'bg-[#ECFDF5] border-[#0D7A5F]/40 text-[#0D7A5F]'
-                      : 'bg-white border-black/15 text-[#0D0D0F] hover:border-black/30'
+                      ? 'bg-[#ECFDF5] border-[#007A38]/40 text-[#007A38]'
+                      : 'bg-white border-black/15 text-[#14191F] hover:border-black/30'
                   }`}
                 >
                   <Bookmark className="w-3.5 h-3.5" />
@@ -1351,13 +1351,13 @@ export function CoursesView({
             </header>
 
             {/* In-Lesson Quick Jump Strip & Low-Bandwidth / Deliverable Summary */}
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 space-y-3">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-4 space-y-3">
               {(displayDeliverable || displayWorksheet) && (
                 <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                   <div className="space-y-0.5">
                     {displayDeliverable && (
-                      <p className="text-[#0D0D0F]">
-                        <strong className="text-[#0D7A5F]">
+                      <p className="text-[#14191F]">
+                        <strong className="text-[#007A38]">
                           {lang === 'en' ? 'Expected Deliverable: ' : 'Umwitozo Usabwa: '}
                         </strong>
                         {displayDeliverable}
@@ -1397,7 +1397,7 @@ export function CoursesView({
                     <a
                       key={anchor.href}
                       href={anchor.href}
-                      className="px-2.5 py-1 rounded-md bg-white border border-black/10 text-[#0D0D0F] hover:border-[#0D7A5F]"
+                      className="px-2.5 py-1 rounded-md bg-white border border-black/10 text-[#14191F] hover:border-[#007A38]"
                     >
                       {anchor.label}
                     </a>
@@ -1407,14 +1407,14 @@ export function CoursesView({
             </div>
 
             {displayObjectives.length > 0 && (
-              <section id="sec-objectives" className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6">
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-3">
+              <section id="sec-objectives" className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-3">
                   {lang === 'en' ? '01. Learning Objectives' : '01. Intego z’Isomo'}
                 </h2>
                 <ul className="space-y-2">
                   {displayObjectives.map((obj) => (
                     <li key={obj} className="text-[15px] text-[#5D5D66] flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0 mt-0.5" />
                       <span>{obj}</span>
                     </li>
                   ))}
@@ -1433,7 +1433,7 @@ export function CoursesView({
                 {/* Simple vs Technical Explanation */}
                 <section id="sec-explanations" className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="border border-black/[0.08] rounded-2xl p-6">
-                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
                       {lang === 'en' ? '02. Simple Explanation' : '02. Ibisobanuro Byoroshye'}
                     </h2>
                     <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -1441,7 +1441,7 @@ export function CoursesView({
                     </p>
                   </div>
                   <div className="border border-black/[0.08] rounded-2xl p-6">
-                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
                       {lang === 'en' ? '03. Technical Explanation' : '03. Ibisobanuro by’Ubuhanga'}
                     </h2>
                     <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -1452,19 +1452,19 @@ export function CoursesView({
 
                 {/* Real-World & Rwanda Examples */}
                 <section id="sec-examples" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6">
-                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+                  <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6">
+                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
                       {lang === 'en' ? '04. Global Real-World Example' : '04. Urugero Rusanzwe ku Isi'}
                     </h2>
                     <p className="text-[15px] text-[#5D5D66] leading-relaxed">
                       {lesson.realWorldExample[lang]}
                     </p>
                   </div>
-                  <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-2xl p-6">
-                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+                  <div className="bg-[#ECF9F2] border border-[#007A38]/20 rounded-2xl p-6">
+                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
                       {lang === 'en' ? '05. Rwanda-Relevant Example' : '05. Urugero rwo mu Rwanda'}
                     </h2>
-                    <p className="text-[15px] text-[#0D0D0F]/85 leading-relaxed">
+                    <p className="text-[15px] text-[#14191F]/85 leading-relaxed">
                       {lesson.rwandaExample[lang]}
                     </p>
                   </div>
@@ -1473,7 +1473,7 @@ export function CoursesView({
                 {/* Practical Demonstration & Tools */}
                 <section id="sec-exercise" className="border border-black/[0.08] rounded-2xl p-6 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                       {lang === 'en'
                         ? '06. Practical Demonstration & Step-by-Step Exercise'
                         : '06. Umwitozo Ngiro n’Intambwe'}
@@ -1487,8 +1487,8 @@ export function CoursesView({
                   </p>
                   <ol className="space-y-2.5 pt-2">
                     {lesson.exerciseSteps[lang].map((step, idx) => (
-                      <li key={step} className="text-[15px] text-[#0D0D0F] flex items-start gap-3">
-                        <span className="font-mono text-sm text-[#0D7A5F] tabular-nums mt-0.5">
+                      <li key={step} className="text-[15px] text-[#14191F] flex items-start gap-3">
+                        <span className="font-mono text-sm text-[#007A38] tabular-nums mt-0.5">
                           {`0${idx + 1}.`}
                         </span>
                         <span>{step}</span>
@@ -1496,7 +1496,7 @@ export function CoursesView({
                     ))}
                   </ol>
 
-                  <div className="bg-[#0D0D0F] text-white rounded-xl p-5 mt-4">
+                  <div className="bg-[#14191F] text-white rounded-xl p-5 mt-4">
                     <div className="flex items-center justify-between gap-4 mb-3">
                       <span className="text-sm font-mono text-white/70">
                         {lang === 'en'
@@ -1530,7 +1530,7 @@ export function CoursesView({
                 {/* Common Mistakes & Risks */}
                 <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="border border-black/[0.08] rounded-2xl p-6">
-                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-3">
+                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-3">
                       {lang === 'en' ? '07. Common Mistakes' : '07. Amakosa Akunze Gukorwa'}
                     </h2>
                     <ul className="space-y-2 text-[15px] text-[#5D5D66]">
@@ -1540,7 +1540,7 @@ export function CoursesView({
                     </ul>
                   </div>
                   <div className="border border-black/[0.08] rounded-2xl p-6">
-                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-3">
+                    <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-3">
                       {lang === 'en' ? '08. Limitations & Privacy Risks' : '08. Imipaka n’Umutekano'}
                     </h2>
                     <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -1550,11 +1550,11 @@ export function CoursesView({
                 </section>
 
                 {/* Knowledge Check */}
-                <section id="sec-check" className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6">
-                  <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+                <section id="sec-check" className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6">
+                  <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
                     {lang === 'en' ? '09. Knowledge Check' : '09. Isuzuma ry’Isomo'}
                   </h2>
-                  <p className="text-base font-medium text-[#0D0D0F] mb-4">
+                  <p className="text-base font-medium text-[#14191F] mb-4">
                     {lesson.knowledgeCheck.question[lang]}
                   </p>
                   <div className="space-y-2">
@@ -1571,9 +1571,9 @@ export function CoursesView({
                           className={`w-full text-left px-4 py-3 rounded-xl border text-[15px] transition-colors ${
                             isPicked
                               ? isCorrect
-                                ? 'bg-[#ECFDF5] border-[#0D7A5F] text-[#0D0D0F]'
-                                : 'bg-[#FEF2F2] border-[#DC2626] text-[#0D0D0F]'
-                              : 'bg-white border-black/[0.08] text-[#0D0D0F] hover:border-black/25'
+                                ? 'bg-[#ECFDF5] border-[#007A38] text-[#14191F]'
+                                : 'bg-[#FEF2F2] border-[#DC2626] text-[#14191F]'
+                              : 'bg-white border-black/[0.08] text-[#14191F] hover:border-black/25'
                           }`}
                         >
                           {opt}
@@ -1583,7 +1583,7 @@ export function CoursesView({
                   </div>
                   {chosenOption !== null && (
                     <p className="mt-4 text-sm text-[#5D5D66] leading-relaxed">
-                      <strong className="text-[#0D0D0F]">
+                      <strong className="text-[#14191F]">
                         {chosenOption === lesson.knowledgeCheck.correctIndex
                           ? lang === 'en'
                             ? 'Correct: '
@@ -1601,12 +1601,12 @@ export function CoursesView({
 
             {/* Personal Study Notes (Authenticated Learners) */}
             {user && (
-              <section className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-3">
+              <section className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                  <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                     {lang === 'en' ? 'Personal Study Notes' : 'Inyandiko Zawe bwite'}
                   </h2>
-                  {noteSavedMsg && <span className="text-sm text-[#0D7A5F]">{noteSavedMsg}</span>}
+                  {noteSavedMsg && <span className="text-sm text-[#007A38]">{noteSavedMsg}</span>}
                 </div>
                 <textarea
                   rows={3}
@@ -1624,7 +1624,7 @@ export function CoursesView({
                     type="button"
                     disabled={savingNote}
                     onClick={() => handleSaveStudyNote(noteBookmarked)}
-                    className="px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                    className="px-4 py-2 text-sm font-medium text-white bg-[#14191F] rounded-lg"
                   >
                     {savingNote
                       ? lang === 'en'
@@ -1638,7 +1638,7 @@ export function CoursesView({
                     <button
                       type="button"
                       onClick={() => onNavigate('dashboard')}
-                      className="inline-flex items-center gap-1.5 text-sm text-[#5D5D66] hover:text-[#0D0D0F]"
+                      className="inline-flex items-center gap-1.5 text-sm text-[#5D5D66] hover:text-[#14191F]"
                     >
                       <Flag className="w-3.5 h-3.5" />
                       <span>{lang === 'en' ? 'Report Lesson Issue' : 'Menyesha Ikibazo mu Isomo'}</span>
@@ -1650,14 +1650,14 @@ export function CoursesView({
 
             {/* Post-Completion Guidance Card */}
             {isCompleted && (
-              <section className="bg-[#ECFDF5] border border-[#0D7A5F]/25 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <section className="bg-[#ECFDF5] border border-[#007A38]/25 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-[15px] font-semibold text-[#0D7A5F]">
+                  <p className="text-[15px] font-semibold text-[#007A38]">
                     {lang === 'en'
                       ? `Day ${displayDay} Completed`
                       : `Umunsi wa ${displayDay} Wararangiye`}
                   </p>
-                  <p className="text-sm text-[#0D0D0F]/80 mt-0.5">
+                  <p className="text-sm text-[#14191F]/80 mt-0.5">
                     {displayDay < totalCourseDays
                       ? lang === 'en'
                         ? `Continue to Day ${displayDay + 1} or check weekly assessments & projects in your Learner Portal.`
@@ -1671,7 +1671,7 @@ export function CoursesView({
                   <button
                     type="button"
                     onClick={() => onNavigate('dashboard')}
-                    className="px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg shrink-0"
+                    className="px-4 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg shrink-0"
                   >
                     {lang === 'en' ? 'Open Assessments' : 'Fungura Amasuzuma'}
                   </button>
@@ -1681,11 +1681,11 @@ export function CoursesView({
 
             {/* Day 1 Viral Referral Hook */}
             {platformSettings?.enableReferrals !== false && displayDay === 1 && (
-              <section className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <section className="bg-[#ECF9F2] border border-[#007A38]/20 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <Gift className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
+                  <Gift className="w-5 h-5 text-[#007A38] shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[15px] font-semibold text-[#0D0D0F]">
+                    <p className="text-[15px] font-semibold text-[#14191F]">
                       {lang === 'en'
                         ? `Enjoyed Day 1? Invite a friend (${platformSettings?.referralDiscountPercent ?? 10}% off + ${platformSettings?.referralRewardRwf ?? 250} RWF reward)`
                         : `Wishimiye Umunsi wa 1? Tumira inshuti (${platformSettings?.referralDiscountPercent ?? 10}% igabanyirizwa + ${platformSettings?.referralRewardRwf ?? 250} RWF)`}
@@ -1717,7 +1717,7 @@ export function CoursesView({
                         })}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
@@ -1744,7 +1744,7 @@ export function CoursesView({
                     <button
                       type="button"
                       onClick={() => onOpenReferAndEarn?.()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                     >
                       <Gift className="w-4 h-4" />
                       <span>{lang === 'en' ? 'Get My Referral Link' : 'Bona Link Yo Gutumira'}</span>
@@ -1758,7 +1758,7 @@ export function CoursesView({
             <section className="border-t border-black/[0.08] pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               {!useStructuredReader ? (
                 <div>
-                  <p className="text-sm font-semibold text-[#0D0D0F] mb-1">
+                  <p className="text-sm font-semibold text-[#14191F] mb-1">
                     {lang === 'en' ? 'Reflection Question' : 'Ikibazo cyo Gutekerezaho'}
                   </p>
                   <p className="text-[15px] text-[#5D5D66] max-w-xl">
@@ -1774,7 +1774,7 @@ export function CoursesView({
                   <button
                     type="button"
                     onClick={() => onSelectDay(displayDay - 1)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/30 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/30 whitespace-nowrap"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>{lang === 'en' ? `Day ${displayDay - 1}` : `Umunsi ${displayDay - 1}`}</span>
@@ -1788,8 +1788,8 @@ export function CoursesView({
                     onClick={() => handleMarkDayComplete(displayDay)}
                     className={`px-4 py-2.5 text-[15px] font-medium rounded-lg transition-colors whitespace-nowrap ${
                       isCompleted
-                        ? 'bg-[#ECFDF5] text-[#0D7A5F] border border-[#0D7A5F]/30'
-                        : 'bg-[#0D7A5F] text-white hover:bg-[#0B664F]'
+                        ? 'bg-[#ECFDF5] text-[#007A38] border border-[#007A38]/30'
+                        : 'bg-[#007A38] text-white hover:bg-[#00662F]'
                     }`}
                   >
                     {isCompleted
@@ -1810,7 +1810,7 @@ export function CoursesView({
                   <button
                     type="button"
                     onClick={() => onSelectDay(displayDay + 1)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329] transition-colors whitespace-nowrap"
                   >
                     <span>
                       {lang === 'en' ? `Day ${displayDay + 1}` : `Umunsi wa ${displayDay + 1}`}
@@ -1851,7 +1851,7 @@ export function CoursesView({
         <button
           type="button"
           onClick={() => onSelectCourse(null)}
-          className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#0D0D0F] transition-colors mb-8"
+          className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#14191F] transition-colors mb-8"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{lang === 'en' ? 'All courses' : 'Amasomo yose'}</span>
@@ -1859,11 +1859,11 @@ export function CoursesView({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-12 border-b border-black/[0.08]">
           <div className="lg:col-span-7">
-            <p className="text-sm font-mono text-[#0D7A5F] mb-2">
+            <p className="text-sm font-mono text-[#007A38] mb-2">
               {activeCourse.code} · {activeCourse.levelRange} · {activeCourse.durationDays}{' '}
               {lang === 'en' ? 'Days' : 'Iminsi'}
             </p>
-            <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-[-0.03em] leading-[1.06] text-[#0D0D0F] text-balance mb-4">
+            <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-[-0.03em] leading-[1.06] text-[#14191F] text-balance mb-4">
               {activeCourse.title[lang]}
             </h1>
             <p className="text-base text-[#5D5D66] leading-relaxed mb-6">
@@ -1871,8 +1871,8 @@ export function CoursesView({
             </p>
 
             {displayPrerequisites && (
-              <div className="mb-6 bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 text-sm text-[#5D5D66]">
-                <strong className="text-[#0D0D0F]">
+              <div className="mb-6 bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 text-sm text-[#5D5D66]">
+                <strong className="text-[#14191F]">
                   {lang === 'en' ? 'Prerequisites: ' : 'Ibisabwa mbere: '}
                 </strong>
                 {displayPrerequisites}
@@ -1881,21 +1881,21 @@ export function CoursesView({
 
             {activeCohorts.length > 0 && (
               <div className="mb-6 space-y-2">
-                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                   {lang === 'en' ? 'Upcoming & Active Cohorts' : 'Ibyiciro biriho'}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {activeCohorts.map((ch) => (
                     <div
                       key={ch.id}
-                      className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl px-4 py-3 text-sm"
+                      className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl px-4 py-3 text-sm"
                     >
-                      <p className="font-semibold text-[#0D0D0F]">{ch.name}</p>
+                      <p className="font-semibold text-[#14191F]">{ch.name}</p>
                       <p className="text-[#5D5D66] font-mono mt-0.5">
                         {ch.startDate} → {ch.endDate} · {ch.status}
                       </p>
                       {ch.instructorName && (
-                        <p className="text-[#0D7A5F] mt-0.5">{ch.instructorName}</p>
+                        <p className="text-[#007A38] mt-0.5">{ch.instructorName}</p>
                       )}
                     </div>
                   ))}
@@ -1904,7 +1904,7 @@ export function CoursesView({
             )}
 
             <div className="flex items-center justify-between gap-3 mb-3">
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 {lang === 'en'
                   ? `Learning Outcomes (${activeCourse.outcomes[lang].length})`
                   : `Icyo uzageraho (${activeCourse.outcomes[lang].length})`}
@@ -1913,7 +1913,7 @@ export function CoursesView({
                 <button
                   type="button"
                   onClick={() => setShowAllOutcomes((v) => !v)}
-                  className="text-sm font-medium text-[#0D7A5F] hover:underline"
+                  className="text-sm font-medium text-[#007A38] hover:underline"
                 >
                   {showAllOutcomes
                     ? lang === 'en'
@@ -1931,15 +1931,15 @@ export function CoursesView({
                 : activeCourse.outcomes[lang].slice(0, 5)
               ).map((outcome) => (
                 <li key={outcome} className="text-[15px] text-[#5D5D66] flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0 mt-0.5" />
                   <span>{outcome}</span>
                 </li>
               ))}
             </ul>
 
             {activeCourse.audience[lang].length > 0 && (
-              <div className="mb-6 bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4">
-                <p className="text-sm font-semibold text-[#0D0D0F] mb-2">
+              <div className="mb-6 bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4">
+                <p className="text-sm font-semibold text-[#14191F] mb-2">
                   {lang === 'en' ? 'Target Learners' : 'Abo isomo rigenewe'}
                 </p>
                 <p className="text-sm text-[#5D5D66] leading-relaxed">
@@ -1948,13 +1948,13 @@ export function CoursesView({
               </div>
             )}
 
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex items-start gap-3">
-              <div className="flex items-center gap-1 text-[#0D0D0F] shrink-0 mt-0.5">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 flex items-start gap-3">
+              <div className="flex items-center gap-1 text-[#14191F] shrink-0 mt-0.5">
                 <Smartphone className="w-4 h-4" />
                 <Laptop className="w-4 h-4" />
               </div>
               <p className="text-sm text-[#5D5D66] leading-relaxed">
-                <strong className="text-[#0D0D0F]">
+                <strong className="text-[#14191F]">
                   {lang === 'en' ? 'Device requirements: ' : 'Ibikoresho bikenewe: '}
                 </strong>
                 {activeCourse.deviceNote[lang]}
@@ -1974,8 +1974,8 @@ export function CoursesView({
                 <CourseArtwork category={activeCourse.category} code={activeCourse.code} />
               )}
               {activeCourse.promoVideoUrl && (
-                <div className="p-4 border-b border-black/[0.08] bg-[#F9F9FB] space-y-2">
-                  <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                <div className="p-4 border-b border-black/[0.08] bg-[#F4F7FA] space-y-2">
+                  <p className="text-xs font-mono uppercase text-[#007A38]">
                     {lang === 'en' ? 'Course Intro Video' : 'Amashusho atangira isomo'}
                   </p>
                   <VideoStreamPlayer
@@ -2000,7 +2000,7 @@ export function CoursesView({
                           ? 'Planned tuition'
                           : 'Ikiguzi giteganyijwe'}
                     </p>
-                    <p className="text-2xl font-display font-semibold text-[#0D0D0F] tabular-nums">
+                    <p className="text-2xl font-display font-semibold text-[#14191F] tabular-nums">
                       {isFreeCourse
                         ? lang === 'en'
                           ? 'Free'
@@ -2008,7 +2008,7 @@ export function CoursesView({
                         : `${activeCourse.priceRwf.toLocaleString()} RWF`}
                     </p>
                   </div>
-                  <span className="text-sm font-mono text-[#0D7A5F]">
+                  <span className="text-sm font-mono text-[#007A38]">
                     {activeCourse.status === 'active'
                       ? lang === 'en'
                         ? 'EN + RW Bilingual'
@@ -2022,7 +2022,7 @@ export function CoursesView({
                 {activeCourse.status === 'active' ? (
                   hasFullAccess || isFreeCourse ? (
                     <div className="space-y-3">
-                      <div className="bg-[#ECFDF5] border border-[#0D7A5F]/25 rounded-xl p-3.5 text-sm text-[#0D0D0F]">
+                      <div className="bg-[#ECFDF5] border border-[#007A38]/25 rounded-xl p-3.5 text-sm text-[#14191F]">
                         {activeEnrollment
                           ? lang === 'en'
                             ? `Enrolled · ${completedCount} of ${activeCourse.durationDays} days completed`
@@ -2045,7 +2045,7 @@ export function CoursesView({
                           type="button"
                           disabled={freeEnrolling}
                           onClick={handleFreeEnroll}
-                          className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                          className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                         >
                           {freeEnrolling
                             ? 'Enrolling...'
@@ -2061,7 +2061,7 @@ export function CoursesView({
                             lastVisitedByCourse[activeCourse.id] || activeEnrollment?.currentDay || 1
                           )
                         }
-                        className="w-full px-4 py-3 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329] transition-colors"
+                        className="w-full px-4 py-3 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329] transition-colors"
                       >
                         {lang === 'en'
                           ? `Continue Day ${lastVisitedByCourse[activeCourse.id] || activeEnrollment?.currentDay || 1}`
@@ -2070,7 +2070,7 @@ export function CoursesView({
                     </div>
                   ) : pendingEnrollment ? (
                     <div className="space-y-3">
-                      <div className="bg-[#FFFBEB] border border-[#D97706]/30 rounded-xl p-3.5 text-sm text-[#0D0D0F] space-y-1">
+                      <div className="bg-[#FFFBEB] border border-[#D97706]/30 rounded-xl p-3.5 text-sm text-[#14191F] space-y-1">
                         <p className="font-semibold">
                           {lang === 'en'
                             ? 'Payment Request Pending Verification'
@@ -2088,7 +2088,7 @@ export function CoursesView({
                       <button
                         type="button"
                         onClick={() => onSelectDay(1)}
-                        className="w-full px-4 py-2.5 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/30 transition-colors"
+                        className="w-full px-4 py-2.5 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/30 transition-colors"
                       >
                         {lang === 'en' ? 'Read Free Sample Lesson (Day 1)' : 'Soma Isomo rya 1 ku Buntu'}
                       </button>
@@ -2105,7 +2105,7 @@ export function CoursesView({
                             setCheckoutOpen(true);
                           }
                         }}
-                        className="w-full px-4 py-3 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329] transition-colors"
+                        className="w-full px-4 py-3 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329] transition-colors"
                       >
                         {user
                           ? lang === 'en'
@@ -2121,7 +2121,7 @@ export function CoursesView({
                           trackEvent('sample_lesson_click', { course_id: activeCourse.id, day: 1 });
                           onSelectDay(1);
                         }}
-                        className="w-full px-4 py-2.5 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/30 transition-colors"
+                        className="w-full px-4 py-2.5 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/30 transition-colors"
                       >
                         {lang === 'en' ? 'Read Free Sample Lesson (Day 1)' : 'Soma Isomo rya 1 ku Buntu'}
                       </button>
@@ -2134,7 +2134,7 @@ export function CoursesView({
                       setWaitlistCourse(activeCourse);
                       setWaitlistDone(false);
                     }}
-                    className="w-full px-4 py-3 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329] transition-colors"
+                    className="w-full px-4 py-3 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329] transition-colors"
                   >
                     {lang === 'en' ? 'Join Upcoming Cohort Waitlist' : 'Iyandikishe ku rutonde rw’abategereje'}
                   </button>
@@ -2187,13 +2187,13 @@ export function CoursesView({
           return (
             <section className="pt-8 space-y-6">
               {/* Quick Navigation Strip */}
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {(hasStructured || activeCourse.id === 'challenge-28') && (
                     <button
                       type="button"
                       onClick={() => onSelectDay(resumeDay)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                     >
                       <Play className="w-3.5 h-3.5" />
                       <span>
@@ -2213,7 +2213,7 @@ export function CoursesView({
                           key={sDay}
                           type="button"
                           onClick={() => onSelectDay(sDay)}
-                          className="px-2.5 py-1.5 font-mono text-sm bg-white border border-black/15 rounded-lg hover:border-[#0D7A5F]"
+                          className="px-2.5 py-1.5 font-mono text-sm bg-white border border-black/15 rounded-lg hover:border-[#007A38]"
                         >
                           D{sDay}
                         </button>
@@ -2228,7 +2228,7 @@ export function CoursesView({
                     onClick={() => setDetailTab('syllabus')}
                     className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
                       detailTab === 'syllabus'
-                        ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                        ? 'bg-[#14191F] text-white border-[#14191F]'
                         : 'bg-white text-[#5D5D66] border-black/10'
                     }`}
                   >
@@ -2239,7 +2239,7 @@ export function CoursesView({
                     onClick={() => setDetailTab('blueprint')}
                     className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
                       detailTab === 'blueprint'
-                        ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                        ? 'bg-[#14191F] text-white border-[#14191F]'
                         : 'bg-white text-[#5D5D66] border-black/10'
                     }`}
                   >
@@ -2278,11 +2278,11 @@ export function CoursesView({
                     <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
-                          <p className="text-sm font-mono text-[#0D7A5F] mb-1">
+                          <p className="text-sm font-mono text-[#007A38] mb-1">
                             {activeCourse.code} ·{' '}
                             {lang === 'en' ? 'COURSE GRADING & CERTIFICATE POLICY' : 'IMITERERE Y’AMANOTA'}
                           </p>
-                          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+                          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                             {lang === 'en'
                               ? 'Grading Structure & Certificate Requirements'
                               : 'Imiterere y’Amanota n’Ibisabwa'}
@@ -2302,7 +2302,7 @@ export function CoursesView({
                             href="/assets/aistudio/first_28_day_AI_COURSE_f519e752.pdf"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#0D0D0F] text-white rounded-lg hover:bg-[#232329]"
+                            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#14191F] text-white rounded-lg hover:bg-[#232329]"
                           >
                             <FileText className="w-3.5 h-3.5" />
                             <span>
@@ -2313,27 +2313,27 @@ export function CoursesView({
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                        <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
                           <p className="text-[#5D5D66]">{lang === 'en' ? 'Grading Mode' : 'Uburyo'}</p>
-                          <p className="font-mono font-semibold text-[#0D0D0F] mt-1">
+                          <p className="font-mono font-semibold text-[#14191F] mt-1">
                             {coursePolicy.mode.replace('_', ' ')}
                           </p>
                         </div>
-                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                        <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
                           <p className="text-[#5D5D66]">{lang === 'en' ? 'Quizzes Weight' : 'Amasuzuma'}</p>
-                          <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                          <p className="font-mono font-semibold text-[#007A38] tabular-nums mt-1">
                             {coursePolicy.quizWeightPct}% (min {coursePolicy.minQuizAvg}%)
                           </p>
                         </div>
-                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                        <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
                           <p className="text-[#5D5D66]">{lang === 'en' ? 'Projects Weight' : 'Imishinga'}</p>
-                          <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                          <p className="font-mono font-semibold text-[#007A38] tabular-nums mt-1">
                             {coursePolicy.projectWeightPct}% (min {coursePolicy.minProjectScore}%)
                           </p>
                         </div>
-                        <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+                        <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
                           <p className="text-[#5D5D66]">{lang === 'en' ? 'Lesson Progress' : 'Amasomo'}</p>
-                          <p className="font-mono font-semibold text-[#0D7A5F] tabular-nums mt-1">
+                          <p className="font-mono font-semibold text-[#007A38] tabular-nums mt-1">
                             {coursePolicy.completionWeightPct}%
                           </p>
                         </div>
@@ -2342,7 +2342,7 @@ export function CoursesView({
 
                     {customProjects.length > 0 && (
                       <div>
-                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mb-3">
                           {lang === 'en'
                             ? `Practical Projects (${customProjects.length})`
                             : `Imishinga Ngiro (${customProjects.length})`}
@@ -2353,17 +2353,17 @@ export function CoursesView({
                               key={proj.id}
                               className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
                             >
-                              <p className="text-xs font-mono text-[#0D7A5F]">
+                              <p className="text-xs font-mono text-[#007A38]">
                                 Project {proj.number} · {proj.tools.join(' · ')}
                               </p>
-                              <p className="text-[15px] font-semibold text-[#0D0D0F]">
+                              <p className="text-[15px] font-semibold text-[#14191F]">
                                 {lang === 'en' ? proj.titleEn : proj.titleRw || proj.titleEn}
                               </p>
                               <p className="text-sm text-[#5D5D66]">
                                 {lang === 'en' ? proj.summaryEn : proj.summaryRw || proj.summaryEn}
                               </p>
                               {(proj.deliverableEn || proj.deliverableRw) && (
-                                <p className="text-xs font-mono text-[#0D0D0F] pt-1">
+                                <p className="text-xs font-mono text-[#14191F] pt-1">
                                   {lang === 'en' ? 'Deliverable: ' : 'Ibisabwa: '}
                                   {lang === 'en'
                                     ? proj.deliverableEn
@@ -2379,7 +2379,7 @@ export function CoursesView({
                     {isChallengeBlueprint && (
                       <>
                         <div>
-                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mb-3">
                             {lang === 'en'
                               ? 'Section 6 Assessment Weighting (100%)'
                               : 'Uko Amanota Agabanywa (100%)'}
@@ -2391,10 +2391,10 @@ export function CoursesView({
                                 className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-sm font-semibold text-[#0D0D0F]">
+                                  <span className="text-sm font-semibold text-[#14191F]">
                                     {w.label[lang]}
                                   </span>
-                                  <span className="text-[15px] font-mono font-semibold text-[#0D7A5F] tabular-nums">
+                                  <span className="text-[15px] font-mono font-semibold text-[#007A38] tabular-nums">
                                     {w.weightPct}%
                                   </span>
                                 </div>
@@ -2407,7 +2407,7 @@ export function CoursesView({
                         </div>
 
                         <div>
-                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mb-3">
                             {lang === 'en'
                               ? 'Final Project Rubric (7 Criteria · 30% Capstone)'
                               : 'Ibipimo 7 by’Umushinga wa Nyuma (30%)'}
@@ -2416,15 +2416,15 @@ export function CoursesView({
                             {FINAL_PROJECT_RUBRIC_7.map((c) => (
                               <div
                                 key={c.id}
-                                className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex items-start justify-between gap-4"
+                                className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 flex items-start justify-between gap-4"
                               >
                                 <div>
-                                  <p className="text-sm font-semibold text-[#0D0D0F]">
+                                  <p className="text-sm font-semibold text-[#14191F]">
                                     {c.criterion[lang]}
                                   </p>
                                   <p className="text-sm text-[#5D5D66] mt-0.5">{c.description[lang]}</p>
                                 </div>
-                                <span className="text-sm font-mono font-semibold text-[#0D7A5F] tabular-nums shrink-0">
+                                <span className="text-sm font-mono font-semibold text-[#007A38] tabular-nums shrink-0">
                                   {c.weightPct}%
                                 </span>
                               </div>
@@ -2433,7 +2433,7 @@ export function CoursesView({
                         </div>
 
                         <div>
-                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-3">
+                          <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mb-3">
                             {lang === 'en' ? 'Seven-Level AI Skills Progression' : 'Ibyiciro 7 by’Ubumenyi'}
                           </h3>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2442,10 +2442,10 @@ export function CoursesView({
                                 key={lvl.level}
                                 className="bg-white border border-black/[0.08] rounded-xl p-4 space-y-1.5"
                               >
-                                <p className="text-sm font-mono text-[#0D7A5F] tabular-nums">
+                                <p className="text-sm font-mono text-[#007A38] tabular-nums">
                                   Level 0{lvl.level} {lvl.codeRange ? `· ${lvl.codeRange}` : ''}
                                 </p>
-                                <p className="text-[15px] font-semibold text-[#0D0D0F]">
+                                <p className="text-[15px] font-semibold text-[#14191F]">
                                   {lvl.title[lang]}
                                 </p>
                                 <p className="text-sm text-[#5D5D66]">{lvl.outcome[lang]}</p>
@@ -2461,7 +2461,7 @@ export function CoursesView({
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F]">
+                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
                         {lang === 'en' ? 'Structured Course Curriculum' : 'Gahunda y’Amasomo'}
                       </h2>
                       <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -2503,7 +2503,7 @@ export function CoursesView({
                       onClick={() => setSyllabusWeekFilter('all')}
                       className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
                         syllabusWeekFilter === 'all'
-                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                          ? 'bg-[#14191F] text-white border-[#14191F]'
                           : 'bg-white text-[#5D5D66] border-black/10'
                       }`}
                     >
@@ -2519,7 +2519,7 @@ export function CoursesView({
                         }}
                         className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
                           syllabusWeekFilter === idx + 1
-                            ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                            ? 'bg-[#14191F] text-white border-[#14191F]'
                             : 'bg-white text-[#5D5D66] border-black/10'
                         }`}
                       >
@@ -2559,10 +2559,10 @@ export function CoursesView({
                             <button
                               type="button"
                               onClick={() => setOpenModuleId(isOpen ? '' : mod.id)}
-                              className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F9F9FB] transition-colors"
+                              className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F4F7FA] transition-colors"
                             >
                               <div>
-                                <p className="text-sm font-mono text-[#0D7A5F] tabular-nums">
+                                <p className="text-sm font-mono text-[#007A38] tabular-nums">
                                   {lang === 'en' ? `Module 0${mIdx + 1}` : `Igice cya 0${mIdx + 1}`}
                                   {modReleaseLock.locked && (
                                     <span className="ml-2 text-[#B45309]">
@@ -2573,7 +2573,7 @@ export function CoursesView({
                                     </span>
                                   )}
                                 </p>
-                                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                                   {lang === 'en' ? mod.titleEn : mod.titleRw}
                                 </h3>
                               </div>
@@ -2603,14 +2603,14 @@ export function CoursesView({
                                       key={les.id}
                                       type="button"
                                       onClick={() => onSelectDay(les.dayNumber)}
-                                      className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F9F9FB] transition-colors"
+                                      className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F4F7FA] transition-colors"
                                     >
                                       <div className="flex items-center gap-4 min-w-0">
                                         <span className="text-sm font-mono tabular-nums text-[#5D5D66] w-14 shrink-0">
                                           {lang === 'en' ? `Day ${les.dayNumber}` : `Umunsi ${les.dayNumber}`}
                                         </span>
                                         <div className="min-w-0">
-                                          <p className="text-[15px] font-medium text-[#0D0D0F] truncate">
+                                          <p className="text-[15px] font-medium text-[#14191F] truncate">
                                             {lang === 'en' ? les.titleEn : les.titleRw}
                                           </p>
                                           <p className="text-sm text-[#5D5D66] truncate tabular-nums">
@@ -2623,7 +2623,7 @@ export function CoursesView({
                                       </div>
                                       <div className="flex items-center gap-3 shrink-0">
                                         {done && (
-                                          <span className="text-sm font-medium text-[#0D7A5F]">
+                                          <span className="text-sm font-medium text-[#007A38]">
                                             {lang === 'en' ? 'Done' : 'Byarangiye'}
                                           </span>
                                         )}
@@ -2640,14 +2640,14 @@ export function CoursesView({
                                           </span>
                                         )}
                                         {!lesLock.locked && les.isSample && !hasFullAccess && (
-                                          <span className="text-sm font-medium text-[#0D7A5F]">
+                                          <span className="text-sm font-medium text-[#007A38]">
                                             {lang === 'en' ? 'Free sample' : 'Ubuntu'}
                                           </span>
                                         )}
                                         {!unlocked ? (
                                           <Lock className="w-4 h-4 text-[#5D5D66]" />
                                         ) : (
-                                          <ArrowRight className="w-4 h-4 text-[#0D0D0F]" />
+                                          <ArrowRight className="w-4 h-4 text-[#14191F]" />
                                         )}
                                       </div>
                                     </button>
@@ -2664,7 +2664,7 @@ export function CoursesView({
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F]">
+                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
                         {lang === 'en' ? 'Complete 28-Day Curriculum' : 'Gahunda yuzuye y’Iminsi 28'}
                       </h2>
                       <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -2707,7 +2707,7 @@ export function CoursesView({
                       onClick={() => setSyllabusWeekFilter('all')}
                       className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
                         syllabusWeekFilter === 'all'
-                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                          ? 'bg-[#14191F] text-white border-[#14191F]'
                           : 'bg-white text-[#5D5D66] border-black/10'
                       }`}
                     >
@@ -2723,7 +2723,7 @@ export function CoursesView({
                         }}
                         className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
                           syllabusWeekFilter === wk
-                            ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                            ? 'bg-[#14191F] text-white border-[#14191F]'
                             : 'bg-white text-[#5D5D66] border-black/10'
                         }`}
                       >
@@ -2765,13 +2765,13 @@ export function CoursesView({
                             <button
                               type="button"
                               onClick={() => setOpenWeek(isOpen ? 0 : weekNum)}
-                              className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F9F9FB] transition-colors"
+                              className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F4F7FA] transition-colors"
                             >
                               <div>
-                                <p className="text-sm font-mono text-[#0D7A5F] tabular-nums">
+                                <p className="text-sm font-mono text-[#007A38] tabular-nums">
                                   {lang === 'en' ? `Week 0${weekNum}` : `Icyumweru cya 0${weekNum}`}
                                 </p>
-                                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{weekTitle}</h3>
+                                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">{weekTitle}</h3>
                               </div>
                               {isOpen ? (
                                 <ChevronUp className="w-5 h-5 text-[#5D5D66]" />
@@ -2804,14 +2804,14 @@ export function CoursesView({
                                       key={lesson.dayNumber}
                                       type="button"
                                       onClick={() => onSelectDay(lesson.dayNumber)}
-                                      className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F9F9FB] transition-colors"
+                                      className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F4F7FA] transition-colors"
                                     >
                                       <div className="flex items-center gap-4 min-w-0">
                                         <span className="text-sm font-mono tabular-nums text-[#5D5D66] w-14 shrink-0">
                                           {lang === 'en' ? `Day ${lesson.dayNumber}` : `Umunsi ${lesson.dayNumber}`}
                                         </span>
                                         <div className="min-w-0">
-                                          <p className="text-[15px] font-medium text-[#0D0D0F] truncate">
+                                          <p className="text-[15px] font-medium text-[#14191F] truncate">
                                             {lesson.title[lang]}
                                           </p>
                                           <p className="text-sm text-[#5D5D66] truncate">
@@ -2824,7 +2824,7 @@ export function CoursesView({
 
                                       <div className="flex items-center gap-3 shrink-0">
                                         {done && (
-                                          <span className="text-sm font-medium text-[#0D7A5F]">
+                                          <span className="text-sm font-medium text-[#007A38]">
                                             {lang === 'en' ? 'Done' : 'Byarangiye'}
                                           </span>
                                         )}
@@ -2841,14 +2841,14 @@ export function CoursesView({
                                           </span>
                                         )}
                                         {!lesLock.locked && lesson.isSample && !hasFullAccess && (
-                                          <span className="text-sm font-medium text-[#0D7A5F]">
+                                          <span className="text-sm font-medium text-[#007A38]">
                                             {lang === 'en' ? 'Free sample' : 'Ubuntu'}
                                           </span>
                                         )}
                                         {!unlocked ? (
                                           <Lock className="w-4 h-4 text-[#5D5D66]" />
                                         ) : (
-                                          <ArrowRight className="w-4 h-4 text-[#0D0D0F]" />
+                                          <ArrowRight className="w-4 h-4 text-[#14191F]" />
                                         )}
                                       </div>
                                     </button>
@@ -2862,7 +2862,7 @@ export function CoursesView({
                   </div>
                 </div>
               ) : (
-                <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
+                <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
                   {lang === 'en'
                     ? 'Curriculum modules for this upcoming track are currently being finalized by our academic team.'
                     : 'Gahunda y’iri somo rishya iri gutegurwa n’ikipe y’uburezi.'}
@@ -2887,20 +2887,20 @@ export function CoursesView({
             <section className="mt-10 pt-8 border-t border-black/[0.08] space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                  <p className="text-xs font-mono uppercase text-[#007A38]">
                     {lang === 'rw' ? 'Inyandiko Zifasha Isomo' : 'Related Practical Guides'}
                   </p>
-                  <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#0D0D0F]">
+                  <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#14191F]">
                     {lang === 'rw' ? 'Soma ibijyanye n’iri somo' : 'Further Reading for Learners in Rwanda'}
                   </h2>
                 </div>
                 {onNavigate && (
                   <div className="flex items-center gap-4 text-sm font-semibold">
-                    <button type="button" onClick={() => onNavigate('guides')} className="text-[#0D7A5F] hover:underline">
+                    <button type="button" onClick={() => onNavigate('guides')} className="text-[#007A38] hover:underline">
                       {lang === 'rw' ? 'Inyandiko zose' : 'All Guides'}
                     </button>
                     {onOpenTopic && (
-                      <button type="button" onClick={() => onNavigate('topics')} className="text-[#0D7A5F] hover:underline">
+                      <button type="button" onClick={() => onNavigate('topics')} className="text-[#007A38] hover:underline">
                         {lang === 'rw' ? 'Ibyiciro' : 'Topic Hubs'}
                       </button>
                     )}
@@ -2913,18 +2913,18 @@ export function CoursesView({
                     key={g.id}
                     type="button"
                     onClick={() => (onOpenGuide ? onOpenGuide(g.slug, g.language) : onNavigate?.('guides'))}
-                    className="bg-white border border-black/[0.08] hover:border-[#0D7A5F] rounded-xl p-5 text-left flex flex-col justify-between gap-3 transition-colors"
+                    className="bg-white border border-black/[0.08] hover:border-[#007A38] rounded-xl p-5 text-left flex flex-col justify-between gap-3 transition-colors"
                   >
                     <div>
-                      <p className="text-xs font-mono text-[#0D7A5F] mb-1">
+                      <p className="text-xs font-mono text-[#007A38] mb-1">
                         {getCategoryLabel(g.category, g.language)} · {g.language.toUpperCase()}
                       </p>
-                      <h3 className="text-[17px] font-display font-bold text-[#0D0D0F] leading-snug mb-1.5">
+                      <h3 className="text-[17px] font-display font-bold text-[#14191F] leading-snug mb-1.5">
                         {g.title}
                       </h3>
                       <p className="text-sm text-[#5D5D66] line-clamp-2">{g.excerpt}</p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#0D7A5F]">
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#007A38]">
                       <span>{g.language === 'rw' ? 'Soma' : 'Read guide'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
@@ -2945,7 +2945,7 @@ export function CoursesView({
           >
             <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-8">
               <div className="flex items-center justify-between gap-4 mb-5">
-                <h2 id="checkout-title" className="text-xl sm:text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F]">
+                <h2 id="checkout-title" className="text-xl sm:text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
                   {lang === 'en' ? 'Mobile Money Enrollment' : 'Kwishyura na Mobile Money'}
                 </h2>
                 <button
@@ -2955,7 +2955,7 @@ export function CoursesView({
                     setPayError(null);
                     setPaySuccessInfo(null);
                   }}
-                  className="px-3 py-1.5 text-[15px] font-medium text-[#5D5D66] hover:text-[#0D0D0F] rounded-lg hover:bg-[#F4F5F7]"
+                  className="px-3 py-1.5 text-[15px] font-medium text-[#5D5D66] hover:text-[#14191F] rounded-lg hover:bg-[#EEF2F6]"
                 >
                   {lang === 'en' ? 'Close' : 'Funga'}
                 </button>
@@ -2966,11 +2966,11 @@ export function CoursesView({
                   <div
                     className={`rounded-xl p-4 border ${
                       paySuccessInfo.status === 'verified'
-                        ? 'bg-[#ECFDF5] border-[#0D7A5F]/25'
+                        ? 'bg-[#ECFDF5] border-[#007A38]/25'
                         : 'bg-[#FFFBEB] border-[#D97706]/30'
                     }`}
                   >
-                    <p className="text-base font-semibold text-[#0D0D0F] mb-1">
+                    <p className="text-base font-semibold text-[#14191F] mb-1">
                       {paySuccessInfo.status === 'verified'
                         ? lang === 'en'
                           ? 'Enrollment Verified & Active'
@@ -2983,7 +2983,7 @@ export function CoursesView({
                       Reference: {paySuccessInfo.transactionRef}
                     </p>
                     {paySuccessInfo.gatewayMessage && (
-                      <p className="text-[15px] text-[#0D7A5F] mb-1.5">{paySuccessInfo.gatewayMessage}</p>
+                      <p className="text-[15px] text-[#007A38] mb-1.5">{paySuccessInfo.gatewayMessage}</p>
                     )}
                     {paySuccessInfo.status === 'pending' && (
                       <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -3000,22 +3000,22 @@ export function CoursesView({
                       setPaySuccessInfo(null);
                       onSelectDay(1);
                     }}
-                    className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                    className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                   >
                     {lang === 'en' ? 'Open Day 1 Sample Lesson' : 'Tangira Umunsi wa 1'}
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleVerifyPayment} className="space-y-4">
-                  <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-1 text-[15px]">
+                  <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 space-y-1 text-[15px]">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[#5D5D66]">{activeCourse.title[lang]}</span>
-                      <span className="font-mono font-semibold tabular-nums text-[#0D0D0F]">
+                      <span className="font-mono font-semibold tabular-nums text-[#14191F]">
                         {(appliedCoupon ? appliedCoupon.netAmountRwf : activeCourse.priceRwf).toLocaleString()} RWF
                       </span>
                     </div>
                     {appliedCoupon && (
-                      <p className="text-sm font-mono text-[#0D7A5F]">
+                      <p className="text-sm font-mono text-[#007A38]">
                         {appliedCoupon.kind === 'referral' ? 'Referral' : 'Coupon'} {appliedCoupon.code}: -
                         {appliedCoupon.discountRwf.toLocaleString()} RWF (Original{' '}
                         {activeCourse.priceRwf.toLocaleString()} RWF)
@@ -3025,7 +3025,7 @@ export function CoursesView({
 
                   {activeCohorts.filter((c) => c.status === 'enrolling' || c.status === 'active').length > 0 && (
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1.5">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1.5">
                         {lang === 'en' ? 'Cohort Group' : 'Icyiciro'}
                       </label>
                       <select
@@ -3056,7 +3056,7 @@ export function CoursesView({
 
                   {(couponsEnabled || platformSettings?.enableReferrals !== false) && (
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1.5">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1.5">
                         {lang === 'en'
                           ? 'Promo Coupon or Referral Code (optional)'
                           : 'Kode Igabanya cyangwa y’Uwatumiye (si itegeko)'}
@@ -3082,7 +3082,7 @@ export function CoursesView({
                       {couponFeedback && (
                         <p
                           className={`text-sm mt-1.5 ${
-                            appliedCoupon ? 'text-[#0D7A5F]' : 'text-[#DC2626]'
+                            appliedCoupon ? 'text-[#007A38]' : 'text-[#DC2626]'
                           }`}
                         >
                           {couponFeedback}
@@ -3092,7 +3092,7 @@ export function CoursesView({
                   )}
 
                   <div>
-                    <label className="block text-[15px] font-medium text-[#0D0D0F] mb-2">
+                    <label className="block text-[15px] font-medium text-[#14191F] mb-2">
                       {lang === 'en' ? 'Payment provider' : 'Uburyo bwo kwishyura'}
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -3101,8 +3101,8 @@ export function CoursesView({
                         onClick={() => setProvider('mtn_momo')}
                         className={`min-h-[44px] px-4 py-2.5 text-[15px] font-medium rounded-lg border transition-colors ${
                           provider === 'mtn_momo'
-                            ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                            : 'bg-white text-[#0D0D0F] border-black/15'
+                            ? 'bg-[#007A38] text-white border-[#007A38]'
+                            : 'bg-white text-[#14191F] border-black/15'
                         }`}
                       >
                         MTN MoMo (078/079)
@@ -3112,8 +3112,8 @@ export function CoursesView({
                         onClick={() => setProvider('airtel_money')}
                         className={`min-h-[44px] px-4 py-2.5 text-[15px] font-medium rounded-lg border transition-colors ${
                           provider === 'airtel_money'
-                            ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                            : 'bg-white text-[#0D0D0F] border-black/15'
+                            ? 'bg-[#007A38] text-white border-[#007A38]'
+                            : 'bg-white text-[#14191F] border-black/15'
                         }`}
                       >
                         Airtel Money (072/073)
@@ -3122,7 +3122,7 @@ export function CoursesView({
                   </div>
 
                   <div>
-                    <label htmlFor="momo-phone" className="block text-[15px] font-medium text-[#0D0D0F] mb-1.5">
+                    <label htmlFor="momo-phone" className="block text-[15px] font-medium text-[#14191F] mb-1.5">
                       {lang === 'en' ? 'Rwanda Mobile Number' : 'Nimero ya Telefoni mu Rwanda'}
                     </label>
                     <input
@@ -3132,7 +3132,7 @@ export function CoursesView({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder={provider === 'mtn_momo' ? '0788 123 456' : '0738 123 456'}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-base border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
                     />
                     <p className="text-sm text-[#5D5D66] mt-1.5 leading-relaxed">
                       {lang === 'en'
@@ -3150,7 +3150,7 @@ export function CoursesView({
                   <button
                     type="submit"
                     disabled={payLoading}
-                    className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-60"
+                    className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg disabled:opacity-60"
                   >
                     {payLoading
                       ? lang === 'en'
@@ -3183,7 +3183,7 @@ export function CoursesView({
           <h1 className="text-[36px] sm:text-[52px] lg:text-[58px] font-display font-bold tracking-[-0.03em] leading-[1.06] mb-3 text-balance">
             {lang === 'en' ? 'AI Education Rwanda Courses' : 'Amasomo ya AI Education Rwanda'}
           </h1>
-          <p className="text-xl sm:text-2xl font-display font-semibold text-[#D1FAE5] mb-3">
+          <p className="text-xl sm:text-2xl font-display font-semibold text-[#FAD201] mb-3">
             {lang === 'en'
               ? 'Build the AI skills Rwanda needs'
               : 'Wubake ubumenyi bwa AI bukenewe mu Rwanda'}
@@ -3197,7 +3197,7 @@ export function CoursesView({
             <button
               type="button"
               onClick={() => onSelectCourse('challenge-28')}
-              className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-semibold text-[#0D7A5F] bg-white hover:bg-[#ECFDF5] rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-semibold text-[#007A38] bg-white hover:bg-[#ECFDF5] rounded-lg transition-colors whitespace-nowrap"
             >
               <span>{lang === 'en' ? 'Open 28-Day Challenge' : 'Fungura Iminsi 28'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -3220,10 +3220,10 @@ export function CoursesView({
       <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
-            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1.5">
+            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1.5">
               {lang === 'en' ? 'About the courses' : 'Ibyerekeye amasomo'}
             </p>
-            <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#0D0D0F] text-balance">
+            <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#14191F] text-balance">
               {lang === 'en' ? 'Learning is part of the work' : 'Kwiga ni igice cy’akazi'}
             </h2>
           </div>
@@ -3231,12 +3231,12 @@ export function CoursesView({
 
         {/* Fast Resume Strip */}
         {resumeBanner && (
-          <div className="mb-8 bg-[#ECFDF5] border border-[#0D7A5F]/25 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="mb-8 bg-[#ECFDF5] border border-[#007A38]/25 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-mono text-[#0D7A5F]">
+              <p className="text-sm font-mono text-[#007A38]">
                 {lang === 'en' ? 'CONTINUE LEARNING' : 'KOMEZA KWIGA'}
               </p>
-              <p className="text-lg font-semibold text-[#0D0D0F]">
+              <p className="text-lg font-semibold text-[#14191F]">
                 {resumeBanner.course.title[lang]} — Day {resumeBanner.day}
                 {resumeBanner.completedCount > 0 ? ` (${resumeBanner.completedCount} completed)` : ''}
               </p>
@@ -3247,7 +3247,7 @@ export function CoursesView({
                 onSelectCourse(resumeBanner.course.id);
                 onSelectDay(resumeBanner.day);
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
             >
               <Play className="w-4 h-4" />
               <span>{lang === 'en' ? `Resume Day ${resumeBanner.day}` : `Komeza Umunsi wa ${resumeBanner.day}`}</span>
@@ -3273,8 +3273,8 @@ export function CoursesView({
                   onClick={() => setCategoryFilter(tab.key)}
                   className={`px-4 py-2 text-[15px] font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                     categoryFilter === tab.key
-                      ? 'bg-[#0D7A5F] text-white'
-                      : 'bg-[#F4F5F7] text-[#4B4B55] hover:bg-[#EAECEF]'
+                      ? 'bg-[#007A38] text-white'
+                      : 'bg-[#EEF2F6] text-[#4B4B55] hover:bg-[#EAECEF]'
                   }`}
                 >
                   {tab.label}
@@ -3289,7 +3289,7 @@ export function CoursesView({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={lang === 'en' ? 'Search courses...' : 'Shakisha isomo...'}
-                className="w-full pl-10 pr-4 py-2.5 text-[15px] bg-[#F7F8FA] border border-black/10 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                className="w-full pl-10 pr-4 py-2.5 text-[15px] bg-[#F7F8FA] border border-black/10 rounded-lg focus:outline-none focus:border-[#007A38]"
               />
             </div>
           </div>
@@ -3324,7 +3324,7 @@ export function CoursesView({
               <button
                 type="button"
                 onClick={() => setCompareOpen(true)}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] rounded-lg"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#007A38] rounded-lg"
               >
                 {lang === 'en'
                   ? `Compare Selected (${compareIds.length})`
@@ -3335,7 +3335,7 @@ export function CoursesView({
         </div>
 
         {filteredCatalog.length === 0 ? (
-          <div className="py-16 text-center border border-black/[0.08] rounded-2xl bg-[#FAFAFB]">
+          <div className="py-16 text-center border border-black/[0.08] rounded-2xl bg-[#F4F7FA]">
             <p className="text-[16px] text-[#5D5D66]">
               {lang === 'en' ? 'No courses match your search filter.' : 'Nta somo ribonetse.'}
             </p>
@@ -3374,7 +3374,7 @@ export function CoursesView({
                       <LuminousCover variant={coverGrad} className="h-36 w-full" />
                     )}
                     <div className="p-6">
-                      <p className="text-[15px] font-semibold text-[#0D7A5F] mb-2">
+                      <p className="text-[15px] font-semibold text-[#007A38] mb-2">
                         {course.code} · {course.levelRange} · {course.durationDays}d ·{' '}
                         {isEnrolled
                           ? lang === 'en'
@@ -3394,7 +3394,7 @@ export function CoursesView({
                                 ? 'Upcoming'
                                 : 'Biri hafi'}
                       </p>
-                      <h2 className="text-[22px] sm:text-[24px] font-display font-bold tracking-[-0.02em] leading-[1.25] text-[#0D0D0F] mb-3">
+                      <h2 className="text-[22px] sm:text-[24px] font-display font-bold tracking-[-0.02em] leading-[1.25] text-[#14191F] mb-3">
                         {course.title[lang]}
                       </h2>
                       <p className="text-[15px] sm:text-[16px] text-[#5D5D66] leading-relaxed">
@@ -3413,7 +3413,7 @@ export function CoursesView({
                             [course.id]: !prev[course.id]
                           }))
                         }
-                        className="w-full flex items-center justify-between text-[16px] font-semibold text-[#0D0D0F] py-1.5"
+                        className="w-full flex items-center justify-between text-[16px] font-semibold text-[#14191F] py-1.5"
                       >
                         <span>{lang === 'en' ? 'Course outline' : 'Incamake y’amasomo'}</span>
                         {outlineOpen ? (
@@ -3426,7 +3426,7 @@ export function CoursesView({
                         <ul className="mt-2.5 space-y-2 text-[14px] text-[#5D5D66]">
                           {course.outcomes[lang].slice(0, 4).map((out) => (
                             <li key={out} className="flex items-start gap-2">
-                              <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5" />
+                              <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0 mt-0.5" />
                               <span>{out}</span>
                             </li>
                           ))}
@@ -3438,7 +3438,7 @@ export function CoursesView({
                       <button
                         type="button"
                         onClick={() => onSelectCourse(course.id)}
-                        className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap"
+                        className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap"
                       >
                         {lang === 'en' ? 'Go to course' : 'Jya ku isomo'}
                       </button>
@@ -3446,7 +3446,7 @@ export function CoursesView({
                         type="button"
                         onClick={(e) => handleToggleCompare(course.id, e)}
                         className={`text-sm font-medium underline underline-offset-2 ${
-                          isCompared ? 'text-[#0D7A5F]' : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                          isCompared ? 'text-[#007A38]' : 'text-[#5D5D66] hover:text-[#14191F]'
                         }`}
                       >
                         {isCompared ? 'Selected' : 'Compare'}
@@ -3464,10 +3464,10 @@ export function CoursesView({
       <section className="mt-16 pt-10 border-t border-black/[0.08] space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1">
+            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1">
               {lang === 'en' ? 'Guided sequences & industry tracks' : 'Inzira z’amasomo n’inzego'}
             </p>
-            <h2 className="text-[28px] sm:text-[36px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[28px] sm:text-[36px] font-display font-bold text-[#14191F]">
               {lang === 'en' ? 'Recommended & Industry Learning Paths' : 'Inzira Ziteguwe mu Nzego z’Akazi'}
             </h2>
           </div>
@@ -3486,7 +3486,7 @@ export function CoursesView({
                 className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4"
               >
                 <div>
-                  <h3 className="text-xl font-display font-bold text-[#0D0D0F]">
+                  <h3 className="text-xl font-display font-bold text-[#14191F]">
                     {lang === 'en' ? path.titleEn : path.titleRw}
                   </h3>
                   {(path.descriptionEn || path.descriptionRw) && (
@@ -3504,10 +3504,10 @@ export function CoursesView({
                         key={cid}
                         type="button"
                         onClick={() => onSelectCourse(c.id)}
-                        className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-[#FAFAFB] border border-black/[0.08] rounded-xl text-left text-sm hover:border-[#0D7A5F]"
+                        className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-[#F4F7FA] border border-black/[0.08] rounded-xl text-left text-sm hover:border-[#007A38]"
                       >
-                        <span className="font-semibold text-[#0D0D0F]">
-                          <span className="font-mono text-[#0D7A5F] mr-2">0{idx + 1}.</span>
+                        <span className="font-semibold text-[#14191F]">
+                          <span className="font-mono text-[#007A38] mr-2">0{idx + 1}.</span>
                           {c.title[lang]}
                         </span>
                         <ArrowRight className="w-4 h-4 text-[#5D5D66]" />
@@ -3527,10 +3527,10 @@ export function CoursesView({
               className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-col justify-between gap-4"
             >
               <div>
-                <p className="text-sm font-mono text-[#0D7A5F] mb-1.5">
+                <p className="text-sm font-mono text-[#007A38] mb-1.5">
                   {ind.sectorCode} · {lang === 'en' ? 'Industry Path' : 'Urwego'}
                 </p>
-                <h3 className="text-lg font-display font-bold text-[#0D0D0F] mb-2">
+                <h3 className="text-lg font-display font-bold text-[#14191F] mb-2">
                   {lang === 'en' ? ind.titleEn : ind.titleRw}
                 </h3>
                 <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -3547,7 +3547,7 @@ export function CoursesView({
                     onSelectCourse('challenge-28');
                     onSelectDay(ind.recommendedDays[0] || 1);
                   }}
-                  className="text-[15px] font-semibold text-[#0D7A5F] hover:underline"
+                  className="text-[15px] font-semibold text-[#007A38] hover:underline"
                 >
                   {lang === 'en' ? 'Start Track ->' : 'Tangira ->'}
                 </button>
@@ -3566,23 +3566,23 @@ export function CoursesView({
         >
           <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-4xl w-full p-5 sm:p-8 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between gap-4 mb-5">
-              <h2 className="text-[22px] sm:text-[26px] font-display font-bold tracking-[-0.02em] text-[#0D0D0F]">
+              <h2 className="text-[22px] sm:text-[26px] font-display font-bold tracking-[-0.02em] text-[#14191F]">
                 {lang === 'en' ? 'Side-by-Side Course Comparison' : 'Kugereranya Amasomo'}
               </h2>
               <button
                 type="button"
                 onClick={() => setCompareOpen(false)}
-                className="px-3 py-1.5 text-[15px] font-medium text-[#5D5D66] hover:text-[#0D0D0F] rounded-lg hover:bg-[#F4F5F7]"
+                className="px-3 py-1.5 text-[15px] font-medium text-[#5D5D66] hover:text-[#14191F] rounded-lg hover:bg-[#EEF2F6]"
               >
                 {lang === 'en' ? 'Close' : 'Funga'}
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {comparedCourses.map((c) => (
-                <div key={c.id} className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5 space-y-3">
+                <div key={c.id} className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5 space-y-3">
                   <div>
-                    <p className="text-sm font-mono text-[#0D7A5F]">{c.code}</p>
-                    <h3 className="text-[18px] sm:text-[20px] font-display font-bold text-[#0D0D0F] mt-0.5">
+                    <p className="text-sm font-mono text-[#007A38]">{c.code}</p>
+                    <h3 className="text-[18px] sm:text-[20px] font-display font-bold text-[#14191F] mt-0.5">
                       {c.title[lang]}
                     </h3>
                   </div>
@@ -3612,7 +3612,7 @@ export function CoursesView({
                       setCompareOpen(false);
                       onSelectCourse(c.id);
                     }}
-                    className="w-full min-h-[44px] px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                   >
                     {lang === 'en' ? 'Open Course' : 'Fungura'}
                   </button>
@@ -3632,13 +3632,13 @@ export function CoursesView({
         >
           <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 sm:p-8">
             <div className="flex items-center justify-between gap-4 mb-4">
-              <h2 className="text-xl font-display font-bold text-[#0D0D0F]">
+              <h2 className="text-xl font-display font-bold text-[#14191F]">
                 {waitlistCourse.title[lang]}
               </h2>
               <button
                 type="button"
                 onClick={() => setWaitlistCourse(null)}
-                className="px-3 py-1.5 text-sm font-medium text-[#5D5D66] hover:text-[#0D0D0F] rounded-lg hover:bg-[#F4F5F7]"
+                className="px-3 py-1.5 text-sm font-medium text-[#5D5D66] hover:text-[#14191F] rounded-lg hover:bg-[#EEF2F6]"
               >
                 {lang === 'en' ? 'Close' : 'Funga'}
               </button>
@@ -3646,7 +3646,7 @@ export function CoursesView({
 
             {waitlistDone ? (
               <div className="space-y-4">
-                <p className="text-[15px] text-[#0D7A5F]">
+                <p className="text-[15px] text-[#007A38]">
                   {lang === 'en'
                     ? 'You are on the notification list. We launch advanced tracks after validating outcomes from the 28-Day Challenge.'
                     : 'Wanditswe ku rutonde. Tuzakumenyesha igihe iki cyiciro kizafungura.'}
@@ -3654,7 +3654,7 @@ export function CoursesView({
                 <button
                   type="button"
                   onClick={() => setWaitlistCourse(null)}
-                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] rounded-lg"
+                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] rounded-lg"
                 >
                   {lang === 'en' ? 'Done' : 'Byarangiye'}
                 </button>
@@ -3695,7 +3695,7 @@ export function CoursesView({
                 <button
                   type="submit"
                   disabled={waitlistBusy}
-                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                  className="w-full min-h-[44px] px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                 >
                   {waitlistBusy
                     ? lang === 'en'

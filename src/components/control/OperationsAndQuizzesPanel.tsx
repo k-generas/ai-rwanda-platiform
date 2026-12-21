@@ -300,7 +300,7 @@ export function OperationsAndQuizzesPanel({
       <div className="space-y-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {editingCohortId ? 'Edit Cohort' : 'Create Course Cohort'}
             </h2>
             <form onSubmit={handleSaveCohort} className="space-y-3 text-[15px]">
@@ -402,13 +402,13 @@ export function OperationsAndQuizzesPanel({
                 </select>
               </div>
 
-              {cohortMsg && <p className="text-[#0D7A5F] font-medium">{cohortMsg}</p>}
+              {cohortMsg && <p className="text-[#007A38] font-medium">{cohortMsg}</p>}
 
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="submit"
                   disabled={cohortBusy}
-                  className="px-4 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  className="px-4 py-2 font-medium text-white bg-[#14191F] rounded-lg"
                 >
                   {cohortBusy ? 'Saving...' : editingCohortId ? 'Update Cohort' : 'Create Cohort'}
                 </button>
@@ -433,7 +433,7 @@ export function OperationsAndQuizzesPanel({
               onSubmit={handleAssignLearnerToCohort}
               className="pt-5 border-t border-black/[0.08] space-y-3 text-[15px]"
             >
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">Assign / Move Enrolled Learner</h3>
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">Assign / Move Enrolled Learner</h3>
               <select
                 required
                 value={assignEnrollmentId}
@@ -462,7 +462,7 @@ export function OperationsAndQuizzesPanel({
               </select>
               <button
                 type="submit"
-                className="px-4 py-2 font-medium text-white bg-[#0D7A5F] rounded-lg"
+                className="px-4 py-2 font-medium text-white bg-[#007A38] rounded-lg"
               >
                 Assign to Cohort
               </button>
@@ -471,7 +471,7 @@ export function OperationsAndQuizzesPanel({
 
           <div className="lg:col-span-7 space-y-4">
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Active &amp; Planned Cohorts ({cohorts.length})
               </h2>
               {cohorts.length === 0 ? (
@@ -485,8 +485,8 @@ export function OperationsAndQuizzesPanel({
                     return (
                       <div key={coh.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3 text-[15px]">
                         <div>
-                          <p className="font-semibold text-[#0D0D0F]">
-                            {coh.name} <span className="font-mono text-sm text-[#0D7A5F]">({coh.code})</span>
+                          <p className="font-semibold text-[#14191F]">
+                            {coh.name} <span className="font-mono text-sm text-[#007A38]">({coh.code})</span>
                           </p>
                           <p className="text-[#5D5D66]">
                             {coh.courseId} · {coh.startDate} to {coh.endDate} · Instructor: {coh.instructorName || 'Staff'}
@@ -505,7 +505,7 @@ export function OperationsAndQuizzesPanel({
                                 `Reminder: Your cohort ${coh.name} (${coh.code}) runs ${coh.startDate} to ${coh.endDate}. Please check your Learner Portal for upcoming sessions.`
                               );
                             }}
-                            className="px-3 py-1.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg"
+                            className="px-3 py-1.5 text-sm font-medium text-white bg-[#007A38] rounded-lg"
                           >
                             Notify Cohort
                           </button>
@@ -587,16 +587,16 @@ export function OperationsAndQuizzesPanel({
             {notifyCohort && (
               <form
                 onSubmit={handleSendCohortAlert}
-                className="bg-[#F2FBF8] border border-[#0D7A5F]/25 rounded-2xl p-6 space-y-3 text-[15px]"
+                className="bg-[#ECF9F2] border border-[#007A38]/25 rounded-2xl p-6 space-y-3 text-[15px]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                     Notify Cohort Learners: {notifyCohort.name}
                   </h3>
                   <button
                     type="button"
                     onClick={() => setNotifyCohortId(null)}
-                    className="text-sm text-[#5D5D66] hover:text-[#0D0D0F]"
+                    className="text-sm text-[#5D5D66] hover:text-[#14191F]"
                   >
                     Cancel
                   </button>
@@ -617,7 +617,7 @@ export function OperationsAndQuizzesPanel({
                   placeholder="Write session reminder, start date, or instructions..."
                   className="w-full px-3.5 py-2 bg-white border border-black/15 rounded-lg"
                 />
-                <div className="flex flex-wrap items-center gap-5 text-sm text-[#0D0D0F]">
+                <div className="flex flex-wrap items-center gap-5 text-sm text-[#14191F]">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -646,7 +646,7 @@ export function OperationsAndQuizzesPanel({
                 <button
                   type="submit"
                   disabled={cohortBusy}
-                  className="px-5 py-2 font-medium text-white bg-[#0D7A5F] rounded-lg"
+                  className="px-5 py-2 font-medium text-white bg-[#007A38] rounded-lg"
                 >
                   {cohortBusy ? 'Dispatching...' : 'Send Cohort Reminder (In-App + Email/SMS)'}
                 </button>
@@ -654,9 +654,9 @@ export function OperationsAndQuizzesPanel({
             )}
 
             {rosterCohort && (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-3 text-[15px]">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-3 text-[15px]">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                     Roster: {rosterCohort.name} ({rosterMembers.length})
                   </h3>
                   <button
@@ -676,7 +676,7 @@ export function OperationsAndQuizzesPanel({
                         <span>
                           {m.userName} ({m.userEmail})
                         </span>
-                        <span className="font-mono text-sm text-[#0D7A5F]">
+                        <span className="font-mono text-sm text-[#007A38]">
                           {m.completedDays.length}d · {m.status}
                         </span>
                       </div>
@@ -800,7 +800,7 @@ export function OperationsAndQuizzesPanel({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {editingQuizId ? 'Edit Dynamic Quiz' : 'Create Dynamic Quiz'}
             </h2>
             <button
@@ -951,7 +951,7 @@ export function OperationsAndQuizzesPanel({
             {/* Question Builder */}
             <div className="space-y-3 pt-3 border-t border-black/[0.08]">
               <div className="flex items-center justify-between">
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                   Questions ({quizQuestions.length})
                 </h3>
                 <button
@@ -959,7 +959,7 @@ export function OperationsAndQuizzesPanel({
                   onClick={() =>
                     setQuizQuestions((prev) => [...prev, makeEmptyQuestion(prev.length + 1)])
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F4F5F7] rounded-lg hover:bg-[#E5E7EB]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EEF2F6] rounded-lg hover:bg-[#E5E7EB]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Question</span>
@@ -967,9 +967,9 @@ export function OperationsAndQuizzesPanel({
               </div>
 
               {quizQuestions.map((q, qIdx) => (
-                <div key={q.id} className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-2.5">
+                <div key={q.id} className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-[#0D7A5F]">Q{qIdx + 1}</span>
+                    <span className="font-mono font-semibold text-[#007A38]">Q{qIdx + 1}</span>
                     <div className="flex items-center gap-2">
                       <select
                         value={q.type}
@@ -1173,13 +1173,13 @@ export function OperationsAndQuizzesPanel({
               ))}
             </div>
 
-            {quizMsg && <p className="text-[#0D7A5F] font-medium">{quizMsg}</p>}
+            {quizMsg && <p className="text-[#007A38] font-medium">{quizMsg}</p>}
 
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={quizBusy}
-                className="px-5 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2 font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {quizBusy ? 'Saving...' : editingQuizId ? 'Update Quiz' : 'Save Dynamic Quiz'}
               </button>
@@ -1204,7 +1204,7 @@ export function OperationsAndQuizzesPanel({
         </div>
 
         <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             Published & Draft Quizzes ({quizzes.length})
           </h2>
           {quizzes.length === 0 ? (
@@ -1228,8 +1228,8 @@ export function OperationsAndQuizzesPanel({
                 return (
                   <div key={qz.id} className="py-3.5 first:pt-0 last:pb-0 text-[15px] space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#0D0D0F]">{qz.titleEn}</span>
-                      <span className="text-sm font-semibold uppercase text-[#0D7A5F]">
+                      <span className="font-semibold text-[#14191F]">{qz.titleEn}</span>
+                      <span className="text-sm font-semibold uppercase text-[#007A38]">
                         {qz.isPublished ? 'Published' : 'Draft'}
                       </span>
                     </div>
@@ -1388,7 +1388,7 @@ export function OperationsAndQuizzesPanel({
     return (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             Create Promotional Coupon
           </h2>
           <form onSubmit={handleSaveCoupon} className="space-y-3 text-[15px]">
@@ -1472,12 +1472,12 @@ export function OperationsAndQuizzesPanel({
               <span>Active immediately</span>
             </label>
 
-            {couponMsg && <p className="text-[#0D7A5F] font-medium">{couponMsg}</p>}
+            {couponMsg && <p className="text-[#007A38] font-medium">{couponMsg}</p>}
 
             <button
               type="submit"
               disabled={couponBusy}
-              className="w-full px-4 py-2.5 font-medium text-white bg-[#0D0D0F] rounded-lg"
+              className="w-full px-4 py-2.5 font-medium text-white bg-[#14191F] rounded-lg"
             >
               {couponBusy ? 'Saving...' : 'Save Coupon Code'}
             </button>
@@ -1485,7 +1485,7 @@ export function OperationsAndQuizzesPanel({
         </div>
 
         <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             Active & Archived Coupons ({coupons.length})
           </h2>
           {coupons.length === 0 ? (
@@ -1495,7 +1495,7 @@ export function OperationsAndQuizzesPanel({
               {coupons.map((cpn) => (
                 <div key={cpn.id} className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-[15px]">
                   <div>
-                    <p className="font-mono font-semibold text-base text-[#0D0D0F]">{cpn.code}</p>
+                    <p className="font-mono font-semibold text-base text-[#14191F]">{cpn.code}</p>
                     <p className="text-[#5D5D66]">
                       {cpn.discountType === 'percent'
                         ? `${cpn.discountValue}% off`
@@ -1510,7 +1510,7 @@ export function OperationsAndQuizzesPanel({
                       onClick={() => handleToggleCoupon(cpn)}
                       className={`px-3.5 py-1.5 text-sm rounded-lg border ${
                         cpn.isActive
-                          ? 'border-[#0D7A5F]/30 text-[#0D7A5F] bg-[#ECFDF5]'
+                          ? 'border-[#007A38]/30 text-[#007A38] bg-[#ECFDF5]'
                           : 'border-black/15 text-[#5D5D66]'
                       }`}
                     >
@@ -1660,7 +1660,7 @@ export function OperationsAndQuizzesPanel({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {editingResourceId ? 'Edit Resource' : 'Publish Downloadable Guide / Template'}
             </h2>
             <button
@@ -1731,8 +1731,8 @@ export function OperationsAndQuizzesPanel({
                   placeholder="https://... or /api/files/..."
                   className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                 />
-                <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
-                  <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                  <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                   <span>Upload</span>
                   <input
                     type="file"
@@ -1803,12 +1803,12 @@ export function OperationsAndQuizzesPanel({
               />
               <span>Published in Projects & Resources Hub</span>
             </label>
-            {resMsg && <p className="text-[#0D7A5F] font-medium">{resMsg}</p>}
+            {resMsg && <p className="text-[#007A38] font-medium">{resMsg}</p>}
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={resBusy}
-                className="px-5 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2 font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {resBusy ? 'Saving...' : editingResourceId ? 'Update Resource' : 'Publish Resource'}
               </button>
@@ -1835,7 +1835,7 @@ export function OperationsAndQuizzesPanel({
         </div>
 
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             Library Items ({resources.length})
           </h2>
           {resources.length === 0 ? (
@@ -1847,7 +1847,7 @@ export function OperationsAndQuizzesPanel({
               {resources.map((r) => (
                 <div key={r.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-[15px]">
                   <div>
-                    <p className="font-semibold text-[#0D0D0F]">{r.titleEn}</p>
+                    <p className="font-semibold text-[#14191F]">{r.titleEn}</p>
                     <p className="text-sm text-[#5D5D66]">
                       <span className="font-mono">{r.filename}</span> · {r.courseId} · {r.category} · {r.isPublished ? 'Published' : 'Draft'}
                     </p>
@@ -1933,36 +1933,36 @@ export function OperationsAndQuizzesPanel({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5">
+        <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-5">
           <p className="text-[15px] text-[#5D5D66]">Completion Rate</p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+          <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F] mt-1">
             {analytics.completionRatePct}%
           </p>
           <p className="text-[15px] text-[#5D5D66] mt-1 tabular-nums">
             {analytics.completedLearners} of {analytics.activeEnrollments} active
           </p>
         </div>
-        <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5">
+        <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-5">
           <p className="text-[15px] text-[#5D5D66]">Net Verified Revenue</p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#0D7A5F] mt-1">
+          <p className="text-2xl font-display font-semibold tabular-nums text-[#007A38] mt-1">
             {analytics.netRevenueRwf.toLocaleString()} RWF
           </p>
           <p className="text-[15px] text-[#5D5D66] mt-1 tabular-nums">
             Discounts: {analytics.totalDiscountsRwf.toLocaleString()} RWF
           </p>
         </div>
-        <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5">
+        <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-5">
           <p className="text-[15px] text-[#5D5D66]">Assessment Average</p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+          <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F] mt-1">
             {analytics.quizAvgScore}%
           </p>
           <p className="text-[15px] text-[#5D5D66] mt-1 tabular-nums">
             Pass rate: {analytics.quizPassRatePct}% ({analytics.quizAttemptsCount} runs)
           </p>
         </div>
-        <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5">
+        <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-5">
           <p className="text-[15px] text-[#5D5D66]">Support Resolution</p>
-          <p className="text-2xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+          <p className="text-2xl font-display font-semibold tabular-nums text-[#14191F] mt-1">
             {analytics.resolvedTicketsCount} / {analytics.openTicketsCount + analytics.resolvedTicketsCount}
           </p>
           <p className="text-[15px] text-[#5D5D66] mt-1 tabular-nums">
@@ -1974,7 +1974,7 @@ export function OperationsAndQuizzesPanel({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Learner Progress & Drop-Off Distribution
             </h2>
             <button
@@ -2000,13 +2000,13 @@ export function OperationsAndQuizzesPanel({
               return (
                 <div key={bucket.label} className="space-y-1 text-[15px]">
                   <div className="flex justify-between">
-                    <span className="text-[#0D0D0F] font-medium">{bucket.label}</span>
+                    <span className="text-[#14191F] font-medium">{bucket.label}</span>
                     <span className="font-mono text-sm tabular-nums text-[#5D5D66]">
                       {bucket.count} ({pct}%)
                     </span>
                   </div>
                   <div className="w-full h-2 bg-[#ECEEF2] rounded-full overflow-hidden">
-                    <div className="h-full bg-[#0D7A5F]" style={{ width: `${pct}%` }} />
+                    <div className="h-full bg-[#007A38]" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -2016,7 +2016,7 @@ export function OperationsAndQuizzesPanel({
 
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Course Performance Breakdown
             </h2>
             <button
@@ -2055,12 +2055,12 @@ export function OperationsAndQuizzesPanel({
               return (
                 <div key={c.id} className="py-3 flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-[#0D0D0F]">{c.title.en}</p>
+                    <p className="font-semibold text-[#14191F]">{c.title.en}</p>
                     <p className="text-sm text-[#5D5D66]">
                       <span className="font-mono">{c.code}</span> · {active} active · {pending} pending
                     </p>
                   </div>
-                  <span className="font-mono font-semibold text-[#0D7A5F] tabular-nums">
+                  <span className="font-mono font-semibold text-[#007A38] tabular-nums">
                     {rev.toLocaleString()} RWF
                   </span>
                 </div>

@@ -111,7 +111,7 @@ export async function downloadCertificatePdf(
   const qrDataUrl = await QRCode.toDataURL(data.verifyUrl, {
     width: 240,
     margin: 1,
-    color: { dark: '#0D0D0F', light: '#FFFFFF' }
+    color: { dark: '#14191F', light: '#FFFFFF' }
   });
 
   // A4 Landscape: 297mm x 210mm

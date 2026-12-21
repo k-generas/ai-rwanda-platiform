@@ -125,13 +125,13 @@ export function SidebarNav({
                 isMobileDrawer ? 'py-3.5 text-[17px]' : 'py-3 text-[16px]'
               } rounded-xl transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#ECFDF5] text-[#0D7A5F] font-semibold'
-                  : 'text-[#3F3F46] hover:bg-[#F7F8FA] hover:text-[#0D0D0F] font-medium'
+                  ? 'bg-[#ECFDF5] text-[#007A38] font-semibold'
+                  : 'text-[#3F3F46] hover:bg-[#F7F8FA] hover:text-[#14191F] font-medium'
               }`}
             >
               <Icon
                 className={`w-5 h-5 shrink-0 ${
-                  isActive ? 'text-[#0D7A5F]' : 'text-[#52525B]'
+                  isActive ? 'text-[#007A38]' : 'text-[#52525B]'
                 }`}
               />
               <span className="truncate">{item.label}</span>
@@ -158,13 +158,13 @@ export function SidebarNav({
                 isMobileDrawer ? 'py-3 text-[16px]' : 'py-2.5 text-[15px]'
               } rounded-xl transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#ECFDF5] text-[#0D7A5F] font-semibold'
-                  : 'text-[#52525B] hover:bg-[#F7F8FA] hover:text-[#0D0D0F] font-medium'
+                  ? 'bg-[#ECFDF5] text-[#007A38] font-semibold'
+                  : 'text-[#52525B] hover:bg-[#F7F8FA] hover:text-[#14191F] font-medium'
               }`}
             >
               <Icon
                 className={`w-[19px] h-[19px] shrink-0 ${
-                  isActive ? 'text-[#0D7A5F]' : 'text-[#71717A]'
+                  isActive ? 'text-[#007A38]' : 'text-[#71717A]'
                 }`}
               />
               <span className="truncate">{track.label}</span>
@@ -174,8 +174,8 @@ export function SidebarNav({
       </div>
 
       <div className="mt-auto pt-6">
-        <div className="px-4 py-3 rounded-xl border border-black/[0.08] bg-[#FAFAFB] text-[13px] text-[#5D5D66] flex items-center gap-2.5">
-          <Building2 className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+        <div className="px-4 py-3 rounded-xl border border-black/[0.08] bg-[#F4F7FA] text-[13px] text-[#5D5D66] flex items-center gap-2.5">
+          <Building2 className="w-4 h-4 text-[#007A38] shrink-0" />
           <span className="truncate">Kigali · EN &amp; Kinyarwanda</span>
         </div>
       </div>
@@ -208,7 +208,7 @@ export function SidebarNav({
             <div className="flex items-center justify-between pb-4 mb-3 border-b border-black/[0.08]">
               <div className="inline-flex items-center gap-2.5 min-w-0">
                 <BrandLogoMark className="w-7 h-7 shrink-0" />
-                <span className="text-[17px] font-display font-bold text-[#0D0D0F] truncate">
+                <span className="text-[17px] font-display font-bold text-[#14191F] truncate">
                   AI Education Rwanda
                 </span>
               </div>
@@ -216,14 +216,14 @@ export function SidebarNav({
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close navigation menu"
-                className="w-10 h-10 inline-flex items-center justify-center rounded-lg bg-[#F4F5F7] text-[#0D0D0F] hover:bg-[#E5E7EB]"
+                className="w-10 h-10 inline-flex items-center justify-center rounded-lg bg-[#EEF2F6] text-[#14191F] hover:bg-[#E5E7EB]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             {userName && (
-              <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-[#FAFAFB] border border-black/[0.06]">
-                <p className="text-[15px] font-bold text-[#0D0D0F] truncate">{userName}</p>
+              <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-[#F4F7FA] border border-black/[0.06]">
+                <p className="text-[15px] font-bold text-[#14191F] truncate">{userName}</p>
                 {userRoleLabel && (
                   <p className="text-sm text-[#5D5D66] truncate">{userRoleLabel}</p>
                 )}
@@ -235,7 +235,7 @@ export function SidebarNav({
                 onCloseMobile();
                 onOpenChallenge();
               }}
-              className="mb-4 w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0D7A5F] hover:bg-[#095945] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shrink-0"
+              className="mb-4 w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#007A38] hover:bg-[#005727] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shrink-0"
             >
               <Compass className="w-4 h-4 shrink-0" />
               <span>{lang === 'en' ? '28-Day AI Challenge' : 'Amasomo y’Iminsi 28'}</span>

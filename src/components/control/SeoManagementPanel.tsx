@@ -54,10 +54,10 @@ interface SeoManagementPanelProps {
 type SeoTabId = 'courses' | 'pages' | 'articles' | 'redirects' | 'console';
 
 function getCharBadge(len: number, minRecommended: number, maxRecommended: number) {
-  if (len === 0) return { label: 'Auto fallback', cls: 'text-[#5D5D66] bg-[#F4F5F7]' };
+  if (len === 0) return { label: 'Auto fallback', cls: 'text-[#5D5D66] bg-[#EEF2F6]' };
   if (len < minRecommended) return { label: `${len} chars (short)`, cls: 'text-[#D97706] bg-[#FFFBEB]' };
   if (len > maxRecommended) return { label: `${len} chars (long)`, cls: 'text-[#DC2626] bg-[#FEF2F2]' };
-  return { label: `${len} chars (ideal)`, cls: 'text-[#0D7A5F] bg-[#F2FBF8]' };
+  return { label: `${len} chars (ideal)`, cls: 'text-[#007A38] bg-[#ECF9F2]' };
 }
 
 function slugifyTitle(raw: string): string {
@@ -817,10 +817,10 @@ export function SeoManagementPanel({
       {/* Header & Mode Switcher */}
       <div className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">
+          <p className="text-sm font-semibold uppercase tracking-wide text-[#007A38]">
             Search, Bilingual Publishing &amp; Crawler Operations
           </p>
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             SEO, Guides CMS &amp; Redirects Manager
           </h2>
           <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -829,7 +829,7 @@ export function SeoManagementPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap bg-[#F4F5F7] p-1 rounded-xl gap-1">
+          <div className="inline-flex flex-wrap bg-[#EEF2F6] p-1 rounded-xl gap-1">
             {(
               [
                 { id: 'courses', label: `Course SEO (${courses.length})` },
@@ -848,8 +848,8 @@ export function SeoManagementPanel({
                 }}
                 className={`px-3.5 py-2 text-[14px] font-medium rounded-lg transition-colors ${
                   activeTab === t.id
-                    ? 'bg-white text-[#0D0D0F] shadow-xs'
-                    : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                    ? 'bg-white text-[#14191F] shadow-xs'
+                    : 'text-[#5D5D66] hover:text-[#14191F]'
                 }`}
               >
                 {t.label}
@@ -861,7 +861,7 @@ export function SeoManagementPanel({
             href="/sitemap.xml"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[14px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#0D0D0F]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[14px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#14191F]"
           >
             <span>sitemap.xml</span>
             <ExternalLink className="w-4 h-4 text-[#5D5D66]" />
@@ -873,7 +873,7 @@ export function SeoManagementPanel({
         <div
           className={`rounded-xl px-4 py-3 text-[15px] font-medium border flex items-center gap-2 ${
             statusMsg.ok
-              ? 'bg-[#F2FBF8] border-[#0D7A5F]/25 text-[#0D7A5F]'
+              ? 'bg-[#ECF9F2] border-[#007A38]/25 text-[#007A38]'
               : 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#DC2626]'
           }`}
         >
@@ -887,7 +887,7 @@ export function SeoManagementPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-5 space-y-4">
             <div>
-              <label className="block text-[15px] font-semibold text-[#0D0D0F] mb-2">
+              <label className="block text-[15px] font-semibold text-[#14191F] mb-2">
                 Select Course to Optimize
               </label>
               <div className="relative">
@@ -915,11 +915,11 @@ export function SeoManagementPanel({
                       setStatusMsg(null);
                     }}
                     className={`w-full text-left p-3.5 transition-colors ${
-                      isSelected ? 'bg-[#F2FBF8]' : 'hover:bg-[#F9F9FB]'
+                      isSelected ? 'bg-[#ECF9F2]' : 'hover:bg-[#F4F7FA]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-semibold text-[#0D7A5F]">
+                      <span className="font-mono text-sm font-semibold text-[#007A38]">
                         {c.code}
                       </span>
                       <span
@@ -927,14 +927,14 @@ export function SeoManagementPanel({
                           c.noIndex
                             ? 'bg-[#FEF2F2] text-[#DC2626]'
                             : hasCustomSeo
-                              ? 'bg-[#E6F4F0] text-[#0D7A5F]'
-                              : 'bg-[#F4F5F7] text-[#5D5D66]'
+                              ? 'bg-[#E6F4F0] text-[#007A38]'
+                              : 'bg-[#EEF2F6] text-[#5D5D66]'
                         }`}
                       >
                         {c.noIndex ? 'noindex' : hasCustomSeo ? 'Custom SEO' : 'Auto SEO'}
                       </span>
                     </div>
-                    <p className="text-[15px] font-semibold text-[#0D0D0F] mt-1 line-clamp-1">
+                    <p className="text-[15px] font-semibold text-[#14191F] mt-1 line-clamp-1">
                       {c.title.en}
                     </p>
                     <p className="text-sm font-mono text-[#5D5D66] truncate mt-0.5">
@@ -953,12 +953,12 @@ export function SeoManagementPanel({
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
                 <div>
-                  <p className="text-sm font-mono text-[#0D7A5F]">{selectedCourse.code}</p>
-                  <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+                  <p className="text-sm font-mono text-[#007A38]">{selectedCourse.code}</p>
+                  <h3 className="text-[19px] font-bold font-display text-[#14191F]">
                     {selectedCourse.title.en}
                   </h3>
                 </div>
-                <label className="inline-flex items-center gap-2 text-[15px] font-medium text-[#0D0D0F] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-[15px] font-medium text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={courseNoIndex}
@@ -970,7 +970,7 @@ export function SeoManagementPanel({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     URL Slug
                   </label>
                   <input
@@ -983,7 +983,7 @@ export function SeoManagementPanel({
                   />
                 </div>
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     Target SEO Keywords
                   </label>
                   <input
@@ -999,7 +999,7 @@ export function SeoManagementPanel({
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="text-[15px] font-medium text-[#0D0D0F]">
+                  <label className="text-[15px] font-medium text-[#14191F]">
                     Custom Meta Title (recommended 30–60 chars)
                   </label>
                   <span className={`text-xs font-medium px-2 py-0.5 rounded ${courseTitleBadge.cls}`}>
@@ -1018,7 +1018,7 @@ export function SeoManagementPanel({
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="text-[15px] font-medium text-[#0D0D0F]">
+                  <label className="text-[15px] font-medium text-[#14191F]">
                     Custom Meta Description (recommended 120–160 chars)
                   </label>
                   <span className={`text-xs font-medium px-2 py-0.5 rounded ${courseDescBadge.cls}`}>
@@ -1037,8 +1037,8 @@ export function SeoManagementPanel({
 
               <div className="pt-4 border-t border-black/[0.06] space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[16px] font-semibold text-[#0D0D0F] flex items-center gap-2">
-                    <Share2 className="w-4 h-4 text-[#0D7A5F]" />
+                  <h4 className="text-[16px] font-semibold text-[#14191F] flex items-center gap-2">
+                    <Share2 className="w-4 h-4 text-[#007A38]" />
                     <span>OpenGraph &amp; Social Share Tags</span>
                   </h4>
                   <button
@@ -1047,14 +1047,14 @@ export function SeoManagementPanel({
                       setCourseOgTitle(courseSeoTitle || selectedCourse.title.en);
                       setCourseOgDesc(courseSeoDesc || selectedCourse.subtitle.en);
                     }}
-                    className="text-sm font-medium text-[#0D7A5F] hover:underline"
+                    className="text-sm font-medium text-[#007A38] hover:underline"
                   >
                     Copy from Meta Title &amp; Description
                   </button>
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     OpenGraph Title (`og:title`)
                   </label>
                   <input
@@ -1068,7 +1068,7 @@ export function SeoManagementPanel({
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     OpenGraph Description (`og:description`)
                   </label>
                   <textarea
@@ -1082,7 +1082,7 @@ export function SeoManagementPanel({
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     OpenGraph Share Image (`og:image`, recommended 1200×630)
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1103,8 +1103,8 @@ export function SeoManagementPanel({
                         Use Cover Image
                       </button>
                     )}
-                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] text-[15px] font-medium">
-                      <Upload className="w-4 h-4 text-[#0D7A5F]" />
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] text-[15px] font-medium">
+                      <Upload className="w-4 h-4 text-[#007A38]" />
                       <span>{uploadingOg ? 'Uploading...' : 'Upload Image'}</span>
                       <input
                         type="file"
@@ -1129,7 +1129,7 @@ export function SeoManagementPanel({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
                 >
                   <Save className="w-4 h-4" />
                   <span>{busy ? 'Saving...' : 'Save Course SEO & OpenGraph'}</span>
@@ -1156,7 +1156,7 @@ export function SeoManagementPanel({
       {activeTab === 'pages' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3">
-            <p className="text-[15px] font-semibold text-[#0D0D0F]">
+            <p className="text-[15px] font-semibold text-[#14191F]">
               Public Landing Pages
             </p>
             <div className="divide-y divide-black/[0.06] border border-black/[0.06] rounded-xl overflow-hidden">
@@ -1173,11 +1173,11 @@ export function SeoManagementPanel({
                       setStatusMsg(null);
                     }}
                     className={`w-full text-left p-3.5 transition-colors ${
-                      isSelected ? 'bg-[#F2FBF8]' : 'hover:bg-[#F9F9FB]'
+                      isSelected ? 'bg-[#ECF9F2]' : 'hover:bg-[#F4F7FA]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-semibold text-[#0D7A5F]">
+                      <span className="font-mono text-sm font-semibold text-[#007A38]">
                         {p.path}
                       </span>
                       <span
@@ -1185,14 +1185,14 @@ export function SeoManagementPanel({
                           override?.noIndex
                             ? 'bg-[#FEF2F2] text-[#DC2626]'
                             : hasCustom
-                              ? 'bg-[#E6F4F0] text-[#0D7A5F]'
-                              : 'bg-[#F4F5F7] text-[#5D5D66]'
+                              ? 'bg-[#E6F4F0] text-[#007A38]'
+                              : 'bg-[#EEF2F6] text-[#5D5D66]'
                         }`}
                       >
                         {override?.noIndex ? 'noindex' : hasCustom ? 'Custom' : 'Default'}
                       </span>
                     </div>
-                    <p className="text-[15px] font-semibold text-[#0D0D0F] mt-1">{p.label}</p>
+                    <p className="text-[15px] font-semibold text-[#14191F] mt-1">{p.label}</p>
                   </button>
                 );
               })}
@@ -1206,12 +1206,12 @@ export function SeoManagementPanel({
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
                 <div>
-                  <p className="text-sm font-mono text-[#0D7A5F]">{activePageDef.path}</p>
-                  <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+                  <p className="text-sm font-mono text-[#007A38]">{activePageDef.path}</p>
+                  <h3 className="text-[19px] font-bold font-display text-[#14191F]">
                     {activePageDef.label}
                   </h3>
                 </div>
-                <label className="inline-flex items-center gap-2 text-[15px] font-medium text-[#0D0D0F] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-[15px] font-medium text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={pageNoIndex}
@@ -1224,7 +1224,7 @@ export function SeoManagementPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <label className="text-[15px] font-medium text-[#0D0D0F]">
+                    <label className="text-[15px] font-medium text-[#14191F]">
                       English Meta Title
                     </label>
                     <span className={`text-xs font-medium px-2 py-0.5 rounded ${getCharBadge(pageTitleEn.trim().length, 30, 60).cls}`}>
@@ -1242,7 +1242,7 @@ export function SeoManagementPanel({
                 </div>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <label className="text-[15px] font-medium text-[#0D0D0F]">
+                    <label className="text-[15px] font-medium text-[#14191F]">
                       Kinyarwanda Meta Title
                     </label>
                     <span className={`text-xs font-medium px-2 py-0.5 rounded ${getCharBadge(pageTitleRw.trim().length, 30, 60).cls}`}>
@@ -1263,7 +1263,7 @@ export function SeoManagementPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <label className="text-[15px] font-medium text-[#0D0D0F]">
+                    <label className="text-[15px] font-medium text-[#14191F]">
                       English Meta Description
                     </label>
                     <span className={`text-xs font-medium px-2 py-0.5 rounded ${pageTitleBadge ? getCharBadge(pageDescEn.trim().length, 120, 160).cls : ''}`}>
@@ -1281,7 +1281,7 @@ export function SeoManagementPanel({
                 </div>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <label className="text-[15px] font-medium text-[#0D0D0F]">
+                    <label className="text-[15px] font-medium text-[#14191F]">
                       Kinyarwanda Meta Description
                     </label>
                     <span className={`text-xs font-medium px-2 py-0.5 rounded ${pageDescBadge ? getCharBadge(pageDescRw.trim().length, 120, 160).cls : ''}`}>
@@ -1300,7 +1300,7 @@ export function SeoManagementPanel({
               </div>
 
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                   Meta Keywords
                 </label>
                 <input
@@ -1314,8 +1314,8 @@ export function SeoManagementPanel({
 
               <div className="pt-4 border-t border-black/[0.06] space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[16px] font-semibold text-[#0D0D0F] flex items-center gap-2">
-                    <Share2 className="w-4 h-4 text-[#0D7A5F]" />
+                  <h4 className="text-[16px] font-semibold text-[#14191F] flex items-center gap-2">
+                    <Share2 className="w-4 h-4 text-[#007A38]" />
                     <span>OpenGraph &amp; Social Share Tags</span>
                   </h4>
                   <button
@@ -1324,14 +1324,14 @@ export function SeoManagementPanel({
                       setPageOgTitle(pageTitleEn);
                       setPageOgDesc(pageDescEn);
                     }}
-                    className="text-sm font-medium text-[#0D7A5F] hover:underline"
+                    className="text-sm font-medium text-[#007A38] hover:underline"
                   >
                     Copy from English Meta
                   </button>
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     OpenGraph Title (`og:title`)
                   </label>
                   <input
@@ -1345,7 +1345,7 @@ export function SeoManagementPanel({
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     OpenGraph Description (`og:description`)
                   </label>
                   <textarea
@@ -1359,7 +1359,7 @@ export function SeoManagementPanel({
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     OpenGraph Share Image (`og:image`, recommended 1200×630)
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1371,8 +1371,8 @@ export function SeoManagementPanel({
                       placeholder={DEFAULT_OG_IMAGE_PATH}
                       className="flex-1 min-w-[220px] px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
                     />
-                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] text-[15px] font-medium">
-                      <Upload className="w-4 h-4 text-[#0D7A5F]" />
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] text-[15px] font-medium">
+                      <Upload className="w-4 h-4 text-[#007A38]" />
                       <span>{uploadingOg ? 'Uploading...' : 'Upload Image'}</span>
                       <input
                         type="file"
@@ -1397,7 +1397,7 @@ export function SeoManagementPanel({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
                 >
                   <Save className="w-4 h-4" />
                   <span>{busy ? 'Saving...' : 'Save Page SEO & OpenGraph'}</span>
@@ -1426,7 +1426,7 @@ export function SeoManagementPanel({
           {/* Article Selector Column */}
           <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[16px] font-bold font-display text-[#0D0D0F]">
+              <h3 className="text-[16px] font-bold font-display text-[#14191F]">
                 Guides &amp; Articles
               </h3>
               <button
@@ -1435,7 +1435,7 @@ export function SeoManagementPanel({
                   setSelectedArticleId('new');
                   setStatusMsg(null);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
               >
                 <FilePlus2 className="w-4 h-4" />
                 <span>New Guide</span>
@@ -1450,7 +1450,7 @@ export function SeoManagementPanel({
                   onClick={() => setArticleStatusFilter(st)}
                   className={`px-2.5 py-1 text-xs font-semibold uppercase rounded-md border ${
                     articleStatusFilter === st
-                      ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                      ? 'bg-[#14191F] text-white border-[#14191F]'
                       : 'bg-white text-[#5D5D66] border-black/10'
                   }`}
                 >
@@ -1483,26 +1483,26 @@ export function SeoManagementPanel({
                       setStatusMsg(null);
                     }}
                     className={`w-full text-left p-3.5 transition-colors ${
-                      isSelected ? 'bg-[#F2FBF8]' : 'hover:bg-[#F9F9FB]'
+                      isSelected ? 'bg-[#ECF9F2]' : 'hover:bg-[#F4F7FA]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold uppercase text-[#0D7A5F]">
+                      <span className="font-mono text-xs font-semibold uppercase text-[#007A38]">
                         {art.language} · {art.category}
                       </span>
                       <span
                         className={`text-xs font-semibold px-2 py-0.5 rounded ${
                           art.status === 'published'
-                            ? 'bg-[#E6F4F0] text-[#0D7A5F]'
+                            ? 'bg-[#E6F4F0] text-[#007A38]'
                             : art.status === 'draft'
                               ? 'bg-[#FFFBEB] text-[#D97706]'
-                              : 'bg-[#F4F5F7] text-[#5D5D66]'
+                              : 'bg-[#EEF2F6] text-[#5D5D66]'
                         }`}
                       >
                         {art.status}{isBuiltIn ? ' (starter)' : ''}
                       </span>
                     </div>
-                    <p className="text-[15px] font-semibold text-[#0D0D0F] mt-1 line-clamp-1">
+                    <p className="text-[15px] font-semibold text-[#14191F] mt-1 line-clamp-1">
                       {art.title}
                     </p>
                     <p className="text-xs font-mono text-[#5D5D66] truncate mt-0.5">
@@ -1519,10 +1519,10 @@ export function SeoManagementPanel({
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
                 <div>
-                  <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+                  <p className="text-xs font-mono uppercase text-[#007A38]">
                     {selectedArticleId === 'new' ? 'New Guide Draft' : `Editing Guide (${selectedArticleRecord?.status || 'draft'})`}
                   </p>
-                  <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+                  <h3 className="text-[19px] font-bold font-display text-[#14191F]">
                     {artTitle.trim() || 'Untitled Rwanda AI Guide'}
                   </h3>
                 </div>
@@ -1532,7 +1532,7 @@ export function SeoManagementPanel({
                     onClick={() => setArticlePreviewMode((v) => !v)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium border border-black/15 rounded-lg hover:border-black/35"
                   >
-                    <Eye className="w-4 h-4 text-[#0D7A5F]" />
+                    <Eye className="w-4 h-4 text-[#007A38]" />
                     <span>{articlePreviewMode ? 'Back to Editor' : 'Reader Preview'}</span>
                   </button>
                   {access.isSuperadmin && selectedArticleRecord && seoArticles.some((s) => s.id === selectedArticleRecord.id) && (
@@ -1551,12 +1551,12 @@ export function SeoManagementPanel({
 
               {articlePreviewMode ? (
                 <div className="bg-[#FAFAFA] border border-black/[0.06] rounded-xl p-6 space-y-4">
-                  <p className="text-xs font-mono text-[#0D7A5F] uppercase">
+                  <p className="text-xs font-mono text-[#007A38] uppercase">
                     {artLanguage.toUpperCase()} · {artCategory} · {artReadingMinutes} min read
                   </p>
-                  <h2 className="text-2xl font-display font-bold text-[#0D0D0F]">{artTitle || 'Guide Title'}</h2>
+                  <h2 className="text-2xl font-display font-bold text-[#14191F]">{artTitle || 'Guide Title'}</h2>
                   <p className="text-[15px] text-[#4B4B55]">{artExcerpt}</p>
-                  <div className="border-t border-black/[0.08] pt-4 whitespace-pre-wrap text-[15px] text-[#0D0D0F] leading-relaxed">
+                  <div className="border-t border-black/[0.08] pt-4 whitespace-pre-wrap text-[15px] text-[#14191F] leading-relaxed">
                     {artContentMarkdown}
                   </div>
                 </div>
@@ -1564,7 +1564,7 @@ export function SeoManagementPanel({
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Guide Headline
                       </label>
                       <input
@@ -1580,7 +1580,7 @@ export function SeoManagementPanel({
                       />
                     </div>
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Language
                       </label>
                       <select
@@ -1596,7 +1596,7 @@ export function SeoManagementPanel({
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Permanent URL Slug
                       </label>
                       <input
@@ -1612,7 +1612,7 @@ export function SeoManagementPanel({
                       />
                     </div>
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Sector Topic Hub
                       </label>
                       <select
@@ -1628,7 +1628,7 @@ export function SeoManagementPanel({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Paired Translation Slug ({artLanguage === 'en' ? 'RW' : 'EN'})
                       </label>
                       <select
@@ -1649,7 +1649,7 @@ export function SeoManagementPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                       Summary Excerpt (20–420 chars)
                     </label>
                     <textarea
@@ -1663,7 +1663,7 @@ export function SeoManagementPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                       Guide Content (Markdown headings ## / ### &amp; paragraphs)
                     </label>
                     <textarea
@@ -1678,7 +1678,7 @@ export function SeoManagementPanel({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Actionable Steps (one per line)
                       </label>
                       <textarea
@@ -1690,7 +1690,7 @@ export function SeoManagementPanel({
                       />
                     </div>
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Rwanda Local Context Note
                       </label>
                       <textarea
@@ -1706,7 +1706,7 @@ export function SeoManagementPanel({
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Author Name
                       </label>
                       <input
@@ -1718,7 +1718,7 @@ export function SeoManagementPanel({
                       />
                     </div>
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Author Role / Team
                       </label>
                       <input
@@ -1730,7 +1730,7 @@ export function SeoManagementPanel({
                       />
                     </div>
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Reading Time (minutes)
                       </label>
                       <input
@@ -1746,7 +1746,7 @@ export function SeoManagementPanel({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Featured Image URL
                       </label>
                       <div className="flex gap-2">
@@ -1757,8 +1757,8 @@ export function SeoManagementPanel({
                           onChange={(e) => setArtFeaturedImgUrl(e.target.value)}
                           className="flex-1 px-3.5 py-2 text-[14px] font-mono border border-black/15 rounded-lg"
                         />
-                        <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer text-sm font-medium">
-                          <Upload className="w-4 h-4 text-[#0D7A5F]" />
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer text-sm font-medium">
+                          <Upload className="w-4 h-4 text-[#007A38]" />
                           <input
                             type="file"
                             className="hidden"
@@ -1774,7 +1774,7 @@ export function SeoManagementPanel({
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                         Descriptive Alt Text (required)
                       </label>
                       <input
@@ -1790,10 +1790,10 @@ export function SeoManagementPanel({
 
                   <div className="pt-4 border-t border-black/[0.06] space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-[16px] font-semibold text-[#0D0D0F]">
+                      <h4 className="text-[16px] font-semibold text-[#14191F]">
                         Search Snippet &amp; Internal Linking
                       </h4>
-                      <label className="inline-flex items-center gap-2 text-sm font-medium text-[#0D0D0F] cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-sm font-medium text-[#14191F] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={artNoIndex}
@@ -1805,7 +1805,7 @@ export function SeoManagementPanel({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                        <label className="block text-sm font-medium text-[#14191F] mb-1">
                           Meta Title ({artPreviewTitle.length} chars)
                         </label>
                         <input
@@ -1818,7 +1818,7 @@ export function SeoManagementPanel({
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                        <label className="block text-sm font-medium text-[#14191F] mb-1">
                           Target Keywords
                         </label>
                         <input
@@ -1833,7 +1833,7 @@ export function SeoManagementPanel({
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                      <label className="block text-sm font-medium text-[#14191F] mb-1">
                         Meta Description ({artPreviewDesc.length} chars)
                       </label>
                       <textarea
@@ -1847,7 +1847,7 @@ export function SeoManagementPanel({
                     </div>
 
                     <div>
-                      <p className="text-sm font-medium text-[#0D0D0F] mb-1.5">
+                      <p className="text-sm font-medium text-[#14191F] mb-1.5">
                         Recommended Courses Linked From This Guide
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -1858,7 +1858,7 @@ export function SeoManagementPanel({
                               key={c.id}
                               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border cursor-pointer ${
                                 checked
-                                  ? 'bg-[#F2FBF8] border-[#0D7A5F]/40 text-[#0D7A5F] font-medium'
+                                  ? 'bg-[#ECF9F2] border-[#007A38]/40 text-[#007A38] font-medium'
                                   : 'bg-[#FAFAFA] border-black/10 text-[#5D5D66]'
                               }`}
                             >
@@ -1908,7 +1908,7 @@ export function SeoManagementPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => handleSaveArticle('published')}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                       >
                         <BookOpen className="w-4 h-4" />
                         <span>{busy ? 'Saving...' : 'Publish Guide'}</span>
@@ -1938,7 +1938,7 @@ export function SeoManagementPanel({
       {activeTab === 'redirects' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+            <h3 className="text-[19px] font-bold font-display text-[#14191F]">
               Add Search-Preserving Redirect
             </h3>
             <p className="text-[15px] text-[#5D5D66]">
@@ -1946,7 +1946,7 @@ export function SeoManagementPanel({
             </p>
             <form onSubmit={handleCreateRedirect} className="space-y-4">
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                   Old Source Path (fromPath)
                 </label>
                 <input
@@ -1959,7 +1959,7 @@ export function SeoManagementPanel({
                 />
               </div>
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                   New Destination Path (toPath)
                 </label>
                 <input
@@ -1973,7 +1973,7 @@ export function SeoManagementPanel({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     HTTP Status
                   </label>
                   <select
@@ -1986,7 +1986,7 @@ export function SeoManagementPanel({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     Note (optional)
                   </label>
                   <input
@@ -2002,7 +2002,7 @@ export function SeoManagementPanel({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
               >
                 <Plus className="w-4 h-4" />
                 <span>{busy ? 'Saving...' : 'Save Redirect Rule'}</span>
@@ -2011,7 +2011,7 @@ export function SeoManagementPanel({
           </div>
 
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+            <h3 className="text-[19px] font-bold font-display text-[#14191F]">
               Configured Redirect Rules ({seoRedirects.length})
             </h3>
             {seoRedirects.length === 0 ? (
@@ -2024,10 +2024,10 @@ export function SeoManagementPanel({
                   <div key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
-                        <span className="font-semibold text-[#0D0D0F]">{r.fromPath}</span>
+                        <span className="font-semibold text-[#14191F]">{r.fromPath}</span>
                         <ArrowRight className="w-3.5 h-3.5 text-[#5D5D66]" />
-                        <span className="text-[#0D7A5F]">{r.toPath}</span>
-                        <span className="px-2 py-0.5 text-xs bg-[#F4F5F7] rounded font-semibold">
+                        <span className="text-[#007A38]">{r.toPath}</span>
+                        <span className="px-2 py-0.5 text-xs bg-[#EEF2F6] rounded font-semibold">
                           {r.statusCode}
                         </span>
                       </div>
@@ -2040,8 +2040,8 @@ export function SeoManagementPanel({
                         onClick={() => handleToggleRedirect(r)}
                         className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${
                           r.isActive
-                            ? 'bg-[#F2FBF8] text-[#0D7A5F] border-[#0D7A5F]/25'
-                            : 'bg-[#F4F5F7] text-[#5D5D66] border-black/15'
+                            ? 'bg-[#ECF9F2] text-[#007A38] border-[#007A38]/25'
+                            : 'bg-[#EEF2F6] text-[#5D5D66] border-black/15'
                         }`}
                       >
                         {r.isActive ? 'Active' : 'Paused'}
@@ -2070,20 +2070,20 @@ export function SeoManagementPanel({
       {activeTab === 'console' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+            <h3 className="text-[19px] font-bold font-display text-[#14191F]">
               Automated Technical SEO &amp; Indexing Readiness
             </h3>
             <div className="divide-y divide-black/[0.06] border border-black/[0.06] rounded-xl">
               {readinessChecks.map((item) => (
                 <div key={item.label} className="p-4 flex items-start justify-between gap-4">
                   <div className="space-y-0.5">
-                    <p className="text-[15px] font-semibold text-[#0D0D0F]">{item.label}</p>
+                    <p className="text-[15px] font-semibold text-[#14191F]">{item.label}</p>
                     <p className="text-sm text-[#5D5D66] font-mono break-all">{item.detail}</p>
                   </div>
                   <span
                     className={`text-xs font-semibold px-2.5 py-1 rounded shrink-0 ${
                       item.ok
-                        ? 'bg-[#F2FBF8] text-[#0D7A5F]'
+                        ? 'bg-[#ECF9F2] text-[#007A38]'
                         : 'bg-[#FFFBEB] text-[#D97706]'
                     }`}
                   >
@@ -2095,21 +2095,21 @@ export function SeoManagementPanel({
           </div>
 
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h3 className="text-[19px] font-bold font-display text-[#0D0D0F]">
+            <h3 className="text-[19px] font-bold font-display text-[#14191F]">
               Google Search Console Setup Steps
             </h3>
             <ol className="list-decimal pl-5 space-y-3 text-[15px] text-[#4B4B55] leading-relaxed">
               <li>
-                Open Google Search Console and add property <code className="font-mono text-[#0D0D0F]">{baseUrl}</code>.
+                Open Google Search Console and add property <code className="font-mono text-[#14191F]">{baseUrl}</code>.
               </li>
               <li>
-                Choose <strong>HTML Tag</strong> verification, copy the <code className="font-mono text-[#0D0D0F]">content</code> token, and save it in <strong>Settings &amp; Integrations → Google Search Console Verification Token</strong>.
+                Choose <strong>HTML Tag</strong> verification, copy the <code className="font-mono text-[#14191F]">content</code> token, and save it in <strong>Settings &amp; Integrations → Google Search Console Verification Token</strong>.
               </li>
               <li>
-                Click <strong>Sitemaps</strong> in Search Console and submit <code className="font-mono text-[#0D0D0F]">sitemap-index.xml</code> or <code className="font-mono text-[#0D0D0F]">sitemap.xml</code>.
+                Click <strong>Sitemaps</strong> in Search Console and submit <code className="font-mono text-[#14191F]">sitemap-index.xml</code> or <code className="font-mono text-[#14191F]">sitemap.xml</code>.
               </li>
               <li>
-                Use <strong>URL Inspection</strong> to verify live SSR tags and rich <code className="font-mono text-[#0D0D0F]">Course</code>, <code className="font-mono text-[#0D0D0F]">Article</code>, and <code className="font-mono text-[#0D0D0F]">Event</code> JSON-LD on key English and <code className="font-mono text-[#0D0D0F]">/rw/</code> URLs.
+                Use <strong>URL Inspection</strong> to verify live SSR tags and rich <code className="font-mono text-[#14191F]">Course</code>, <code className="font-mono text-[#14191F]">Article</code>, and <code className="font-mono text-[#14191F]">Event</code> JSON-LD on key English and <code className="font-mono text-[#14191F]">/rw/</code> URLs.
               </li>
             </ol>
 
@@ -2123,7 +2123,7 @@ export function SeoManagementPanel({
                   key={ep.label}
                   className="flex items-center justify-between gap-2 bg-[#FAFAFA] border border-black/[0.06] rounded-lg px-3 py-2 text-sm"
                 >
-                  <span className="font-mono text-[#0D0D0F] truncate">{ep.url}</span>
+                  <span className="font-mono text-[#14191F] truncate">{ep.url}</span>
                   <button
                     type="button"
                     onClick={async () => {
@@ -2134,7 +2134,7 @@ export function SeoManagementPanel({
                         // ignore clipboard errors
                       }
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0D7A5F] hover:underline shrink-0"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#007A38] hover:underline shrink-0"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copy</span>
@@ -2175,16 +2175,16 @@ function SeoPreviewGrid({
   return (
     <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-[17px] font-bold font-display text-[#0D0D0F] flex items-center gap-2">
-          <Globe className="w-4 h-4 text-[#0D7A5F]" />
+        <h4 className="text-[17px] font-bold font-display text-[#14191F] flex items-center gap-2">
+          <Globe className="w-4 h-4 text-[#007A38]" />
           <span>Live Search &amp; OpenGraph Previews</span>
         </h4>
-        <div className="inline-flex bg-[#F4F5F7] p-1 rounded-lg">
+        <div className="inline-flex bg-[#EEF2F6] p-1 rounded-lg">
           <button
             type="button"
             onClick={() => onChangeLang('en')}
             className={`px-3 py-1 text-sm font-medium rounded-md ${
-              previewLang === 'en' ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+              previewLang === 'en' ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66]'
             }`}
           >
             English
@@ -2193,7 +2193,7 @@ function SeoPreviewGrid({
             type="button"
             onClick={() => onChangeLang('rw')}
             className={`px-3 py-1 text-sm font-medium rounded-md ${
-              previewLang === 'rw' ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+              previewLang === 'rw' ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66]'
             }`}
           >
             Kinyarwanda
@@ -2212,7 +2212,7 @@ function SeoPreviewGrid({
           <p className="text-xs font-semibold uppercase tracking-wide text-[#5D5D66] mb-2">
             Google Search Snippet
           </p>
-          <p className="text-sm text-[#0D7A5F] font-mono truncate">{searchUrl}</p>
+          <p className="text-sm text-[#007A38] font-mono truncate">{searchUrl}</p>
           <p className="text-[18px] font-medium text-[#1A0DAB] leading-snug line-clamp-2">
             {searchTitle}
           </p>
@@ -2222,7 +2222,7 @@ function SeoPreviewGrid({
         </div>
 
         <div className="border border-black/[0.08] rounded-xl overflow-hidden bg-white">
-          <div className="aspect-[1.91/1] bg-[#F4F5F7] relative overflow-hidden border-b border-black/[0.06] flex items-center justify-center">
+          <div className="aspect-[1.91/1] bg-[#EEF2F6] relative overflow-hidden border-b border-black/[0.06] flex items-center justify-center">
             {ogImage ? (
               <img
                 src={ogImage}
@@ -2240,7 +2240,7 @@ function SeoPreviewGrid({
             <p className="text-xs uppercase tracking-wide text-[#5D5D66] font-mono truncate">
               {searchUrl.replace(/^https?:\/\//, '').split('/')[0]}
             </p>
-            <p className="text-[15px] font-semibold text-[#0D0D0F] line-clamp-1">
+            <p className="text-[15px] font-semibold text-[#14191F] line-clamp-1">
               {ogTitle}
             </p>
             <p className="text-sm text-[#5D5D66] line-clamp-2">{ogDescription}</p>

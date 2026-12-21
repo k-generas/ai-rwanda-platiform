@@ -133,7 +133,7 @@ export function VideoStreamPlayer({
   if (embedUrl) {
     return (
       <div className="space-y-2">
-        <div className="aspect-video w-full rounded-xl overflow-hidden bg-[#0D0D0F] border border-black/[0.08]">
+        <div className="aspect-video w-full rounded-xl overflow-hidden bg-[#14191F] border border-black/[0.08]">
           <iframe
             src={embedUrl}
             title={title || 'Lecture video'}
@@ -149,7 +149,7 @@ export function VideoStreamPlayer({
   if (loading) {
     return (
       <div
-        className={`w-full rounded-xl border border-black/[0.08] bg-[#0D0D0F] text-white/75 flex flex-col items-center justify-center gap-2 ${
+        className={`w-full rounded-xl border border-black/[0.08] bg-[#14191F] text-white/75 flex flex-col items-center justify-center gap-2 ${
           compact ? 'py-10' : 'aspect-video'
         }`}
       >
@@ -164,14 +164,14 @@ export function VideoStreamPlayer({
   if (accessError) {
     return (
       <div
-        className={`w-full rounded-xl border border-black/[0.08] bg-[#F9F9FB] px-6 text-center flex flex-col items-center justify-center gap-2 ${
+        className={`w-full rounded-xl border border-black/[0.08] bg-[#F4F7FA] px-6 text-center flex flex-col items-center justify-center gap-2 ${
           compact ? 'py-10' : 'py-14'
         }`}
       >
-        <div className="w-10 h-10 rounded-full bg-white border border-black/[0.08] flex items-center justify-center text-[#0D0D0F]">
+        <div className="w-10 h-10 rounded-full bg-white border border-black/[0.08] flex items-center justify-center text-[#14191F]">
           <Lock className="w-4 h-4" />
         </div>
-        <p className="text-[15px] font-semibold text-[#0D0D0F]">
+        <p className="text-[15px] font-semibold text-[#14191F]">
           {accessError.status === 401
             ? lang === 'en'
               ? 'Sign in to watch this HD lecture'
@@ -236,7 +236,7 @@ export function VideoStreamPlayer({
           {resolutionLabel && <span>{resolutionLabel}</span>}
           {formattedDuration && <span>{formattedDuration}</span>}
           {accessLevel === 'enrolled_only' && (
-            <span className="text-[#0D7A5F]">
+            <span className="text-[#007A38]">
               {lang === 'en' ? 'Enrolled HD Stream' : 'Rirafunguwe ku banyeshuri'}
             </span>
           )}
@@ -254,8 +254,8 @@ export function VideoStreamPlayer({
               onClick={() => handleSpeedChange(rate)}
               className={`px-2 py-0.5 rounded border text-xs font-mono transition-colors ${
                 playbackRate === rate
-                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                  : 'bg-white text-[#5D5D66] border-black/10 hover:text-[#0D0D0F]'
+                  ? 'bg-[#14191F] text-white border-[#14191F]'
+                  : 'bg-white text-[#5D5D66] border-black/10 hover:text-[#14191F]'
               }`}
             >
               {rate}x

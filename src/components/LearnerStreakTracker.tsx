@@ -82,7 +82,7 @@ export function StreakFlameIcon({
     >
       <path
         d="M12.3 2.5c.4 2.3-.7 4-2 5.4-1.2 1.3-2.3 2.5-2.3 4.3 0 1.3.7 2.5 1.8 3.1-.2-.8 0-1.8.7-2.4.6-.6 1.4-.9 2.2-1.7.6-.6 1-1.3 1.1-2.1 1.9 1.2 3.7 3.4 3.7 6.3 0 3.5-2.6 6.2-6 6.2-3.4 0-6-2.6-6-6.2 0-3.1 1.8-5.5 3.7-7.4 1.3-1.4 2.5-3.1 3.1-5.5Z"
-        fill="#F4F5F7"
+        fill="#EEF2F6"
         stroke="#6E6E78"
         strokeWidth="1.5"
         strokeLinejoin="round"
@@ -155,10 +155,10 @@ export function LearnerStreakTracker({
 
   const buttonTheme =
     metrics.status === 'active'
-      ? 'bg-[#FFF7ED] border-[#EA580C]/30 hover:border-[#EA580C]/50 text-[#0D0D0F]'
+      ? 'bg-[#FFF7ED] border-[#EA580C]/30 hover:border-[#EA580C]/50 text-[#14191F]'
       : metrics.status === 'at_risk'
-        ? 'bg-[#FFFBEB] border-[#D97706]/35 hover:border-[#D97706]/60 text-[#0D0D0F]'
-        : 'bg-[#F9F9FB] border-black/[0.08] hover:border-black/20 text-[#0D0D0F]';
+        ? 'bg-[#FFFBEB] border-[#D97706]/35 hover:border-[#D97706]/60 text-[#14191F]'
+        : 'bg-[#F4F7FA] border-black/[0.08] hover:border-black/20 text-[#14191F]';
 
   const statusTextTone =
     metrics.status === 'active'
@@ -185,7 +185,7 @@ export function LearnerStreakTracker({
           <StreakFlameIcon status={metrics.status} className="w-4.5 h-4.5" />
         </span>
         <span className="leading-tight">
-          <span className="block text-[13px] font-semibold font-mono tabular-nums text-[#0D0D0F]">
+          <span className="block text-[13px] font-semibold font-mono tabular-nums text-[#14191F]">
             {countLabel}
           </span>
           <span className={`block text-[11px] font-medium ${statusTextTone}`}>
@@ -202,14 +202,14 @@ export function LearnerStreakTracker({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F9F9FB] border border-black/[0.07] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#F4F7FA] border border-black/[0.07] flex items-center justify-center shrink-0">
                 <StreakFlameIcon status={metrics.status} className="w-6 h-6" />
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5D5D66]">
                   {lang === 'en' ? 'Daily Practice Streak' : 'Kwiga Buri Munsi'}
                 </p>
-                <p className="text-[20px] font-display font-bold tracking-[-0.02em] leading-tight text-[#0D0D0F] font-mono tabular-nums">
+                <p className="text-[20px] font-display font-bold tracking-[-0.02em] leading-tight text-[#14191F] font-mono tabular-nums">
                   {metrics.currentStreak}{' '}
                   <span className="font-sans text-[14px] font-semibold text-[#5D5D66]">
                     {lang === 'en'
@@ -225,7 +225,7 @@ export function LearnerStreakTracker({
               type="button"
               onClick={() => setOpen(false)}
               aria-label={lang === 'en' ? 'Close streak panel' : 'Funga'}
-              className="p-1.5 rounded-lg text-[#5D5D66] hover:text-[#0D0D0F] hover:bg-[#F4F5F7]"
+              className="p-1.5 rounded-lg text-[#5D5D66] hover:text-[#14191F] hover:bg-[#EEF2F6]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -246,27 +246,27 @@ export function LearnerStreakTracker({
           </p>
 
           <div className="grid grid-cols-3 gap-2">
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl px-2.5 py-2">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl px-2.5 py-2">
               <p className="text-[11px] text-[#5D5D66]">
                 {lang === 'en' ? 'Current' : 'Ubu'}
               </p>
-              <p className="text-[16px] font-mono font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+              <p className="text-[16px] font-mono font-bold tabular-nums text-[#14191F] mt-0.5">
                 {metrics.currentStreak}d
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl px-2.5 py-2">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl px-2.5 py-2">
               <p className="text-[11px] text-[#5D5D66]">
                 {lang === 'en' ? 'Best' : 'Indashyikirwa'}
               </p>
-              <p className="text-[16px] font-mono font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+              <p className="text-[16px] font-mono font-bold tabular-nums text-[#14191F] mt-0.5">
                 {metrics.longestStreak}d
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl px-2.5 py-2">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl px-2.5 py-2">
               <p className="text-[11px] text-[#5D5D66]">
                 {lang === 'en' ? 'Total days' : 'Iminsi yose'}
               </p>
-              <p className="text-[16px] font-mono font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+              <p className="text-[16px] font-mono font-bold tabular-nums text-[#14191F] mt-0.5">
                 {metrics.totalPracticeDays}
               </p>
             </div>
@@ -274,7 +274,7 @@ export function LearnerStreakTracker({
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] font-semibold text-[#0D0D0F]">
+              <span className="text-[12px] font-semibold text-[#14191F]">
                 {lang === 'en' ? 'Last 7 days (Kigali)' : 'Iminsi 7 ishize (Kigali)'}
               </span>
               <span className="text-[11px] font-mono tabular-nums text-[#5D5D66]">
@@ -290,8 +290,8 @@ export function LearnerStreakTracker({
                     day.completed
                       ? 'bg-[#FFF7ED] border-[#EA580C]/35 text-[#C2410C]'
                       : day.isToday
-                        ? 'bg-white border-[#0D0D0F]/35 text-[#0D0D0F]'
-                        : 'bg-[#F9F9FB] border-black/[0.06] text-[#6E6E78]'
+                        ? 'bg-white border-[#14191F]/35 text-[#14191F]'
+                        : 'bg-[#F4F7FA] border-black/[0.06] text-[#6E6E78]'
                   }`}
                 >
                   <span className="block text-[10px] font-medium truncate">
@@ -304,7 +304,7 @@ export function LearnerStreakTracker({
                       <span
                         aria-hidden="true"
                         className={`w-3 h-[1.5px] rounded-xs ${
-                          day.isToday ? 'bg-[#0D0D0F]/45' : 'bg-black/20'
+                          day.isToday ? 'bg-[#14191F]/45' : 'bg-black/20'
                         }`}
                       />
                     )}
@@ -320,7 +320,7 @@ export function LearnerStreakTracker({
                 type="button"
                 disabled={busy}
                 onClick={() => void onLogPracticeToday()}
-                className="w-full min-h-[42px] px-4 py-2 text-[14px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] disabled:opacity-60 rounded-xl transition-colors"
+                className="w-full min-h-[42px] px-4 py-2 text-[14px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] disabled:opacity-60 rounded-xl transition-colors"
               >
                 {busy
                   ? lang === 'en'
@@ -331,7 +331,7 @@ export function LearnerStreakTracker({
                     : 'Andika ko wize uyu munsi'}
               </button>
             ) : (
-              <div className="text-[12px] font-medium text-[#0D7A5F] bg-[#ECFDF5] border border-[#0D7A5F]/20 rounded-xl px-3 py-2 text-center">
+              <div className="text-[12px] font-medium text-[#007A38] bg-[#ECFDF5] border border-[#007A38]/20 rounded-xl px-3 py-2 text-center">
                 {lang === 'en'
                   ? 'Daily goal reached — flame lit for today'
                   : 'Intego y’uyu munsi yagezweho'}
@@ -345,7 +345,7 @@ export function LearnerStreakTracker({
                   setOpen(false);
                   onOpenLesson(primaryCourseId, primaryNextDay);
                 }}
-                className="w-full min-h-[40px] px-3 py-2 text-[13px] font-medium text-[#0D0D0F] bg-[#F4F5F7] hover:bg-black/[0.07] rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full min-h-[40px] px-3 py-2 text-[13px] font-medium text-[#14191F] bg-[#EEF2F6] hover:bg-black/[0.07] rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 {lang === 'en'
                   ? `Continue Day ${primaryNextDay}`
@@ -360,7 +360,7 @@ export function LearnerStreakTracker({
                     setOpen(false);
                     onBrowseCourses();
                   }}
-                  className="w-full min-h-[40px] px-3 py-2 text-[13px] font-medium text-[#0D0D0F] bg-[#F4F5F7] hover:bg-black/[0.07] rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full min-h-[40px] px-3 py-2 text-[13px] font-medium text-[#14191F] bg-[#EEF2F6] hover:bg-black/[0.07] rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   {lang === 'en' ? 'Browse Courses' : 'Reba Amasomo'}
                   <ArrowRight className="w-3.5 h-3.5" />

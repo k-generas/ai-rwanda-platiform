@@ -132,8 +132,8 @@ export function AboutVerifyView({
     if (!enablePublicVerify) {
       return (
         <div className="max-w-[760px] mx-auto px-4 sm:px-6 py-16 text-center space-y-3">
-          <p className="text-sm font-mono font-semibold text-[#0D7A5F] uppercase">Public Registry Paused</p>
-          <h1 className="text-[30px] sm:text-[36px] font-display font-bold tracking-[-0.025em] leading-[1.12] text-[#0D0D0F]">
+          <p className="text-sm font-mono font-semibold text-[#007A38] uppercase">Public Registry Paused</p>
+          <h1 className="text-[30px] sm:text-[36px] font-display font-bold tracking-[-0.025em] leading-[1.12] text-[#14191F]">
             {lang === 'en'
               ? 'Public Certificate Verification is Currently Unavailable'
               : 'Igenzura Rusange ry’Impamyabumenyi Rirafunze By’Agateganyo'}
@@ -168,7 +168,7 @@ export function AboutVerifyView({
         <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#0D0D0F]">
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#14191F]">
                 {lang === 'en' ? 'My Certificates' : 'Impamyabumenyi Zanjye'}
               </h2>
               <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -181,7 +181,7 @@ export function AboutVerifyView({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
               >
                 {lang === 'en' ? 'Sign in to view yours' : 'Injira urebe izawe'}
               </button>
@@ -195,12 +195,12 @@ export function AboutVerifyView({
                 return (
                   <div
                     key={cert.id}
-                    className="bg-[#FAFAFB] border border-black/[0.08] rounded-xl p-5 flex items-center justify-between gap-4"
+                    className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5 flex items-center justify-between gap-4"
                   >
                     <div className="min-w-0 space-y-2">
                       <div>
-                        <p className="text-[15px] font-mono text-[#0D7A5F] mb-1">{cert.id}</p>
-                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">{cert.courseTitle}</h3>
+                        <p className="text-[15px] font-mono text-[#007A38] mb-1">{cert.id}</p>
+                        <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">{cert.courseTitle}</h3>
                         <p className="text-[15px] text-[#5D5D66] mt-1">
                           {cert.learnerName} · {cert.finalScore}% · {cert.status.toUpperCase()}
                         </p>
@@ -220,7 +220,7 @@ export function AboutVerifyView({
                               setDownloadingCertId(null);
                             }
                           }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg disabled:opacity-50"
                         >
                           <Download className="w-4 h-4" />
                           <span>
@@ -241,7 +241,7 @@ export function AboutVerifyView({
               })}
             </div>
           ) : (
-            <div className="bg-[#FAFAFB] border border-black/[0.07] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-[#F4F7FA] border border-black/[0.07] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-[15px] text-[#5D5D66]">
                 {user
                   ? lang === 'en'
@@ -255,7 +255,7 @@ export function AboutVerifyView({
                 <button
                   type="button"
                   onClick={() => onNavigate('courses')}
-                  className="px-5 py-2.5 text-[15px] font-semibold text-[#0D7A5F] border border-[#0D7A5F]/40 hover:bg-[#ECFDF5] rounded-lg shrink-0"
+                  className="px-5 py-2.5 text-[15px] font-semibold text-[#007A38] border border-[#007A38]/40 hover:bg-[#ECFDF5] rounded-lg shrink-0"
                 >
                   {lang === 'en' ? 'Browse courses' : 'Reba amasomo'}
                 </button>
@@ -267,10 +267,10 @@ export function AboutVerifyView({
         {/* Public Verifier Card */}
         <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10">
           <header className="mb-6">
-            <p className="text-[13px] sm:text-[15px] font-semibold text-[#0D7A5F] uppercase mb-1.5">
+            <p className="text-[13px] sm:text-[15px] font-semibold text-[#007A38] uppercase mb-1.5">
               {lang === 'en' ? 'Public Credential Registry' : 'Igenzura ry’Impamyabumenyi'}
             </p>
-            <h2 className="text-[28px] sm:text-[36px] font-display font-bold tracking-tight text-[#0D0D0F] mb-2">
+            <h2 className="text-[28px] sm:text-[36px] font-display font-bold tracking-tight text-[#14191F] mb-2">
               {lang === 'en'
                 ? 'Verify a Certificate of Completion'
                 : 'Genzura Ukuri kw’Impamyabumenyi'}
@@ -295,12 +295,12 @@ export function AboutVerifyView({
               onChange={(e) => setCertQuery(e.target.value)}
               placeholder="RW-AI-2026-0042"
               aria-label="Certificate ID"
-              className="flex-1 min-h-[48px] px-4 py-3 text-base font-mono bg-[#F7F8F6] border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+              className="flex-1 min-h-[48px] px-4 py-3 text-base font-mono bg-[#F4F7FA] border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
             />
             <button
               type="submit"
               disabled={verifying}
-              className="min-h-[48px] px-6 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg whitespace-nowrap"
+              className="min-h-[48px] px-6 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg whitespace-nowrap"
             >
               {verifying
                 ? lang === 'en'
@@ -313,10 +313,10 @@ export function AboutVerifyView({
           </form>
 
           {certResult && (
-            <div className="bg-[#FAFAFB] border border-black/10 rounded-2xl p-6 sm:p-8">
+            <div className="bg-[#F4F7FA] border border-black/10 rounded-2xl p-6 sm:p-8">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-black/[0.08]">
                 <div>
-                  <div className="inline-flex items-center gap-2 text-[15px] font-medium text-[#0D7A5F] mb-2">
+                  <div className="inline-flex items-center gap-2 text-[15px] font-medium text-[#007A38] mb-2">
                     <ShieldCheck className="w-4 h-4" />
                     <span>
                       {certResult.status === 'valid'
@@ -328,7 +328,7 @@ export function AboutVerifyView({
                           : 'Impamyabumenyi Yahagaritswe'}
                     </span>
                   </div>
-                  <h3 className="text-2xl sm:text-3xl font-display font-bold text-[#0D0D0F]">
+                  <h3 className="text-2xl sm:text-3xl font-display font-bold text-[#14191F]">
                     {certResult.learnerName}
                   </h3>
                   <p className="text-[15px] text-[#5D5D66] mt-1">{certResult.courseTitle}</p>
@@ -341,21 +341,21 @@ export function AboutVerifyView({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-[15px]">
                 <div>
                   <p className="text-[#5D5D66] mb-1">Certificate ID</p>
-                  <p className="font-mono font-medium text-[#0D0D0F]">{certResult.id}</p>
+                  <p className="font-mono font-medium text-[#14191F]">{certResult.id}</p>
                 </div>
                 <div>
                   <p className="text-[#5D5D66] mb-1">{lang === 'en' ? 'Final Score' : 'Amanota'}</p>
-                  <p className="font-mono font-medium text-[#0D0D0F] tabular-nums">
+                  <p className="font-mono font-medium text-[#14191F] tabular-nums">
                     {certResult.finalScore}%
                   </p>
                 </div>
                 <div>
                   <p className="text-[#5D5D66] mb-1">{lang === 'en' ? 'Status' : 'Imiterere'}</p>
-                  <p className="font-medium text-[#0D7A5F] uppercase">{certResult.status}</p>
+                  <p className="font-medium text-[#007A38] uppercase">{certResult.status}</p>
                 </div>
                 <div>
                   <p className="text-[#5D5D66] mb-1">{lang === 'en' ? 'Issued By' : 'Uwabitanze'}</p>
-                  <p className="font-medium text-[#0D0D0F]">{certResult.issuedBy}</p>
+                  <p className="font-medium text-[#14191F]">{certResult.issuedBy}</p>
                 </div>
               </div>
             </div>
@@ -365,7 +365,7 @@ export function AboutVerifyView({
             <div className="bg-[#FEF2F2] border border-[#DC2626]/20 rounded-2xl p-6 flex items-start gap-3">
               <XCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                   {lang === 'en' ? 'No matching certificate found' : 'Nta mpamyabumenyi ibonetse'}
                 </h3>
                 <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -386,10 +386,10 @@ export function AboutVerifyView({
       {/* Mission & Vision */}
       <header className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-12 border-b border-black/[0.08]">
         <div className="lg:col-span-7">
-          <p className="text-[15px] font-semibold text-[#0D7A5F] mb-2">
+          <p className="text-[15px] font-semibold text-[#007A38] mb-2">
             {lang === 'en' ? 'About AI Education Rwanda' : 'Ibyerekeye AI Education Rwanda'}
           </p>
-          <h1 className="text-[36px] sm:text-[48px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#0D0D0F] text-balance mb-4">
+          <h1 className="text-[36px] sm:text-[48px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#14191F] text-balance mb-4">
             {lang === 'en'
               ? 'Moving learners from basic AI chat to practical systems.'
               : 'Kujyana abanyeshuri kuva ku kuganira na AI gusa bakagera ku kubaka sisitemu zikora.'}
@@ -409,10 +409,10 @@ export function AboutVerifyView({
               className="w-24 h-24 object-contain rounded-xl border border-black/[0.06] bg-white shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+              <p className="text-sm font-mono uppercase text-[#007A38]">
                 {lang === 'en' ? 'Official Brand Identity' : 'Ikirango Cyemewe'}
               </p>
-              <p className="text-[17px] font-display font-bold text-[#0D0D0F] mt-0.5">
+              <p className="text-[17px] font-display font-bold text-[#14191F] mt-0.5">
                 AI Education Rwanda
               </p>
               <p className="text-sm text-[#5D5D66] mt-0.5">
@@ -423,8 +423,8 @@ export function AboutVerifyView({
             </div>
           </div>
 
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-4">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {lang === 'en' ? 'Geographic Expansion Roadmap' : 'Icyerekezo cy’Imikoranire'}
             </h2>
             <div className="space-y-2.5 text-[15px]">
@@ -438,8 +438,8 @@ export function AboutVerifyView({
                   key={stage}
                   className="flex items-center justify-between py-2 border-b border-black/[0.06] last:border-none"
                 >
-                  <span className="font-mono text-sm text-[#0D7A5F]">{stage}</span>
-                  <span className="text-[#0D0D0F] font-medium text-[15px] sm:text-[15px]">{market}</span>
+                  <span className="font-mono text-sm text-[#007A38]">{stage}</span>
+                  <span className="text-[#14191F] font-medium text-[15px] sm:text-[15px]">{market}</span>
                 </div>
               ))}
             </div>
@@ -449,7 +449,7 @@ export function AboutVerifyView({
 
       {/* Operating Principles */}
       <section>
-        <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F] mb-6">
+        <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F] mb-6">
           {lang === 'en' ? 'Core Operating Principles' : 'Amahame Tugenderaho'}
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -458,10 +458,10 @@ export function AboutVerifyView({
               key={p.en}
               className="bg-white border border-black/[0.08] rounded-xl p-4 flex items-start gap-3"
             >
-              <span className="font-mono text-sm text-[#0D7A5F] tabular-nums mt-0.5">
+              <span className="font-mono text-sm text-[#007A38] tabular-nums mt-0.5">
                 {String(idx + 1).padStart(2, '0')}
               </span>
-              <p className="text-[15px] text-[#0D0D0F] leading-snug">{p[lang]}</p>
+              <p className="text-[15px] text-[#14191F] leading-snug">{p[lang]}</p>
             </div>
           ))}
         </div>
@@ -470,7 +470,7 @@ export function AboutVerifyView({
       {/* FAQ + Contact Split */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-6 border-t border-black/[0.08]">
         <div className="lg:col-span-6 space-y-5">
-          <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#0D0D0F]">
+          <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
             {lang === 'en' ? 'Frequently Asked Questions' : 'Ibibazo Bikunze Kubazwa'}
           </h2>
           {[
@@ -505,8 +505,8 @@ export function AboutVerifyView({
               }
             }
           ].map((faq) => (
-            <div key={faq.q.en} className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-5">
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-1.5">{faq.q[lang]}</h3>
+            <div key={faq.q.en} className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-5">
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mb-1.5">{faq.q[lang]}</h3>
               <p className="text-[15px] sm:text-[15px] text-[#5D5D66] leading-relaxed">{faq.a[lang]}</p>
             </div>
           ))}
@@ -514,7 +514,7 @@ export function AboutVerifyView({
 
         {/* Contact Form */}
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-2">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-2">
             {lang === 'en' ? 'Contact & Institutional Inquiries' : 'Twandikire'}
           </h2>
           <p className="text-sm text-[#5D5D66] mb-6">
@@ -524,10 +524,10 @@ export function AboutVerifyView({
           </p>
 
           {contactSent ? (
-            <div className="bg-[#ECFDF5] border border-[#0D7A5F]/25 rounded-xl p-5 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
+            <div className="bg-[#ECFDF5] border border-[#007A38]/25 rounded-xl p-5 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-[#007A38] shrink-0 mt-0.5" />
               <div>
-                <p className="text-[15px] font-semibold text-[#0D0D0F]">
+                <p className="text-[15px] font-semibold text-[#14191F]">
                   {lang === 'en' ? 'Inquiry received' : 'Ubutumwa bwakiriwe'}
                 </p>
                 <p className="text-sm text-[#5D5D66] mt-1">
@@ -540,7 +540,7 @@ export function AboutVerifyView({
           ) : (
             <form onSubmit={handleContactSubmit} className="space-y-4">
               <div>
-                <label htmlFor="c-name" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label htmlFor="c-name" className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Full name' : 'Amazina yose'}
                 </label>
                 <input
@@ -553,7 +553,7 @@ export function AboutVerifyView({
                 />
               </div>
               <div>
-                <label htmlFor="c-email" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label htmlFor="c-email" className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Email address' : 'Imeri'}
                 </label>
                 <input
@@ -566,7 +566,7 @@ export function AboutVerifyView({
                 />
               </div>
               <div>
-                <label htmlFor="c-topic" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label htmlFor="c-topic" className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Topic' : 'Ingingo'}
                 </label>
                 <select
@@ -582,7 +582,7 @@ export function AboutVerifyView({
                 </select>
               </div>
               <div>
-                <label htmlFor="c-msg" className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label htmlFor="c-msg" className="block text-sm font-medium text-[#14191F] mb-1">
                   {lang === 'en' ? 'Message' : 'Ubutumwa'}
                 </label>
                 <textarea
@@ -602,7 +602,7 @@ export function AboutVerifyView({
               <button
                 type="submit"
                 disabled={contactBusy}
-                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
               >
                 {contactBusy
                   ? lang === 'en'

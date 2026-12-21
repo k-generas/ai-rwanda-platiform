@@ -116,7 +116,7 @@ function SafeMarkdownContent({ markdown }: { markdown: string }) {
           return (
             <h2
               key={idx}
-              className="text-[24px] sm:text-[28px] font-display font-bold tracking-[-0.02em] leading-[1.2] text-[#0D0D0F] pt-3"
+              className="text-[24px] sm:text-[28px] font-display font-bold tracking-[-0.02em] leading-[1.2] text-[#14191F] pt-3"
             >
               {block.text}
             </h2>
@@ -126,7 +126,7 @@ function SafeMarkdownContent({ markdown }: { markdown: string }) {
           return (
             <h3
               key={idx}
-              className="text-[20px] sm:text-[22px] font-display font-bold tracking-[-0.015em] leading-[1.28] text-[#0D0D0F] pt-2"
+              className="text-[20px] sm:text-[22px] font-display font-bold tracking-[-0.015em] leading-[1.28] text-[#14191F] pt-2"
             >
               {block.text}
             </h3>
@@ -138,7 +138,7 @@ function SafeMarkdownContent({ markdown }: { markdown: string }) {
               {block.items.map((item, itemIdx) => (
                 <li key={itemIdx} className="flex items-start gap-2.5">
                   <span
-                    className="w-1.5 h-1.5 rounded-full bg-[#0D7A5F] shrink-0 mt-2.5"
+                    className="w-1.5 h-1.5 rounded-full bg-[#007A38] shrink-0 mt-2.5"
                     aria-hidden="true"
                   />
                   <span>{item}</span>
@@ -184,8 +184,8 @@ export function GuidesHubView({
     if (!article) {
       return (
         <div className="max-w-[780px] mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
-          <p className="text-sm font-mono uppercase text-[#0D7A5F]">404 · Guide Not Found</p>
-          <h1 className="text-[32px] font-display font-bold text-[#0D0D0F]">
+          <p className="text-sm font-mono uppercase text-[#007A38]">404 · Guide Not Found</p>
+          <h1 className="text-[32px] font-display font-bold text-[#14191F]">
             {lang === 'rw' ? 'Iyi nyandiko ntiyabonetse' : 'This educational guide was not found'}
           </h1>
           <p className="text-[16px] text-[#5D5D66]">
@@ -197,14 +197,14 @@ export function GuidesHubView({
             <button
               type="button"
               onClick={() => onNavigate('guides')}
-              className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+              className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
             >
               {lang === 'rw' ? 'Reba Inyandiko zose' : 'Browse All Guides'}
             </button>
             <button
               type="button"
               onClick={() => onNavigate('courses')}
-              className="px-5 py-2.5 text-[15px] font-semibold text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35"
+              className="px-5 py-2.5 text-[15px] font-semibold text-[#14191F] border border-black/15 rounded-lg hover:border-black/35"
             >
               {lang === 'rw' ? 'Amasomo' : 'Courses'}
             </button>
@@ -249,7 +249,7 @@ export function GuidesHubView({
             <button
               type="button"
               onClick={() => onNavigate('guides')}
-              className="inline-flex items-center gap-1.5 font-medium text-[#0D0D0F] hover:text-[#0D7A5F]"
+              className="inline-flex items-center gap-1.5 font-medium text-[#14191F] hover:text-[#007A38]"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{articleLang === 'rw' ? 'Inyandiko zose' : 'All AI Guides'}</span>
@@ -260,7 +260,7 @@ export function GuidesHubView({
                 <button
                   type="button"
                   onClick={() => onOpenTopic(topicDef.slug)}
-                  className="text-[#0D7A5F] font-medium hover:underline"
+                  className="text-[#007A38] font-medium hover:underline"
                 >
                   {topicDef.shortLabel[articleLang]}
                 </button>
@@ -272,7 +272,7 @@ export function GuidesHubView({
             <button
               type="button"
               onClick={() => onOpenGuide(pairedArticle.slug, pairedArticle.language)}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#007A38] hover:underline"
             >
               <Globe className="w-4 h-4" />
               <span>
@@ -286,12 +286,12 @@ export function GuidesHubView({
 
         {/* Article Hero Header */}
         <header className="space-y-4">
-          <p className="text-[14px] font-medium text-[#0D7A5F]">
+          <p className="text-[14px] font-medium text-[#007A38]">
             {getCategoryLabel(article.category, articleLang)} ·{' '}
             {article.language === 'rw' ? 'Kinyarwanda' : 'English'} ·{' '}
             {article.readingMinutes || 5} {articleLang === 'rw' ? 'min zo gusoma' : 'min read'}
           </p>
-          <h1 className="text-[32px] sm:text-[44px] font-display font-bold tracking-[-0.028em] leading-[1.1] text-[#0D0D0F] text-balance">
+          <h1 className="text-[32px] sm:text-[44px] font-display font-bold tracking-[-0.028em] leading-[1.1] text-[#14191F] text-balance">
             {article.title}
           </h1>
           <p className="text-[17px] sm:text-[19px] text-[#5D5D66] leading-relaxed max-w-3xl">
@@ -300,7 +300,7 @@ export function GuidesHubView({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#5D5D66] pt-1">
             <span>
               {articleLang === 'rw' ? 'Umwanditsi:' : 'By'}{' '}
-              <strong className="text-[#0D0D0F] font-medium">{article.authorName}</strong>
+              <strong className="text-[#14191F] font-medium">{article.authorName}</strong>
               {article.authorRole ? ` (${article.authorRole})` : ''}
             </span>
             <span aria-hidden="true">·</span>
@@ -312,7 +312,7 @@ export function GuidesHubView({
             <button
               type="button"
               onClick={() => onNavigate('editorial-policy')}
-              className="text-[#0D7A5F] hover:underline"
+              className="text-[#007A38] hover:underline"
             >
               {articleLang === 'rw' ? 'Amahame y’Ubwanditsi' : 'Editorial Standards'}
             </button>
@@ -320,7 +320,7 @@ export function GuidesHubView({
         </header>
 
         {article.featuredImageUrl && (
-          <figure className="rounded-2xl overflow-hidden border border-black/[0.08] bg-[#F7F8F6]">
+          <figure className="rounded-2xl overflow-hidden border border-black/[0.08] bg-[#F4F7FA]">
             <img
               src={article.featuredImageUrl}
               alt={article.featuredImageAlt}
@@ -341,16 +341,16 @@ export function GuidesHubView({
             </div>
 
             {article.practicalSteps && article.practicalSteps.length > 0 && (
-              <section className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-4">
-                <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#0D0D0F]">
+              <section className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-4">
+                <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#14191F]">
                   {articleLang === 'rw'
                     ? 'Ibikorwa by’Ibanze Ushyira mu Bikorwa'
                     : 'Practical Action Checklist'}
                 </h2>
                 <ol className="space-y-3">
                   {article.practicalSteps.map((step, i) => (
-                    <li key={i} className="flex items-start gap-3 text-[15px] sm:text-[16px] text-[#0D0D0F]">
-                      <CheckCircle2 className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
+                    <li key={i} className="flex items-start gap-3 text-[15px] sm:text-[16px] text-[#14191F]">
+                      <CheckCircle2 className="w-5 h-5 text-[#007A38] shrink-0 mt-0.5" />
                       <span>{step}</span>
                     </li>
                   ))}
@@ -360,7 +360,7 @@ export function GuidesHubView({
 
             {article.rwandaContext && (
               <section className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-2">
-                <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+                <p className="text-sm font-mono uppercase text-[#007A38]">
                   {articleLang === 'rw' ? 'Imiterere yo mu Rwanda' : 'Rwanda Practical Context'}
                 </p>
                 <p className="text-[15px] sm:text-[16px] text-[#5D5D66] leading-relaxed">
@@ -373,18 +373,18 @@ export function GuidesHubView({
           <aside className="lg:col-span-4 space-y-6">
             {/* Recommended Courses */}
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-              <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+              <p className="text-xs font-mono uppercase text-[#007A38]">
                 {articleLang === 'rw' ? 'Isomo Rijyanye n’Ibi' : 'Recommended Training'}
               </p>
               {fallbackCourse.map((course) => (
                 <div key={course.id} className="space-y-3">
-                  <h2 className="text-[20px] font-display font-bold text-[#0D0D0F] leading-snug">
+                  <h2 className="text-[20px] font-display font-bold text-[#14191F] leading-snug">
                     {course.title[articleLang]}
                   </h2>
                   <p className="text-sm text-[#5D5D66] leading-relaxed">
                     {course.subtitle[articleLang]}
                   </p>
-                  <p className="text-sm font-mono text-[#0D0D0F]">
+                  <p className="text-sm font-mono text-[#14191F]">
                     {course.durationDays} {articleLang === 'rw' ? 'Iminsi' : 'Days'} ·{' '}
                     {course.isFree || course.priceRwf === 0
                       ? articleLang === 'rw'
@@ -399,7 +399,7 @@ export function GuidesHubView({
                         trackEvent('course_view', { course_id: course.id, source: 'guide_detail' });
                         onSelectCourse(course.id);
                       }}
-                      className="w-full px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                      className="w-full px-4 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                     >
                       {articleLang === 'rw' ? 'Reba Isomo' : 'View Course Details'}
                     </button>
@@ -409,7 +409,7 @@ export function GuidesHubView({
                         trackEvent('sample_lesson_click', { course_id: course.id, day: 1, source: 'guide_detail' });
                         onOpenSampleDay(1);
                       }}
-                      className="w-full px-4 py-2.5 text-[15px] font-semibold text-[#0D0D0F] border border-black/15 hover:border-black/35 rounded-lg"
+                      className="w-full px-4 py-2.5 text-[15px] font-semibold text-[#14191F] border border-black/15 hover:border-black/35 rounded-lg"
                     >
                       {articleLang === 'rw' ? 'Soma Umunsi wa 1 ku Buntu' : 'Try Day 1 Free Sample'}
                     </button>
@@ -419,11 +419,11 @@ export function GuidesHubView({
             </div>
 
             {topicDef && (
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-3">
-                <p className="text-xs font-mono uppercase text-[#0D7A5F]">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-3">
+                <p className="text-xs font-mono uppercase text-[#007A38]">
                   {articleLang === 'rw' ? 'Icyiciro Rusange' : 'Sector Topic Hub'}
                 </p>
-                <h3 className="text-[18px] font-display font-bold text-[#0D0D0F]">
+                <h3 className="text-[18px] font-display font-bold text-[#14191F]">
                   {topicDef.title[articleLang]}
                 </h3>
                 <p className="text-sm text-[#5D5D66] leading-relaxed">
@@ -432,7 +432,7 @@ export function GuidesHubView({
                 <button
                   type="button"
                   onClick={() => onOpenTopic(topicDef.slug)}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#007A38] hover:underline"
                 >
                   <span>
                     {articleLang === 'rw' ? 'Fungura Icyiciro' : 'Explore Topic Hub'}
@@ -444,7 +444,7 @@ export function GuidesHubView({
 
             {relatedGuides.length > 0 && (
               <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-                <h3 className="text-[17px] font-display font-bold text-[#0D0D0F]">
+                <h3 className="text-[17px] font-display font-bold text-[#14191F]">
                   {articleLang === 'rw' ? 'Izindi Nyandiko' : 'Related Guides'}
                 </h3>
                 <div className="space-y-3">
@@ -455,7 +455,7 @@ export function GuidesHubView({
                       onClick={() => onOpenGuide(rel.slug, rel.language)}
                       className="block w-full text-left pb-3 border-b border-black/[0.06] last:border-none last:pb-0 group"
                     >
-                      <span className="block text-[15px] font-semibold text-[#0D0D0F] group-hover:text-[#0D7A5F] leading-snug">
+                      <span className="block text-[15px] font-semibold text-[#14191F] group-hover:text-[#007A38] leading-snug">
                         {rel.title}
                       </span>
                       <span className="block text-xs text-[#5D5D66] mt-1">
@@ -481,14 +481,14 @@ export function GuidesHubView({
     if (!topic) {
       return (
         <div className="max-w-[780px] mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
-          <p className="text-sm font-mono uppercase text-[#0D7A5F]">404 · Topic Hub Not Found</p>
-          <h1 className="text-[32px] font-display font-bold text-[#0D0D0F]">
+          <p className="text-sm font-mono uppercase text-[#007A38]">404 · Topic Hub Not Found</p>
+          <h1 className="text-[32px] font-display font-bold text-[#14191F]">
             {lang === 'rw' ? 'Icyiciro nticyabonetse' : 'Topic hub not found'}
           </h1>
           <button
             type="button"
             onClick={() => onNavigate('topics')}
-            className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+            className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
           >
             {lang === 'rw' ? 'Reba Ibyiciro byose' : 'View All Topic Hubs'}
           </button>
@@ -510,16 +510,16 @@ export function GuidesHubView({
           <button
             type="button"
             onClick={() => onNavigate('topics')}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0D0D0F] hover:text-[#0D7A5F] mb-4"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#14191F] hover:text-[#007A38] mb-4"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{lang === 'rw' ? 'Ibyiciro byose mu Rwanda' : 'All Rwanda AI Topic Hubs'}</span>
           </button>
 
-          <p className="text-sm font-mono uppercase text-[#0D7A5F] mb-1.5">
+          <p className="text-sm font-mono uppercase text-[#007A38] mb-1.5">
             {topic.shortLabel[lang]}
           </p>
-          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#0D0D0F] mb-3 max-w-3xl">
+          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#14191F] mb-3 max-w-3xl">
             {topic.title[lang]}
           </h1>
           <p className="text-[17px] text-[#5D5D66] leading-relaxed max-w-3xl">
@@ -529,7 +529,7 @@ export function GuidesHubView({
 
         {/* Real Problems Addressed */}
         <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-4">
-          <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#0D0D0F]">
+          <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#14191F]">
             {lang === 'rw'
               ? 'Ibibazo by’Ukuri Bivugutirwa Umuti'
               : 'Real Practical Tasks Solved in This Track'}
@@ -538,10 +538,10 @@ export function GuidesHubView({
             {topic.realProblemsAddressed[lang].map((item, idx) => (
               <div
                 key={idx}
-                className="bg-[#FAFAFB] border border-black/[0.07] rounded-xl p-4 flex items-start gap-3"
+                className="bg-[#F4F7FA] border border-black/[0.07] rounded-xl p-4 flex items-start gap-3"
               >
-                <CheckCircle2 className="w-5 h-5 text-[#0D7A5F] shrink-0 mt-0.5" />
-                <p className="text-[15px] text-[#0D0D0F] leading-relaxed">{item}</p>
+                <CheckCircle2 className="w-5 h-5 text-[#007A38] shrink-0 mt-0.5" />
+                <p className="text-[15px] text-[#14191F] leading-relaxed">{item}</p>
               </div>
             ))}
           </div>
@@ -550,13 +550,13 @@ export function GuidesHubView({
         {/* Guides in this Topic */}
         <section className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[24px] sm:text-[28px] font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-[24px] sm:text-[28px] font-display font-bold text-[#14191F]">
               {lang === 'rw' ? 'Inyandiko Ngiro Zijyanye' : 'Step-by-Step Guides in This Sector'}
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('guides')}
-              className="text-[15px] font-semibold text-[#0D7A5F] hover:underline"
+              className="text-[15px] font-semibold text-[#007A38] hover:underline"
             >
               {lang === 'rw' ? 'Reba Inyandiko zose' : 'Browse all guides'}
             </button>
@@ -572,7 +572,7 @@ export function GuidesHubView({
               <button
                 type="button"
                 onClick={() => onOpenSampleDay(1)}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
               >
                 {lang === 'rw' ? 'Tangira Umunsi wa 1 ku Buntu' : 'Start Free Day 1 Sample'}
               </button>
@@ -585,11 +585,11 @@ export function GuidesHubView({
                   className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-col justify-between gap-4"
                 >
                   <div>
-                    <p className="text-sm text-[#0D7A5F] font-medium mb-1.5">
+                    <p className="text-sm text-[#007A38] font-medium mb-1.5">
                       {guide.language === 'rw' ? 'Kinyarwanda' : 'English'} ·{' '}
                       {guide.readingMinutes || 5} min
                     </p>
-                    <h3 className="text-[20px] font-display font-bold text-[#0D0D0F] leading-snug mb-2">
+                    <h3 className="text-[20px] font-display font-bold text-[#14191F] leading-snug mb-2">
                       {guide.title}
                     </h3>
                     <p className="text-[15px] text-[#5D5D66] leading-relaxed">{guide.excerpt}</p>
@@ -597,7 +597,7 @@ export function GuidesHubView({
                   <button
                     type="button"
                     onClick={() => onOpenGuide(guide.slug, guide.language)}
-                    className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0D7A5F] hover:underline self-start"
+                    className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#007A38] hover:underline self-start"
                   >
                     <span>{guide.language === 'rw' ? 'Soma Inyandiko' : 'Read Guide'}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -610,7 +610,7 @@ export function GuidesHubView({
 
         {/* Recommended Courses */}
         <section className="space-y-4">
-          <h2 className="text-[24px] font-display font-bold text-[#0D0D0F]">
+          <h2 className="text-[24px] font-display font-bold text-[#14191F]">
             {lang === 'rw' ? 'Amasomo Akwiye Iki Cyiciro' : 'Recommended Structured Courses'}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -620,10 +620,10 @@ export function GuidesHubView({
                 className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <p className="text-sm font-mono text-[#0D7A5F] mb-1">
+                  <p className="text-sm font-mono text-[#007A38] mb-1">
                     {course.code} · {course.durationDays} {lang === 'rw' ? 'Iminsi' : 'Days'}
                   </p>
-                  <h3 className="text-[21px] font-display font-bold text-[#0D0D0F] mb-2">
+                  <h3 className="text-[21px] font-display font-bold text-[#14191F] mb-2">
                     {course.title[lang]}
                   </h3>
                   <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -634,14 +634,14 @@ export function GuidesHubView({
                   <button
                     type="button"
                     onClick={() => onSelectCourse(course.id)}
-                    className="px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+                    className="px-4 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
                   >
                     {lang === 'rw' ? 'Reba Isomo' : 'Go to Course'}
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenSampleDay(1)}
-                    className="px-4 py-2.5 text-[15px] font-semibold text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35"
+                    className="px-4 py-2.5 text-[15px] font-semibold text-[#14191F] border border-black/15 rounded-lg hover:border-black/35"
                   >
                     {lang === 'rw' ? 'Isomo ry’Ubuntu (Umunsi wa 1)' : 'Free Day 1 Sample'}
                   </button>
@@ -659,10 +659,10 @@ export function GuidesHubView({
     return (
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
         <header className="max-w-3xl space-y-3">
-          <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+          <p className="text-sm font-mono uppercase text-[#007A38]">
             {lang === 'rw' ? 'Ibyiciro by’Ubumenyi mu Rwanda' : 'Rwanda Sector AI Hubs'}
           </p>
-          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#0D0D0F]">
+          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#14191F]">
             {lang === 'rw'
               ? 'Hitamo Icyiciro Kijyanye n’Umurimo Wawe'
               : 'Choose an AI Learning Hub Built for Your Work in Rwanda'}
@@ -683,11 +683,11 @@ export function GuidesHubView({
                 className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-col justify-between gap-5"
               >
                 <div>
-                  <p className="text-sm font-mono text-[#0D7A5F] mb-2">
+                  <p className="text-sm font-mono text-[#007A38] mb-2">
                     {topic.shortLabel[lang]} · {count}{' '}
                     {lang === 'rw' ? 'inyandiko' : count === 1 ? 'guide' : 'guides'}
                   </p>
-                  <h2 className="text-[21px] font-display font-bold text-[#0D0D0F] leading-snug mb-2.5">
+                  <h2 className="text-[21px] font-display font-bold text-[#14191F] leading-snug mb-2.5">
                     {topic.title[lang]}
                   </h2>
                   <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -697,7 +697,7 @@ export function GuidesHubView({
                 <button
                   type="button"
                   onClick={() => onOpenTopic(topic.slug)}
-                  className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0D7A5F] hover:underline self-start"
+                  className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#007A38] hover:underline self-start"
                 >
                   <span>{lang === 'rw' ? 'Fungura Icyiciro' : 'Open Topic Hub'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -727,10 +727,10 @@ export function GuidesHubView({
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-black/[0.08] pb-8">
         <div className="max-w-2xl space-y-2.5">
-          <p className="text-sm font-mono uppercase text-[#0D7A5F]">
+          <p className="text-sm font-mono uppercase text-[#007A38]">
             {lang === 'rw' ? 'Inyandiko Ngiro za AI' : 'Bilingual Educational Knowledge Base'}
           </p>
-          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#0D0D0F]">
+          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#14191F]">
             {lang === 'rw'
               ? 'Inyandiko Ngiro ku Mikoreshereze ya AI mu Rwanda'
               : 'Practical AI Guides for Rwanda'}
@@ -746,15 +746,15 @@ export function GuidesHubView({
           <button
             type="button"
             onClick={() => onNavigate('topics')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-[#0D0D0F] bg-white border border-black/15 rounded-lg hover:border-black/35"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-[#14191F] bg-white border border-black/15 rounded-lg hover:border-black/35"
           >
-            <Compass className="w-4 h-4 text-[#0D7A5F]" />
+            <Compass className="w-4 h-4 text-[#007A38]" />
             <span>{lang === 'rw' ? 'Ibyiciro byose' : 'Browse Topic Hubs'}</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenSampleDay(1)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
           >
             <BookOpen className="w-4 h-4" />
             <span>{lang === 'rw' ? 'Umunsi wa 1 ku Buntu' : 'Free Day 1 Sample'}</span>
@@ -773,7 +773,7 @@ export function GuidesHubView({
             placeholder={
               lang === 'rw' ? 'Shakisha inyandiko...' : 'Search guides by topic or keyword...'
             }
-            className="w-full pl-10 pr-4 py-2.5 text-[15px] bg-white border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+            className="w-full pl-10 pr-4 py-2.5 text-[15px] bg-white border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
           />
         </div>
 
@@ -782,7 +782,7 @@ export function GuidesHubView({
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value as SeoArticleCategory | 'all')}
             aria-label={lang === 'rw' ? 'Hitamo icyiciro' : 'Filter by sector'}
-            className="px-3.5 py-2.5 text-[15px] bg-white border border-black/15 rounded-lg text-[#0D0D0F]"
+            className="px-3.5 py-2.5 text-[15px] bg-white border border-black/15 rounded-lg text-[#14191F]"
           >
             <option value="all">{lang === 'rw' ? 'Ibyiciro byose' : 'All Sectors'}</option>
             {SEO_TOPICS.map((t) => (
@@ -795,7 +795,7 @@ export function GuidesHubView({
           <button
             type="button"
             onClick={() => setLangFilter((prev) => (prev === 'all' ? 'current' : 'all'))}
-            className="px-3.5 py-2.5 text-[15px] font-medium bg-white border border-black/15 rounded-lg hover:border-[#0D7A5F] text-[#0D0D0F]"
+            className="px-3.5 py-2.5 text-[15px] font-medium bg-white border border-black/15 rounded-lg hover:border-[#007A38] text-[#14191F]"
           >
             {langFilter === 'all'
               ? lang === 'rw'
@@ -811,7 +811,7 @@ export function GuidesHubView({
       {/* Articles Grid */}
       {filteredGuides.length === 0 ? (
         <div className="bg-white border border-black/[0.08] rounded-2xl p-10 text-center space-y-2">
-          <p className="text-[17px] font-semibold text-[#0D0D0F]">
+          <p className="text-[17px] font-semibold text-[#14191F]">
             {lang === 'rw' ? 'Nta nyandiko zibonetse' : 'No matching guides found'}
           </p>
           <p className="text-[15px] text-[#5D5D66]">
@@ -840,7 +840,7 @@ export function GuidesHubView({
                   />
                 )}
                 <div className="p-6 space-y-2.5">
-                  <p className="text-sm font-medium text-[#0D7A5F]">
+                  <p className="text-sm font-medium text-[#007A38]">
                     {getCategoryLabel(guide.category, guide.language)} ·{' '}
                     {guide.language === 'rw' ? 'Kinyarwanda' : 'English'} ·{' '}
                     <span className="inline-flex items-center gap-1">
@@ -848,7 +848,7 @@ export function GuidesHubView({
                       {guide.readingMinutes || 5} min
                     </span>
                   </p>
-                  <h2 className="text-[21px] font-display font-bold text-[#0D0D0F] leading-snug">
+                  <h2 className="text-[21px] font-display font-bold text-[#14191F] leading-snug">
                     {guide.title}
                   </h2>
                   <p className="text-[15px] text-[#5D5D66] leading-relaxed">{guide.excerpt}</p>
@@ -859,7 +859,7 @@ export function GuidesHubView({
                 <button
                   type="button"
                   onClick={() => onOpenGuide(guide.slug, guide.language)}
-                  className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0D7A5F] hover:underline shrink-0"
+                  className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#007A38] hover:underline shrink-0"
                 >
                   <span>{guide.language === 'rw' ? 'Soma byose' : 'Read guide'}</span>
                   <ArrowRight className="w-4 h-4" />

@@ -863,7 +863,7 @@ export function EducationAndCommsPanel({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               {editingProgId ? 'Edit Programme / Event' : 'Create Programme or Live Event'}
             </h2>
             <button
@@ -1045,13 +1045,13 @@ export function EducationAndCommsPanel({
               <span>Feature this programme in Events spotlight</span>
             </label>
 
-            {progMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{progMsg}</p>}
+            {progMsg && <p className="text-[15px] text-[#007A38] font-medium">{progMsg}</p>}
 
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={progBusy}
-                className="px-5 py-2.5 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-5 py-2.5 font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {progBusy ? 'Saving...' : editingProgId ? 'Update Programme' : 'Publish Programme'}
               </button>
@@ -1074,7 +1074,7 @@ export function EducationAndCommsPanel({
 
         <div className="lg:col-span-6 space-y-6">
           <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Live Programmes & Events ({programmes.length})
             </h2>
             {programmes.length === 0 ? (
@@ -1092,8 +1092,8 @@ export function EducationAndCommsPanel({
                   return (
                     <div key={pr.id} className="py-3.5 first:pt-0 last:pb-0 text-[15px] space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#0D0D0F]">{pr.titleEn}</span>
-                        <span className="text-sm font-medium uppercase text-[#0D7A5F]">
+                        <span className="font-semibold text-[#14191F]">{pr.titleEn}</span>
+                        <span className="text-sm font-medium uppercase text-[#007A38]">
                           {pr.status.replace('_', ' ')}
                         </span>
                       </div>
@@ -1162,15 +1162,15 @@ export function EducationAndCommsPanel({
                               }`
                             );
                           }}
-                          className="px-3 py-1.5 text-sm font-medium border border-[#0D7A5F]/40 text-[#0D7A5F] bg-[#F2FBF8] rounded-lg hover:bg-[#E4F7F0]"
+                          className="px-3 py-1.5 text-sm font-medium border border-[#007A38]/40 text-[#007A38] bg-[#ECF9F2] rounded-lg hover:bg-[#E4F7F0]"
                         >
                           Notify Registrants ({rsvpCount})
                         </button>
                       </div>
 
                       {isNotifying && (
-                        <div className="mt-2 p-4 bg-[#F9F9FB] border border-black/10 rounded-xl space-y-3">
-                          <p className="font-semibold text-[#0D0D0F]">
+                        <div className="mt-2 p-4 bg-[#F4F7FA] border border-black/10 rounded-xl space-y-3">
+                          <p className="font-semibold text-[#14191F]">
                             Notify {rsvpCount} registered attendees via Email &amp; SMS
                           </p>
                           <input
@@ -1187,7 +1187,7 @@ export function EducationAndCommsPanel({
                             placeholder="Reminder details..."
                             className="w-full px-3 py-2 bg-white border border-black/15 rounded-lg text-[15px]"
                           />
-                          <div className="flex flex-wrap items-center gap-4 text-sm text-[#0D0D0F]">
+                          <div className="flex flex-wrap items-center gap-4 text-sm text-[#14191F]">
                             <label className="inline-flex items-center gap-1.5">
                               <input
                                 type="checkbox"
@@ -1255,7 +1255,7 @@ export function EducationAndCommsPanel({
                                   setProgBusy(false);
                                 }
                               }}
-                              className="px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg disabled:opacity-50"
+                              className="px-4 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg disabled:opacity-50"
                             >
                               {progBusy ? 'Sending...' : 'Send Programme Reminder'}
                             </button>
@@ -1277,7 +1277,7 @@ export function EducationAndCommsPanel({
           </div>
 
           <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Event Registrations ({eventRegistrations.length})
             </h2>
             {eventRegistrations.length === 0 ? (
@@ -1287,12 +1287,12 @@ export function EducationAndCommsPanel({
                 {eventRegistrations.map((reg) => (
                   <div key={reg.id} className="py-3 text-[15px] flex justify-between gap-2">
                     <div>
-                      <p className="font-medium text-[#0D0D0F]">
+                      <p className="font-medium text-[#14191F]">
                         {reg.attendeeName} ({reg.attendeeEmail})
                       </p>
                       <p className="text-[#5D5D66]">{reg.eventTitle}</p>
                     </div>
-                    <span className="text-sm font-medium text-[#0D7A5F] shrink-0">
+                    <span className="text-sm font-medium text-[#007A38] shrink-0">
                       {reg.attendanceMode} · {reg.status}
                     </span>
                   </div>
@@ -1318,10 +1318,10 @@ export function EducationAndCommsPanel({
 
     return (
       <div className="space-y-6">
-        <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5 space-y-4">
+        <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Evaluation Rubric Criteria Weights
               </h2>
               <select
@@ -1339,7 +1339,7 @@ export function EducationAndCommsPanel({
             <div className="flex items-center gap-3">
               <span
                 className={`text-sm font-mono tabular-nums ${
-                  totalWeight === 100 ? 'text-[#0D7A5F]' : 'text-[#DC2626]'
+                  totalWeight === 100 ? 'text-[#007A38]' : 'text-[#DC2626]'
                 }`}
               >
                 Total: {totalWeight}%
@@ -1348,7 +1348,7 @@ export function EducationAndCommsPanel({
                 type="button"
                 disabled={rubricBusy}
                 onClick={handleSaveRubric}
-                className="px-3.5 py-1.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-3.5 py-1.5 text-sm font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {rubricBusy ? 'Saving...' : 'Save Rubric to Firestore'}
               </button>
@@ -1391,11 +1391,11 @@ export function EducationAndCommsPanel({
               />
             </div>
           </div>
-          {rubricMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{rubricMsg}</p>}
+          {rubricMsg && <p className="text-[15px] text-[#007A38] font-medium">{rubricMsg}</p>}
         </div>
 
         {submissions.length === 0 ? (
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 text-[15px] text-[#5D5D66]">
             No learner project submissions yet.
           </div>
         ) : (
@@ -1424,12 +1424,12 @@ export function EducationAndCommsPanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                    <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                       {sub.title}
                     </h3>
                     <p className="text-[15px] text-[#5D5D66]">
                       {sub.userName} ({sub.userEmail}) · {sub.courseId} ·{' '}
-                      <span className="font-medium text-[#0D0D0F]">
+                      <span className="font-medium text-[#14191F]">
                         {sub.customProjectTitle || sub.projectKey.replace(/_/g, ' ')}
                       </span>{' '}
                       · {sub.toolsUsed.join(', ')}
@@ -1451,17 +1451,17 @@ export function EducationAndCommsPanel({
                         }
                         setExpandedRubricSubId(isRubricExpanded ? null : sub.id);
                       }}
-                      className="px-3 py-1.5 text-xs font-medium border border-black/15 rounded-lg hover:border-black/35 bg-[#F9F9FB]"
+                      className="px-3 py-1.5 text-xs font-medium border border-black/15 rounded-lg hover:border-black/35 bg-[#F4F7FA]"
                     >
                       {isRubricExpanded ? 'Hide Rubric Matrix' : 'Score by Rubric Criteria'}
                     </button>
-                    <span className="text-sm font-medium uppercase text-[#0D7A5F]">
+                    <span className="text-sm font-medium uppercase text-[#007A38]">
                       {sub.status.replace('_', ' ')}
                     </span>
                   </div>
                 </div>
                 <p className="text-[15px] text-[#5D5D66]">{sub.problemStatement}</p>
-                <p className="text-[15px] text-[#0D0D0F] bg-[#F9F9FB] p-3.5 rounded-lg">
+                <p className="text-[15px] text-[#14191F] bg-[#F4F7FA] p-3.5 rounded-lg">
                   {sub.documentationSummary}
                 </p>
                 {Object.keys(parsedSavedCriteria).length > 0 && !isRubricExpanded && (
@@ -1470,7 +1470,7 @@ export function EducationAndCommsPanel({
                       typeof parsedSavedCriteria[c.id] === 'number' ? (
                         <span
                           key={c.id}
-                          className="text-xs font-mono bg-[#F4F5F7] border border-black/[0.06] rounded-md px-2 py-1 text-[#0D0D0F]"
+                          className="text-xs font-mono bg-[#EEF2F6] border border-black/[0.06] rounded-md px-2 py-1 text-[#14191F]"
                         >
                           {c.labelEn}: {parsedSavedCriteria[c.id]}/100 ({c.weightPct}%)
                         </span>
@@ -1480,9 +1480,9 @@ export function EducationAndCommsPanel({
                 )}
 
                 {isRubricExpanded && (
-                  <div className="bg-[#F9F9FB] border border-black/10 rounded-xl p-4 space-y-3">
+                  <div className="bg-[#F4F7FA] border border-black/10 rounded-xl p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#0D0D0F]">
+                      <p className="text-sm font-semibold text-[#14191F]">
                         Course Rubric Matrix ({criteriaList.length} criteria · pass ≥
                         {courseRubric?.passThreshold ?? 70}%)
                       </p>
@@ -1513,10 +1513,10 @@ export function EducationAndCommsPanel({
                             className="bg-white border border-black/[0.08] rounded-lg p-2.5 space-y-1"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-medium text-[#0D0D0F] truncate">
+                              <span className="font-medium text-[#14191F] truncate">
                                 {c.labelEn}
                               </span>
-                              <span className="font-mono text-[#0D7A5F] shrink-0">
+                              <span className="font-mono text-[#007A38] shrink-0">
                                 {c.weightPct}%
                               </span>
                             </div>
@@ -1562,7 +1562,7 @@ export function EducationAndCommsPanel({
                     <button
                       type="button"
                       onClick={() => openProtectedFile(sub.artifactUrl!, user)}
-                      className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#0D7A5F] underline hover:text-[#0B664F]"
+                      className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#007A38] underline hover:text-[#00662F]"
                     >
                       Download Attached Submission File
                     </button>
@@ -1571,7 +1571,7 @@ export function EducationAndCommsPanel({
                       href={sub.artifactUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[15px] text-[#0D7A5F] underline break-all"
+                      className="text-[15px] text-[#007A38] underline break-all"
                     >
                       {sub.artifactUrl}
                     </a>
@@ -1599,14 +1599,14 @@ export function EducationAndCommsPanel({
                   <button
                     type="button"
                     onClick={() => handleGradeSubmission(sub, 'approved')}
-                    className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg"
+                    className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-white bg-[#007A38] rounded-lg"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
                     onClick={() => handleGradeSubmission(sub, 'needs_revision')}
-                    className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg"
+                    className="sm:col-span-2 px-3 py-2 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg"
                   >
                     Needs Revision
                   </button>
@@ -1665,10 +1665,10 @@ export function EducationAndCommsPanel({
     return (
       <div className="space-y-8">
         {/* Live Eligibility Queue */}
-        <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-6 space-y-4">
+        <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Live Certificate Eligibility Queue
               </h2>
               <p className="text-[15px] text-[#5D5D66]">
@@ -1689,7 +1689,7 @@ export function EducationAndCommsPanel({
                   className="bg-white border border-black/[0.08] rounded-xl p-4 flex items-center justify-between gap-3 text-[15px]"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#0D0D0F] truncate">{enr.userName}</p>
+                    <p className="font-semibold text-[#14191F] truncate">{enr.userName}</p>
                     <p className="text-[#5D5D66] truncate">
                       {course?.code || enr.courseId} · Lessons {evalRes.completionPct}% · Quiz{' '}
                       {evalRes.quizAvg}% · Project {evalRes.projectScore}%
@@ -1712,7 +1712,7 @@ export function EducationAndCommsPanel({
                           score: evalRes.weightedFinalScore
                         })
                       }
-                      className="px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg shrink-0"
+                      className="px-3.5 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg shrink-0"
                     >
                       Issue ({evalRes.weightedFinalScore}%)
                     </button>
@@ -1727,7 +1727,7 @@ export function EducationAndCommsPanel({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mb-4">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mb-4">
               Issue Verified Certificate (Manual)
             </h2>
             <form onSubmit={handleIssueCertificate} className="space-y-4">
@@ -1788,11 +1788,11 @@ export function EducationAndCommsPanel({
                   className="w-full px-3.5 py-2 text-[15px] font-mono border border-black/15 rounded-lg"
                 />
               </div>
-              {certMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{certMsg}</p>}
+              {certMsg && <p className="text-[15px] text-[#007A38] font-medium">{certMsg}</p>}
               <button
                 type="submit"
                 disabled={certSaving}
-                className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {certSaving ? 'Issuing...' : 'Issue Certificate'}
               </button>
@@ -1800,7 +1800,7 @@ export function EducationAndCommsPanel({
           </div>
 
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">Issued Registry ({certificates.length})</h2>
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">Issued Registry ({certificates.length})</h2>
             {certificates.length === 0 ? (
               <p className="text-[15px] text-[#5D5D66]">No certificates issued in Firestore yet.</p>
             ) : (
@@ -1810,7 +1810,7 @@ export function EducationAndCommsPanel({
                   className="flex items-center justify-between gap-3 py-3 border-b border-black/[0.06] last:border-none text-[15px]"
                 >
                   <div>
-                    <p className="font-semibold text-[#0D0D0F]">{c.learnerName}</p>
+                    <p className="font-semibold text-[#14191F]">{c.learnerName}</p>
                     <p className="text-sm text-[#5D5D66]">
                       <span className="font-mono">{c.id}</span> · {c.courseId} · Score {c.finalScore}% · {c.status}
                     </p>
@@ -1866,7 +1866,7 @@ export function EducationAndCommsPanel({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Course, Cohort &amp; Activity Reminders (In-App + Email + SMS)
               </h2>
               <p className="text-[15px] text-[#5D5D66]">
@@ -1874,10 +1874,10 @@ export function EducationAndCommsPanel({
               </p>
             </div>
             <div className="flex items-center gap-3 text-sm font-medium">
-              <span className={integrations.emailActive ? 'text-[#0D7A5F]' : 'text-[#5D5D66]'}>
+              <span className={integrations.emailActive ? 'text-[#007A38]' : 'text-[#5D5D66]'}>
                 Email: {integrations.emailActive ? 'Active' : 'Configure in Integrations'}
               </span>
-              <span className={integrations.smsActive ? 'text-[#0D7A5F]' : 'text-[#5D5D66]'}>
+              <span className={integrations.smsActive ? 'text-[#007A38]' : 'text-[#5D5D66]'}>
                 SMS: {integrations.smsActive ? 'Active' : 'Configure in Integrations'}
               </span>
             </div>
@@ -2032,7 +2032,7 @@ export function EducationAndCommsPanel({
             />
 
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-5 text-[#0D0D0F]">
+              <div className="flex flex-wrap items-center gap-5 text-[#14191F]">
                 <label className="inline-flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -2053,18 +2053,18 @@ export function EducationAndCommsPanel({
               <button
                 type="submit"
                 disabled={castBusy}
-                className="px-5 py-2.5 font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F] disabled:opacity-50"
+                className="px-5 py-2.5 font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F] disabled:opacity-50"
               >
                 {castBusy ? 'Dispatching Alerts...' : 'Send Schedule Broadcast'}
               </button>
             </div>
-            {castMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{castMsg}</p>}
+            {castMsg && <p className="text-[15px] text-[#007A38] font-medium">{castMsg}</p>}
           </form>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Publish Platform Announcement (EN / RW)
             </h2>
             <form onSubmit={handlePublishAnnouncement} className="space-y-3 text-[15px]">
@@ -2113,22 +2113,22 @@ export function EducationAndCommsPanel({
                 <button
                   type="submit"
                   disabled={annBusy}
-                  className="px-4 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  className="px-4 py-2 font-medium text-white bg-[#14191F] rounded-lg"
                 >
                   {annBusy ? 'Publishing...' : 'Publish Announcement'}
                 </button>
               </div>
             </form>
 
-            {annMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{annMsg}</p>}
+            {annMsg && <p className="text-[15px] text-[#007A38] font-medium">{annMsg}</p>}
 
             <div className="pt-4 border-t border-black/[0.08] space-y-2">
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                 Published Announcements ({announcements.length})
               </h3>
               {announcements.map((a) => (
-                <div key={a.id} className="bg-[#F9F9FB] rounded-xl p-3 text-[15px]">
-                  <p className="font-semibold text-[#0D0D0F]">
+                <div key={a.id} className="bg-[#F4F7FA] rounded-xl p-3 text-[15px]">
+                  <p className="font-semibold text-[#14191F]">
                     {a.titleEn} ({a.audience})
                   </p>
                   <p className="text-[#5D5D66] mt-0.5">{a.bodyEn}</p>
@@ -2138,7 +2138,7 @@ export function EducationAndCommsPanel({
           </div>
 
           <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Send Direct Learner Notification
             </h2>
             <form onSubmit={handleSendDirectNotification} className="space-y-3 text-[15px]">
@@ -2220,7 +2220,7 @@ export function EducationAndCommsPanel({
               <button
                 type="submit"
                 disabled={notifBusy}
-                className="px-4 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-4 py-2 font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {notifBusy ? 'Sending...' : 'Send Notification'}
               </button>
@@ -2232,12 +2232,12 @@ export function EducationAndCommsPanel({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Transactional Email Templates (EN / RW)
               </h2>
               <p className="text-[15px] text-[#5D5D66]">
                 SMTP / Resend Gateway Status:{' '}
-                <strong className={integrations.emailActive ? 'text-[#0D7A5F]' : 'text-[#D97706]'}>
+                <strong className={integrations.emailActive ? 'text-[#007A38]' : 'text-[#D97706]'}>
                   {integrations.emailActive ? 'Active' : 'Inactive (templates stored for launch readiness)'}
                 </strong>
               </p>
@@ -2310,27 +2310,27 @@ export function EducationAndCommsPanel({
                 placeholder="Body (Kinyarwanda)..."
                 className="w-full px-3 py-2 border border-black/15 rounded-lg"
               />
-              {tplMsg && <p className="text-[#0D7A5F] font-medium">{tplMsg}</p>}
+              {tplMsg && <p className="text-[#007A38] font-medium">{tplMsg}</p>}
               <button
                 type="submit"
                 disabled={tplBusy}
-                className="px-4 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="px-4 py-2 font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {tplBusy ? 'Saving...' : 'Save Email Template'}
               </button>
             </form>
 
             <div className="lg:col-span-5 space-y-2 text-[15px]">
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                 Saved Templates ({emailTemplates.length})
               </h3>
               {emailTemplates.length === 0 ? (
                 <p className="text-[#5D5D66]">No custom templates saved yet.</p>
               ) : (
                 emailTemplates.map((t) => (
-                  <div key={t.id} className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3">
-                    <p className="font-mono text-sm font-semibold text-[#0D7A5F]">{t.templateKey}</p>
-                    <p className="font-medium text-[#0D0D0F]">{t.subjectEn}</p>
+                  <div key={t.id} className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3">
+                    <p className="font-mono text-sm font-semibold text-[#007A38]">{t.templateKey}</p>
+                    <p className="font-medium text-[#14191F]">{t.subjectEn}</p>
                   </div>
                 ))
               )}
@@ -2352,17 +2352,17 @@ export function EducationAndCommsPanel({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       <div className="lg:col-span-8 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             Learner Support Tickets ({filteredTickets.length})
           </h2>
-          <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-[#EEF2F6] rounded-lg">
             {(['all', 'open', 'in_progress', 'resolved', 'closed'] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setTicketFilter(s)}
                 className={`px-3 py-1.5 text-sm rounded-md capitalize ${
-                  ticketFilter === s ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+                  ticketFilter === s ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66]'
                 }`}
               >
                 {s.replace('_', ' ')}
@@ -2384,30 +2384,30 @@ export function EducationAndCommsPanel({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-semibold text-base text-[#0D0D0F]">{t.subject}</span>
+                      <span className="font-semibold text-base text-[#14191F]">{t.subject}</span>
                       <p className="text-[#5D5D66]">
                         {t.userName} ({t.userEmail}) · {t.category} · Priority: {t.priority}
                       </p>
                     </div>
-                    <span className="text-sm font-medium uppercase text-[#0D7A5F]">
+                    <span className="text-sm font-medium uppercase text-[#007A38]">
                       {t.status.replace('_', ' ')}
                     </span>
                   </div>
-                  <p className="text-[#0D0D0F] leading-relaxed">{t.description}</p>
+                  <p className="text-[#14191F] leading-relaxed">{t.description}</p>
 
                   {/* Conversation thread */}
                   {msgs.length > 0 && (
-                    <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-lg p-3 space-y-2">
+                    <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-lg p-3 space-y-2">
                       {msgs.map((m) => (
                         <div key={m.id} className="text-[15px]">
                           <span
                             className={`font-semibold ${
-                              m.senderRole === 'staff' ? 'text-[#0D7A5F]' : 'text-[#0D0D0F]'
+                              m.senderRole === 'staff' ? 'text-[#007A38]' : 'text-[#14191F]'
                             }`}
                           >
                             {m.senderName} ({m.senderRole}):
                           </span>{' '}
-                          <span className="text-[#0D0D0F]">{m.message}</span>
+                          <span className="text-[#14191F]">{m.message}</span>
                         </div>
                       ))}
                     </div>
@@ -2428,7 +2428,7 @@ export function EducationAndCommsPanel({
                       type="button"
                       disabled={replyBusyId === t.id}
                       onClick={() => handleSendTicketReply(t)}
-                      className="px-3.5 py-2 bg-[#0D0D0F] text-white rounded-lg"
+                      className="px-3.5 py-2 bg-[#14191F] text-white rounded-lg"
                     >
                       {replyBusyId === t.id ? 'Sending...' : 'Send Reply'}
                     </button>
@@ -2455,7 +2455,7 @@ export function EducationAndCommsPanel({
                     <button
                       type="button"
                       onClick={() => handleUpdateTicket(t, 'resolved')}
-                      className="px-3 py-2 bg-[#0D7A5F] text-white rounded-lg"
+                      className="px-3 py-2 bg-[#007A38] text-white rounded-lg"
                     >
                       Resolve
                     </button>
@@ -2489,7 +2489,7 @@ export function EducationAndCommsPanel({
       </div>
 
       <div className="lg:col-span-4 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-3">
-        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
           Public Inquiries &amp; Waitlists ({inquiries.length})
         </h2>
         {inquiries.length === 0 ? (
@@ -2498,10 +2498,10 @@ export function EducationAndCommsPanel({
           <div className="divide-y divide-black/[0.06]">
             {inquiries.map((inq) => (
               <div key={inq.id} className="py-3 text-[15px]">
-                <p className="font-semibold text-[#0D0D0F]">
+                <p className="font-semibold text-[#14191F]">
                   {inq.name} · {inq.email}
                 </p>
-                <p className="text-sm font-medium text-[#0D7A5F]">
+                <p className="text-sm font-medium text-[#007A38]">
                   {inq.type} · {inq.topic || inq.courseSlug}
                 </p>
                 {inq.message && <p className="text-[#5D5D66] mt-1">{inq.message}</p>}

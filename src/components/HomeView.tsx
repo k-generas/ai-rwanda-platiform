@@ -19,7 +19,7 @@ import {
 } from '../data/curriculum';
 import heroStudioBanner from '../assets/images/banner_academy_hero_1795639441836.jpg';
 import workflowsStudioBanner from '../assets/images/banner_practical_workflows_1795639442156.jpg';
-import { LuminousCover, type LuminousCoverVariant } from './BrandVisuals';
+import { BrandRingsMotif, LuminousCover, type LuminousCoverVariant } from './BrandVisuals';
 
 interface HomeViewProps {
   lang: Language;
@@ -152,8 +152,8 @@ export function HomeView({
 
   return (
     <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 sm:space-y-10">
-      {/* 1. Wide Photographic Hero Banner (OpenAI Academy Home Banner Scale) */}
-      <section className="relative rounded-2xl overflow-hidden bg-[#0D0D0F] min-h-[360px] sm:min-h-[420px] flex items-end border border-black/[0.08]">
+      {/* 1. Brand Signature Hero Banner (#0D1218 anchored by logo rings, sky blue, emerald, sun gold) */}
+      <section className="relative rounded-2xl overflow-hidden bg-[#0D1218] min-h-[380px] sm:min-h-[440px] flex items-end border border-[#14191F]/15">
         {!heroImgFailed && (
           <img
             src={heroStudioBanner}
@@ -167,22 +167,26 @@ export function HomeView({
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setHeroImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover opacity-55"
           />
         )}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0D0D0F]/95 via-[#0D0D0F]/65 to-[#0D0D0F]/40"
+          className="absolute inset-0 bg-gradient-to-tr from-[#0D1218]/98 via-[#0D1218]/78 to-[#0B3B4F]/60"
+        />
+        <BrandRingsMotif
+          className="absolute -right-24 -top-24 w-[480px] h-[480px]"
+          opacity={0.28}
         />
         <div className="relative z-10 w-full p-6 sm:p-10 lg:p-12 flex flex-col gap-6 text-white">
           <div className="max-w-3xl">
-            <p className="text-sm sm:text-[15px] font-semibold text-[#A7F3D0] mb-2">
+            <p className="text-xs sm:text-[13px] font-mono font-semibold uppercase tracking-[0.14em] text-[#FAD201] mb-3">
               {UI_COPY.hero.kicker[lang]}
             </p>
-            <h1 className="text-[36px] sm:text-[52px] lg:text-[64px] font-display font-bold tracking-[-0.03em] leading-[1.04] text-balance mb-4">
+            <h1 className="text-[34px] sm:text-[50px] lg:text-[62px] font-display font-extrabold tracking-[-0.03em] leading-[1.04] text-balance mb-4">
               {UI_COPY.hero.headline[lang]}
             </h1>
-            <p className="text-[16px] sm:text-[19px] text-white/90 leading-relaxed max-w-2xl">
+            <p className="text-[15px] sm:text-[18px] text-[#E2E8F0] leading-relaxed max-w-2xl">
               {UI_COPY.hero.subheadline[lang]}
             </p>
           </div>
@@ -191,7 +195,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onSelectCourse('challenge-28')}
-              className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-bold text-white bg-[#007A38] hover:bg-[#00662F] rounded-lg transition-colors whitespace-nowrap"
             >
               <span>{UI_COPY.hero.primaryCta[lang]}</span>
               <ArrowRight className="w-4 h-4" />
@@ -199,14 +203,14 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onOpenSampleDay(1)}
-              className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-semibold text-[#0D0D0F] bg-white hover:bg-[#F4F5F7] rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-bold text-[#14191F] bg-white hover:bg-[#EEF2F6] rounded-lg transition-colors whitespace-nowrap"
             >
               <span>{UI_COPY.hero.secondaryCta[lang]}</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenSampleDay(2)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm sm:text-[15px] font-medium text-white/95 hover:text-white underline underline-offset-4 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm sm:text-[15px] font-semibold text-[#38BDF8] hover:text-[#7DD3FC] underline underline-offset-4 whitespace-nowrap"
             >
               <span>{lang === 'en' ? 'Day 2: AI vs ML vs DL' : 'Umunsi wa 2: AI vs ML vs DL'}</span>
             </button>
@@ -217,7 +221,7 @@ export function HomeView({
       {/* 2. "Build the AI skills Rwanda needs" 4-Track Section (OpenAI Academy Typography Scale) */}
       <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10">
         <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-          <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#0D0D0F] text-balance">
+          <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#14191F] text-balance">
             {lang === 'en'
               ? 'Build the AI skills Rwanda needs'
               : 'Wubake ubumenyi bwa AI bukenewe mu Rwanda'}
@@ -230,13 +234,13 @@ export function HomeView({
               key={card.key}
               type="button"
               onClick={() => handleTrackCardClick(card.action)}
-              className="group text-left flex flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D7A5F]"
+              className="group text-left flex flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#007A38]"
             >
               <LuminousCover
                 variant={card.variant}
                 className="w-full h-36 rounded-xl mb-3.5 transition-transform duration-200 group-hover:scale-[1.01]"
               />
-              <span className="text-[17px] sm:text-[18px] font-semibold text-[#0D7A5F] group-hover:underline underline-offset-4">
+              <span className="text-[17px] sm:text-[18px] font-semibold text-[#007A38] group-hover:underline underline-offset-4">
                 {card.title[lang]}
               </span>
               <span className="text-[15px] text-[#5D5D66] mt-1.5 leading-relaxed">
@@ -249,7 +253,7 @@ export function HomeView({
         {/* Clean 4-column Proof Figures Bar */}
         <div className="mt-9 pt-7 border-t border-black/[0.07] grid grid-cols-2 lg:grid-cols-4 gap-6">
           <div>
-            <p className="text-2xl sm:text-3xl font-display font-bold text-[#0D0D0F] tabular-nums">
+            <p className="text-2xl sm:text-3xl font-display font-extrabold text-[#14191F] tabular-nums">
               28 Days
             </p>
             <p className="text-sm text-[#5D5D66] mt-1">
@@ -257,7 +261,7 @@ export function HomeView({
             </p>
           </div>
           <div>
-            <p className="text-2xl sm:text-3xl font-display font-bold text-[#0D0D0F] tabular-nums">
+            <p className="text-2xl sm:text-3xl font-display font-extrabold text-[#0073A8] tabular-nums">
               7 Levels
             </p>
             <p className="text-sm text-[#5D5D66] mt-1">
@@ -265,7 +269,7 @@ export function HomeView({
             </p>
           </div>
           <div>
-            <p className="text-2xl sm:text-3xl font-display font-bold text-[#0D0D0F] tabular-nums">
+            <p className="text-2xl sm:text-3xl font-display font-extrabold text-[#14191F] tabular-nums">
               6 Projects
             </p>
             <p className="text-sm text-[#5D5D66] mt-1">
@@ -273,7 +277,7 @@ export function HomeView({
             </p>
           </div>
           <div>
-            <p className="text-2xl sm:text-3xl font-display font-bold text-[#0D7A5F] tabular-nums">
+            <p className="text-2xl sm:text-3xl font-display font-extrabold text-[#007A38] tabular-nums">
               1,000 RWF
             </p>
             <p className="text-sm text-[#5D5D66] mt-1">
@@ -287,17 +291,17 @@ export function HomeView({
       <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
-            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1.5">
+            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1.5">
               {lang === 'en' ? 'About the courses' : 'Ibyerekeye amasomo'}
             </p>
-            <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#0D0D0F] text-balance">
+            <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#14191F] text-balance">
               {lang === 'en' ? 'Learning is part of the work' : 'Kwiga ni igice cy’akazi ka buri munsi'}
             </h2>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('courses')}
-            className="inline-flex items-center gap-1.5 text-[15px] sm:text-base font-semibold text-[#0D7A5F] hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-[15px] sm:text-base font-semibold text-[#007A38] hover:underline whitespace-nowrap"
           >
             <span>{lang === 'en' ? 'View all courses' : 'Reba amasomo yose'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -317,7 +321,7 @@ export function HomeView({
                 <div>
                   <LuminousCover variant={coverGrad} className="h-36 w-full" />
                   <div className="p-6">
-                    <p className="text-[15px] font-semibold text-[#0D7A5F] mb-2">
+                    <p className="text-[15px] font-semibold text-[#007A38] mb-2">
                       {course.code} · {course.durationDays} {lang === 'en' ? 'Days' : 'Iminsi'} ·{' '}
                       {course.status === 'active'
                         ? course.isFree || course.priceRwf === 0
@@ -329,7 +333,7 @@ export function HomeView({
                           ? 'Upcoming'
                           : 'Biri hafi'}
                     </p>
-                    <h3 className="text-[22px] sm:text-[24px] font-display font-bold tracking-[-0.02em] leading-[1.25] text-[#0D0D0F] mb-3">
+                    <h3 className="text-[22px] sm:text-[24px] font-display font-bold tracking-[-0.02em] leading-[1.25] text-[#14191F] mb-3">
                       {course.title[lang]}
                     </h3>
                     <p className="text-[15px] sm:text-[16px] text-[#5D5D66] leading-relaxed">
@@ -345,7 +349,7 @@ export function HomeView({
                       onClick={() =>
                         setOpenOutlines((prev) => ({ ...prev, [course.id]: !prev[course.id] }))
                       }
-                      className="w-full flex items-center justify-between text-[16px] font-semibold text-[#0D0D0F] py-1.5"
+                      className="w-full flex items-center justify-between text-[16px] font-semibold text-[#14191F] py-1.5"
                     >
                       <span>{lang === 'en' ? 'Course outline' : 'Incamake y’amasomo'}</span>
                       {outlineExpanded ? (
@@ -358,7 +362,7 @@ export function HomeView({
                       <ul className="mt-2.5 space-y-2 text-[14px] text-[#5D5D66]">
                         {course.outcomes[lang].slice(0, 4).map((out) => (
                           <li key={out} className="flex items-start gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0 mt-0.5" />
                             <span>{out}</span>
                           </li>
                         ))}
@@ -369,7 +373,7 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={() => onSelectCourse(course.id)}
-                    className="w-full sm:w-auto px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors"
+                    className="w-full sm:w-auto px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors"
                   >
                     {lang === 'en' ? 'Go to course' : 'Jya ku isomo'}
                   </button>
@@ -384,17 +388,17 @@ export function HomeView({
       <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
-            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1.5">
+            <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1.5">
               {lang === 'en' ? 'Live Workshops' : 'Amahugurwa Imbonankubone'}
             </p>
-            <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#0D0D0F]">
+            <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#14191F]">
               {lang === 'en' ? 'Upcoming Events' : 'Ibiganiro Biri Imbere'}
             </h2>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('events')}
-            className="inline-flex items-center gap-1.5 text-[15px] sm:text-base font-semibold text-[#0D7A5F] hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-[15px] sm:text-base font-semibold text-[#007A38] hover:underline whitespace-nowrap"
           >
             <span>{lang === 'en' ? 'All events' : 'Ibiganiro byose'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -435,10 +439,10 @@ export function HomeView({
                     </div>
                   </LuminousCover>
                   <div className="p-6">
-                    <p className="text-[15px] font-semibold text-[#0D7A5F] mb-1.5">
+                    <p className="text-[15px] font-semibold text-[#007A38] mb-1.5">
                       {formatLabel} · {evt.languageLabel}
                     </p>
-                    <h3 className="text-[21px] sm:text-[23px] font-display font-bold leading-[1.26] text-[#0D0D0F]">
+                    <h3 className="text-[21px] sm:text-[23px] font-display font-bold leading-[1.26] text-[#14191F]">
                       {evt.titleLabel}
                     </h3>
                   </div>
@@ -466,7 +470,7 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={() => onNavigate('events')}
-                    className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     {lang === 'en' ? 'Register' : 'Iyandikishe'}
                   </button>
@@ -480,10 +484,10 @@ export function HomeView({
       {/* 5. 7 Learning Levels Interactive Framework */}
       <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10">
         <div className="max-w-3xl mb-8">
-          <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1.5">
+          <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1.5">
             {lang === 'en' ? 'Educational Framework' : 'Imiterere y’Imyigire'}
           </p>
-          <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#0D0D0F] mb-3 text-balance">
+          <h2 className="text-[28px] sm:text-[38px] lg:text-[42px] font-display font-bold tracking-[-0.025em] leading-[1.15] text-[#14191F] mb-3 text-balance">
             {lang === 'en'
               ? 'Seven levels from basic usage to AI systems'
               : 'Ibyiciro birindwi kuva ku ntangiriro kugeza kuri sisitemu za AI'}
@@ -506,14 +510,14 @@ export function HomeView({
                   onClick={() => setActiveLevel(item.level)}
                   className={`w-full text-left px-4 py-3.5 rounded-xl border transition-colors flex items-center justify-between gap-3 ${
                     active
-                      ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                      : 'bg-[#FAFAFB] text-[#0D0D0F] border-black/[0.08] hover:border-black/25'
+                      ? 'bg-[#007A38] text-white border-[#007A38]'
+                      : 'bg-[#F4F7FA] text-[#14191F] border-black/[0.08] hover:border-black/25'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className={`text-sm font-mono tabular-nums shrink-0 ${
-                        active ? 'text-white/90' : 'text-[#0D7A5F]'
+                        active ? 'text-white/90' : 'text-[#007A38]'
                       }`}
                     >
                       0{item.level}
@@ -528,11 +532,11 @@ export function HomeView({
             })}
           </div>
 
-          <div className="lg:col-span-7 bg-[#F7F8F6] border border-black/[0.08] rounded-2xl p-6 sm:p-8">
-            <p className="text-sm font-mono text-[#0D7A5F] mb-2 tabular-nums">
+          <div className="lg:col-span-7 bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-6 sm:p-8">
+            <p className="text-sm font-mono text-[#007A38] mb-2 tabular-nums">
               {lang === 'en' ? `Level 0${selectedLevel.level}` : `Icyiciro cya 0${selectedLevel.level}`}
             </p>
-            <h3 className="text-2xl sm:text-[28px] font-display font-bold text-[#0D0D0F] mb-2.5">
+            <h3 className="text-2xl sm:text-[28px] font-display font-bold text-[#14191F] mb-2.5">
               {selectedLevel.title[lang]}
             </h3>
             <p className="text-[15px] sm:text-[17px] text-[#5D5D66] leading-relaxed mb-6">
@@ -543,16 +547,16 @@ export function HomeView({
               {selectedLevel.topics[lang].map((topic) => (
                 <div
                   key={topic}
-                  className="bg-white border border-black/[0.06] rounded-xl px-4 py-3.5 text-[14px] sm:text-[15px] text-[#0D0D0F] flex items-start gap-2.5"
+                  className="bg-white border border-black/[0.06] rounded-xl px-4 py-3.5 text-[14px] sm:text-[15px] text-[#14191F] flex items-start gap-2.5"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0 mt-0.5" />
                   <span>{topic}</span>
                 </div>
               ))}
             </div>
 
             <div className="pt-4 border-t border-black/[0.08]">
-              <p className="text-sm font-semibold text-[#0D0D0F] mb-1">
+              <p className="text-sm font-semibold text-[#14191F] mb-1">
                 {lang === 'en' ? 'Expected learner outcome' : 'Icyo umunyeshuri ageraho'}
               </p>
               <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -568,17 +572,17 @@ export function HomeView({
         <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
-              <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1">
+              <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1">
                 {lang === 'en' ? 'Hands-On Portfolio' : 'Imishinga Ngiro'}
               </p>
-              <h2 className="text-2xl sm:text-[32px] font-display font-bold text-[#0D0D0F]">
+              <h2 className="text-2xl sm:text-[32px] font-display font-bold text-[#14191F]">
                 {lang === 'en' ? 'Six projects learners build' : 'Imishinga 6 abanyeshuri bubaka'}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('projects')}
-              className="text-[15px] font-semibold text-[#0D7A5F] hover:underline whitespace-nowrap"
+              className="text-[15px] font-semibold text-[#007A38] hover:underline whitespace-nowrap"
             >
               {lang === 'en' ? 'Open tools & templates ->' : 'Fungura ibikoresho ->'}
             </button>
@@ -588,10 +592,10 @@ export function HomeView({
             {PRACTICAL_PROJECTS.map((proj) => (
               <div
                 key={proj.key}
-                className="bg-[#FAFAFB] border border-black/[0.07] rounded-xl p-4 sm:p-5"
+                className="bg-[#F4F7FA] border border-black/[0.07] rounded-xl p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-1.5">
-                  <span className="text-[16px] font-semibold text-[#0D0D0F]">
+                  <span className="text-[16px] font-semibold text-[#14191F]">
                     {proj.number}. {proj.title[lang]}
                   </span>
                   <span className="text-xs sm:text-sm text-[#5D5D66] font-mono shrink-0">
@@ -607,7 +611,7 @@ export function HomeView({
         </div>
 
         <div className="lg:col-span-5 flex flex-col gap-6">
-          <div className="relative min-h-[240px] flex-1 rounded-2xl overflow-hidden bg-[#0D0D0F] border border-black/[0.08] flex items-end">
+          <div className="relative min-h-[240px] flex-1 rounded-2xl overflow-hidden bg-[#14191F] border border-black/[0.08] flex items-end">
             {!workflowImgFailed && (
               <img
                 src={workflowsStudioBanner}
@@ -625,14 +629,14 @@ export function HomeView({
             )}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#0D0D0F]/90 via-[#0D0D0F]/45 to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-[#14191F]/90 via-[#14191F]/45 to-transparent"
             />
             <div className="relative z-10 p-6 text-white flex flex-col items-start gap-4 w-full">
               <div>
-                <p className="text-sm font-mono text-[#6EE7B7] mb-1">
+                <p className="text-xs font-mono uppercase tracking-wider font-semibold text-[#FAD201] mb-1.5">
                   {lang === 'en' ? 'Phone & Laptop Ready' : 'Kuri Telefoni & Mudasobwa'}
                 </p>
-                <p className="text-xl sm:text-2xl font-display font-bold leading-snug">
+                <p className="text-xl sm:text-2xl font-display font-extrabold leading-snug">
                   {lang === 'en'
                     ? 'Copy prompt templates cleanly into daily tools.'
                     : 'Koporora inyandiko z’imyitozo ako kanya.'}
@@ -641,7 +645,7 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => onNavigate('projects')}
-                className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg whitespace-nowrap"
+                className="px-5 py-2.5 text-[15px] font-bold text-white bg-[#007A38] hover:bg-[#00662F] rounded-lg whitespace-nowrap"
               >
                 {lang === 'en' ? 'Browse templates' : 'Reba imishinga'}
               </button>
@@ -650,10 +654,10 @@ export function HomeView({
 
           {showVerifyBox && (
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8">
-              <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1.5">
+              <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1.5">
                 {lang === 'en' ? 'Credential Verification' : 'Igenzura ry’Impamyabumenyi'}
               </p>
-              <h3 className="text-2xl font-display font-bold text-[#0D0D0F] mb-2">
+              <h3 className="text-2xl font-display font-bold text-[#14191F] mb-2">
                 {lang === 'en'
                   ? 'Verify a Certificate of Completion'
                   : 'Genzura ukuri kw’Impamyabumenyi'}
@@ -676,11 +680,11 @@ export function HomeView({
                   onChange={(e) => setCertInput(e.target.value)}
                   placeholder="RW-AI-2026-0042"
                   aria-label="Certificate ID"
-                  className="flex-1 px-4 py-2.5 text-base font-mono bg-[#F7F8F6] border border-black/15 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+                  className="flex-1 px-4 py-2.5 text-base font-mono bg-[#F4F7FA] border border-black/15 rounded-lg focus:outline-none focus:border-[#007A38]"
                 />
                 <button
                   type="submit"
-                  className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   {lang === 'en' ? 'Verify ID' : 'Genzura'}
                 </button>
@@ -693,10 +697,10 @@ export function HomeView({
       {/* 7. Bilingual Guides & Rwanda Sector Topic Hubs */}
       <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="max-w-2xl">
-          <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#0D7A5F] uppercase mb-1">
+          <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1">
             {lang === 'en' ? 'Rwanda Knowledge Base' : 'Inyandiko Ngiro mu Rwanda'}
           </p>
-          <h2 className="text-[22px] sm:text-[28px] font-display font-bold text-[#0D0D0F] leading-tight mb-2">
+          <h2 className="text-[22px] sm:text-[28px] font-display font-bold text-[#14191F] leading-tight mb-2">
             {lang === 'en'
               ? 'Practical AI guides by sector in English and Kinyarwanda'
               : 'Inyandiko z’ubumenyi bwa AI zishingiye ku nzego mu Rwanda'}
@@ -711,7 +715,7 @@ export function HomeView({
           <button
             type="button"
             onClick={() => onNavigate('guides')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap"
           >
             <span>{lang === 'en' ? 'Browse AI Guides' : 'Soma Inyandiko'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -719,7 +723,7 @@ export function HomeView({
           <button
             type="button"
             onClick={() => onNavigate('topics')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-[#0D0D0F] border border-black/15 hover:border-black/35 rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-[#14191F] border border-black/15 hover:border-black/35 rounded-lg transition-colors whitespace-nowrap"
           >
             <span>{lang === 'en' ? 'Explore Sector Hubs' : 'Reba Ibyiciro'}</span>
           </button>

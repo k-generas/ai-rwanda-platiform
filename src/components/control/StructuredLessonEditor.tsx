@@ -688,12 +688,12 @@ export function StructuredLessonEditor({
           block.type === 'assignment' ||
           block.type === 'reflection') && (
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-[#F9F9FB] border border-black/[0.08] rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-[#F4F7FA] border border-black/[0.08] rounded-lg">
               <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   onClick={() => applyFormatToken(blockLang, idx, block, 'bold')}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#0D7A5F]"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#007A38]"
                   title="Wrap selected text in bold (**text**)"
                 >
                   <Bold className="w-3.5 h-3.5" />
@@ -702,7 +702,7 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={() => applyFormatToken(blockLang, idx, block, 'bullets')}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#0D7A5F]"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#007A38]"
                   title="Insert bullet list"
                 >
                   <List className="w-3.5 h-3.5" />
@@ -711,7 +711,7 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={() => applyFormatToken(blockLang, idx, block, 'numbered')}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#0D7A5F]"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#007A38]"
                   title="Insert numbered list"
                 >
                   <ListOrdered className="w-3.5 h-3.5" />
@@ -720,7 +720,7 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={() => applyFormatToken(blockLang, idx, block, 'link')}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#0D7A5F]"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-black/10 rounded hover:border-[#007A38]"
                   title="Insert clickable link"
                 >
                   <Link2 className="w-3.5 h-3.5" />
@@ -750,7 +750,7 @@ export function StructuredLessonEditor({
             value={block.code || ''}
             onChange={(e) => onPatch({ code: e.target.value })}
             placeholder="Prompt formula or code snippet..."
-            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg bg-[#F9F9FB]"
+            className="w-full px-3 py-2 text-sm font-mono border border-black/15 rounded-lg bg-[#F4F7FA]"
           />
         )}
 
@@ -762,7 +762,7 @@ export function StructuredLessonEditor({
           draft && (
             <div className="space-y-3 text-sm">
               {block.type === 'video' && (
-                <div className="p-3 bg-[#F9F9FB] border border-black/[0.08] rounded-xl space-y-3">
+                <div className="p-3 bg-[#F4F7FA] border border-black/[0.08] rounded-xl space-y-3">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[#5D5D66] mb-1">
@@ -819,7 +819,7 @@ export function StructuredLessonEditor({
               )}
 
               {(block.type === 'image' || block.type === 'audio' || block.type === 'download') && (
-                <div className="p-3 bg-[#F9F9FB] border border-black/[0.08] rounded-xl">
+                <div className="p-3 bg-[#F4F7FA] border border-black/[0.08] rounded-xl">
                   <label className="block text-[#5D5D66] mb-1">
                     {block.type === 'image'
                       ? 'Pick from Course Image Library'
@@ -882,8 +882,8 @@ export function StructuredLessonEditor({
                       className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg"
                     />
                     {block.type !== 'external_resource' && (
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium text-[#0D0D0F]">
-                        <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium text-[#14191F]">
+                        <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                         <span>
                           {uploadingBlockId === `${blockLang}_${block.id}`
                             ? videoUploadProgress?.blockId === `${blockLang}_${block.id}`
@@ -1041,9 +1041,9 @@ export function StructuredLessonEditor({
                   </div>
                   {videoUploadProgress?.blockId === `${blockLang}_${block.id}` && (
                     <div className="mt-1.5 space-y-1">
-                      <div className="h-1.5 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
+                      <div className="h-1.5 w-full bg-[#EEF2F6] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#0D7A5F] transition-all"
+                          className="h-full bg-[#007A38] transition-all"
                           style={{ width: `${videoUploadProgress.percent}%` }}
                         />
                       </div>
@@ -1091,8 +1091,8 @@ export function StructuredLessonEditor({
                             placeholder="https://... or upload image"
                             className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg"
                           />
-                          <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
-                            <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                          <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                            <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                             <span>Img</span>
                             <input
                               type="file"
@@ -1149,8 +1149,8 @@ export function StructuredLessonEditor({
                           placeholder="https://... or upload .vtt"
                           className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg"
                         />
-                        <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
-                          <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                        <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                          <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                           <span>.VTT</span>
                           <input
                             type="file"
@@ -1236,7 +1236,7 @@ export function StructuredLessonEditor({
               value={block.promptTemplate || ''}
               onChange={(e) => onPatch({ promptTemplate: e.target.value })}
               placeholder="Editable starter prompt template..."
-              className="w-full px-3 py-2 font-mono border border-black/15 rounded-lg bg-[#F9F9FB]"
+              className="w-full px-3 py-2 font-mono border border-black/15 rounded-lg bg-[#F4F7FA]"
             />
           </div>
         )}
@@ -1280,7 +1280,7 @@ export function StructuredLessonEditor({
                       const nextRows = rows.map((r) => [...r, '']);
                       onPatch({ headers: nextHeaders, rows: nextRows });
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#F4F5F7] border border-black/10 rounded-lg hover:border-[#0D7A5F]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#EEF2F6] border border-black/10 rounded-lg hover:border-[#007A38]"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Column</span>
@@ -1290,14 +1290,14 @@ export function StructuredLessonEditor({
                     onClick={() => {
                       onPatch({ headers, rows: [...rows, headers.map(() => '')] });
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#F4F5F7] border border-black/10 rounded-lg hover:border-[#0D7A5F]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#EEF2F6] border border-black/10 rounded-lg hover:border-[#007A38]"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Row</span>
                   </button>
                 </div>
               </div>
-              <div className="overflow-x-auto border border-black/10 rounded-xl bg-[#F9F9FB] p-2">
+              <div className="overflow-x-auto border border-black/10 rounded-xl bg-[#F4F7FA] p-2">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr>
@@ -1401,7 +1401,7 @@ export function StructuredLessonEditor({
                     onClick={() =>
                       onPatch({ options: [...opts, `Option ${opts.length + 1}`], correctIndex: safeCorrect })
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#F4F5F7] border border-black/10 rounded-lg hover:border-[#0D7A5F]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#EEF2F6] border border-black/10 rounded-lg hover:border-[#007A38]"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Add Option</span>
@@ -1415,7 +1415,7 @@ export function StructuredLessonEditor({
                       checked={safeCorrect === oIdx}
                       onChange={() => onPatch({ correctIndex: oIdx })}
                       title="Mark as correct option"
-                      className="accent-[#0D7A5F]"
+                      className="accent-[#007A38]"
                     />
                     <input
                       type="text"
@@ -1427,7 +1427,7 @@ export function StructuredLessonEditor({
                       }
                       placeholder={`Option ${oIdx + 1}`}
                       className={`flex-1 px-3 py-1.5 border rounded-lg ${
-                        safeCorrect === oIdx ? 'border-[#0D7A5F]/50 bg-[#F2FBF8]' : 'border-black/15'
+                        safeCorrect === oIdx ? 'border-[#007A38]/50 bg-[#ECF9F2]' : 'border-black/15'
                       }`}
                     />
                     {opts.length > 2 && (
@@ -1552,11 +1552,11 @@ export function StructuredLessonEditor({
               onClick={() => setAdminSampleOpen((v) => !v)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium rounded-lg border transition-colors ${
                 adminSampleOpen
-                  ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                  : 'bg-[#F9F9FB] text-[#0D0D0F] border-black/15 hover:border-[#0D7A5F]'
+                  ? 'bg-[#14191F] text-white border-[#14191F]'
+                  : 'bg-[#F4F7FA] text-[#14191F] border-black/15 hover:border-[#007A38]'
               }`}
             >
-              <BookOpen className="w-4 h-4 text-[#0D7A5F]" />
+              <BookOpen className="w-4 h-4 text-[#007A38]" />
               <span>Sample Guide (Admin Only)</span>
               {adminSampleOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
@@ -1564,7 +1564,7 @@ export function StructuredLessonEditor({
             <button
               type="button"
               onClick={handleCreateLesson}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
             >
               <Plus className="w-4 h-4" />
               <span>New Lesson</span>
@@ -1577,8 +1577,8 @@ export function StructuredLessonEditor({
                   onClick={() => setPreviewMode((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium rounded-lg border ${
                     previewMode
-                      ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                      : 'bg-white text-[#0D0D0F] border-black/15 hover:border-black/35'
+                      ? 'bg-[#007A38] text-white border-[#007A38]'
+                      : 'bg-white text-[#14191F] border-black/15 hover:border-black/35'
                   }`}
                 >
                   <Eye className="w-4 h-4" />
@@ -1592,7 +1592,7 @@ export function StructuredLessonEditor({
                     setHistoryOpen(next);
                     if (next) loadVersions(draft.id);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
                 >
                   <History className="w-4 h-4" />
                   <span>Versions</span>
@@ -1602,7 +1602,7 @@ export function StructuredLessonEditor({
                   type="button"
                   onClick={() => persistLesson(draft, blocksEn, blocksRw, true)}
                   disabled={saveState === 'saving'}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
                 >
                   <Save className="w-4 h-4" />
                   <span>{saveState === 'saving' ? 'Saving...' : 'Save Lesson'}</span>
@@ -1617,8 +1617,8 @@ export function StructuredLessonEditor({
           <div className="flex items-center gap-3 text-[#5D5D66]">
             {draft && <span className="font-mono text-sm">ID: {draft.id}</span>}
             {saveState === 'dirty' && <span className="text-[#D97706]">Unsaved changes (autosaving...)</span>}
-            {saveState === 'saving' && <span className="text-[#0D7A5F]">Saving to Firestore...</span>}
-            {statusMessage && <span className="text-[#0D7A5F]">{statusMessage}</span>}
+            {saveState === 'saving' && <span className="text-[#007A38]">Saving to Firestore...</span>}
+            {statusMessage && <span className="text-[#007A38]">{statusMessage}</span>}
           </div>
 
           {completeness && (
@@ -1628,7 +1628,7 @@ export function StructuredLessonEditor({
               </span>
               <span
                 className={
-                  completeness.percentComplete === 100 ? 'text-[#0D7A5F]' : 'text-[#D97706]'
+                  completeness.percentComplete === 100 ? 'text-[#007A38]' : 'text-[#D97706]'
                 }
               >
                 {completeness.percentComplete}% Bilingual
@@ -1643,11 +1643,11 @@ export function StructuredLessonEditor({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-black/[0.06]">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.06em] text-[#0D7A5F]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.06em] text-[#007A38]">
                 <Lock className="w-3.5 h-3.5" />
                 <span>Admin-Only Authoring Reference · Never Visible to Students</span>
               </div>
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] text-[#0D0D0F] font-display">
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] text-[#14191F] font-display">
                 Model 16-Section Lesson Example ({sampleGuideLesson.title[adminSampleLang]})
               </h3>
               <p className="text-sm text-[#5D5D66] max-w-2xl">
@@ -1655,12 +1655,12 @@ export function StructuredLessonEditor({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
+              <div className="flex items-center gap-1 p-1 bg-[#EEF2F6] rounded-lg">
                 <button
                   type="button"
                   onClick={() => setAdminSampleLang('en')}
                   className={`px-2.5 py-1 text-xs font-medium rounded ${
-                    adminSampleLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                    adminSampleLang === 'en' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                   }`}
                 >
                   EN
@@ -1669,7 +1669,7 @@ export function StructuredLessonEditor({
                   type="button"
                   onClick={() => setAdminSampleLang('rw')}
                   className={`px-2.5 py-1 text-xs font-medium rounded ${
-                    adminSampleLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                    adminSampleLang === 'rw' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                   }`}
                 >
                   RW
@@ -1678,7 +1678,7 @@ export function StructuredLessonEditor({
               <button
                 type="button"
                 onClick={handleCreateDraftFromSampleStructure}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create New Draft from Sample</span>
@@ -1687,7 +1687,7 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={handleCopySampleBlocksIntoDraft}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
                 >
                   <Copy className="w-4 h-4" />
                   <span>Copy Structure to Current Draft</span>
@@ -1696,14 +1696,14 @@ export function StructuredLessonEditor({
               <button
                 type="button"
                 onClick={() => setAdminSampleOpen(false)}
-                className="px-3 py-2 text-sm text-[#5D5D66] hover:text-[#0D0D0F]"
+                className="px-3 py-2 text-sm text-[#5D5D66] hover:text-[#14191F]"
               >
                 Close
               </button>
             </div>
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto admin-scroll pr-2 border border-black/[0.06] rounded-xl p-5 bg-[#F9F9FB]">
+          <div className="max-h-[420px] overflow-y-auto admin-scroll pr-2 border border-black/[0.06] rounded-xl p-5 bg-[#F4F7FA]">
             <LessonBlocksRenderer
               lang={adminSampleLang}
               blocks={sampleGuideBlocks}
@@ -1717,13 +1717,13 @@ export function StructuredLessonEditor({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside className="lg:col-span-4 xl:col-span-3 bg-white border border-black/[0.08] rounded-2xl p-4 space-y-3 lg:sticky lg:top-0">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
               Outline ({courseLessons.length})
             </h3>
             <button
               type="button"
               onClick={handleCreateLesson}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-md"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-white bg-[#007A38] rounded-md"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New</span>
@@ -1736,7 +1736,7 @@ export function StructuredLessonEditor({
               value={railSearch}
               onChange={(e) => setRailSearch(e.target.value)}
               placeholder="Jump to day or title..."
-              className="w-full pl-9 pr-3 py-2 text-[15px] bg-[#F9F9FB] border border-black/10 rounded-lg focus:outline-none focus:border-[#0D7A5F]"
+              className="w-full pl-9 pr-3 py-2 text-[15px] bg-[#F4F7FA] border border-black/10 rounded-lg focus:outline-none focus:border-[#007A38]"
             />
           </div>
           <div className="space-y-1.5 max-h-[60vh] overflow-y-auto admin-scroll pr-1">
@@ -1757,12 +1757,12 @@ export function StructuredLessonEditor({
                     }}
                     className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors text-[15px] ${
                       isSelected
-                        ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                        : 'bg-white text-[#0D0D0F] border-black/[0.06] hover:border-black/25'
+                        ? 'bg-[#14191F] text-white border-[#14191F]'
+                        : 'bg-white text-[#14191F] border-black/[0.06] hover:border-black/25'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 text-sm font-medium tabular-nums">
-                      <span className={isSelected ? 'text-[#34D399]' : 'text-[#0D7A5F]'}>
+                      <span className={isSelected ? 'text-[#34D399]' : 'text-[#007A38]'}>
                         Day {les.dayNumber}
                       </span>
                       <span className={isSelected ? 'text-white/70' : 'text-[#5D5D66]'}>
@@ -1779,13 +1779,13 @@ export function StructuredLessonEditor({
 
         <div className="lg:col-span-8 xl:col-span-9 min-w-0">
           {!draft ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-8 sm:p-10 space-y-5">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-8 sm:p-10 space-y-5">
               <div className="max-w-xl mx-auto text-center space-y-3">
                 <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.06em] text-[#5D5D66]">
-                  <Lock className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                  <Lock className="w-3.5 h-3.5 text-[#007A38]" />
                   <span>Course Draft Workspace · No Live Student Lessons Yet</span>
                 </div>
-                <p className="text-[17px] font-semibold text-[#0D0D0F]">
+                <p className="text-[17px] font-semibold text-[#14191F]">
                   This course does not have any structured lessons yet.
                 </p>
                 <p className="text-sm text-[#5D5D66]">
@@ -1795,7 +1795,7 @@ export function StructuredLessonEditor({
                   <button
                     type="button"
                     onClick={handleCreateLesson}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#14191F] rounded-lg"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Create Blank 16-Part Draft Lesson</span>
@@ -1803,7 +1803,7 @@ export function StructuredLessonEditor({
                   <button
                     type="button"
                     onClick={() => setAdminSampleOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#007A38] bg-white border border-[#007A38]/35 rounded-lg hover:bg-[#ECF9F2]"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>View Admin-Only Sample Guide</span>
@@ -1816,7 +1816,7 @@ export function StructuredLessonEditor({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                 Version History & Snapshot Restore
               </h3>
               <p className="text-sm text-[#5D5D66]">
@@ -1843,7 +1843,7 @@ export function StructuredLessonEditor({
             <button
               type="button"
               onClick={handleSaveSnapshot}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg"
             >
               Save Version Snapshot
             </button>
@@ -1858,7 +1858,7 @@ export function StructuredLessonEditor({
               {versions.map((ver) => (
                 <div key={ver.id} className="py-3 flex items-center justify-between gap-4 text-sm">
                   <div>
-                    <p className="font-medium text-[#0D0D0F]">{ver.note || 'Saved Snapshot'}</p>
+                    <p className="font-medium text-[#14191F]">{ver.note || 'Saved Snapshot'}</p>
                     <p className="font-mono text-[#5D5D66]">
                       {ver.id} · By {ver.savedBy}
                     </p>
@@ -1866,7 +1866,7 @@ export function StructuredLessonEditor({
                   <button
                     type="button"
                     onClick={() => handleRestoreVersion(ver)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 border border-black/15 rounded-lg hover:border-[#0D7A5F] text-[#0D0D0F]"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 border border-black/15 rounded-lg hover:border-[#007A38] text-[#14191F]"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Restore</span>
@@ -1880,12 +1880,12 @@ export function StructuredLessonEditor({
         /* LIVE LEARNER PREVIEW MODE */
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-10 space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-black/[0.08]">
-            <div className="flex items-center gap-2 p-1 bg-[#F4F5F7] rounded-lg">
+            <div className="flex items-center gap-2 p-1 bg-[#EEF2F6] rounded-lg">
               <button
                 type="button"
                 onClick={() => setActiveLang('en')}
                 className={`px-3 py-1 text-sm rounded-md font-medium ${
-                  activeLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                  activeLang === 'en' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                 }`}
               >
                 Preview English
@@ -1894,19 +1894,19 @@ export function StructuredLessonEditor({
                 type="button"
                 onClick={() => setActiveLang('rw')}
                 className={`px-3 py-1 text-sm rounded-md font-medium ${
-                  activeLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                  activeLang === 'rw' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                 }`}
               >
                 Preview Kinyarwanda
               </button>
             </div>
-            <span className="text-sm font-medium text-[#0D7A5F]">
+            <span className="text-sm font-medium text-[#007A38]">
               Live Learner Preview · Day {draft.dayNumber} · {draft.estimatedMinutes || 15} min
             </span>
           </div>
 
           <header className="space-y-3">
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#0D0D0F]">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#14191F]">
               {activeLang === 'en' ? draft.titleEn : draft.titleRw}
             </h2>
             <p className="text-base text-[#5D5D66] leading-relaxed">
@@ -1966,12 +1966,12 @@ export function StructuredLessonEditor({
                           }}
                           className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${
                             st.done
-                              ? 'border-[#0D7A5F]/35 bg-[#F2FBF8] text-[#0D7A5F]'
-                              : 'border-black/10 bg-[#F9F9FB] text-[#5D5D66] hover:border-black/25'
+                              ? 'border-[#007A38]/35 bg-[#ECF9F2] text-[#007A38]'
+                              : 'border-black/10 bg-[#F4F7FA] text-[#5D5D66] hover:border-black/25'
                           }`}
                         >
                           {st.done ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#007A38]" />
                           ) : (
                             <span className="font-mono text-xs tabular-nums">{st.num}</span>
                           )}
@@ -1993,7 +1993,7 @@ export function StructuredLessonEditor({
                       <button
                         type="button"
                         onClick={handleCopyEnToRwDraft}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                       >
                         <span>Next: Copy EN to Kinyarwanda</span>
                         <ArrowRight className="w-4 h-4" />
@@ -2010,7 +2010,7 @@ export function StructuredLessonEditor({
                           setDraft(nextRec);
                           persistLesson(nextRec, blocksEn, blocksRw, true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                       >
                         <span>Publish Lesson ({hasRw && !isRwPublished ? 'EN + RW' : 'EN'})</span>
                         <ArrowRight className="w-4 h-4" />
@@ -2019,7 +2019,7 @@ export function StructuredLessonEditor({
                       <button
                         type="button"
                         onClick={() => setPreviewMode(true)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#0D7A5F] bg-[#F2FBF8] border border-[#0D7A5F]/35 rounded-lg"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#007A38] bg-[#ECF9F2] border border-[#007A38]/35 rounded-lg"
                       >
                         <Eye className="w-4 h-4" />
                         <span>Published · Preview Live Lesson</span>
@@ -2041,7 +2041,7 @@ export function StructuredLessonEditor({
           })()}
 
           {/* Lesson Identity & Settings */}
-          <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-5 grid grid-cols-2 sm:grid-cols-6 gap-3 text-[15px]">
+          <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-5 grid grid-cols-2 sm:grid-cols-6 gap-3 text-[15px]">
             <div>
               <label className="block text-sm text-[#5D5D66] mb-1">Module</label>
               <select
@@ -2110,7 +2110,7 @@ export function StructuredLessonEditor({
               </select>
             </div>
             <div className="flex flex-col justify-end gap-1.5">
-              <label className="inline-flex items-center gap-2 text-[#0D0D0F]">
+              <label className="inline-flex items-center gap-2 text-[#14191F]">
                 <input
                   type="checkbox"
                   checked={draft.isSample}
@@ -2118,7 +2118,7 @@ export function StructuredLessonEditor({
                 />
                 <span>Free Sample</span>
               </label>
-              <label className="inline-flex items-center gap-2 text-[#0D0D0F]">
+              <label className="inline-flex items-center gap-2 text-[#14191F]">
                 <input
                   type="checkbox"
                   checked={draft.isRequired !== false}
@@ -2133,7 +2133,7 @@ export function StructuredLessonEditor({
           <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-xl">
+                <div className="flex items-center gap-1 p-1 bg-[#EEF2F6] rounded-xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -2142,7 +2142,7 @@ export function StructuredLessonEditor({
                     }}
                     className={`px-3.5 py-2 text-[15px] font-medium rounded-lg ${
                       !sideBySideMode && activeLang === 'en'
-                        ? 'bg-white text-[#0D0D0F] shadow-xs'
+                        ? 'bg-white text-[#14191F] shadow-xs'
                         : 'text-[#5D5D66]'
                     }`}
                   >
@@ -2156,7 +2156,7 @@ export function StructuredLessonEditor({
                     }}
                     className={`px-3.5 py-2 text-[15px] font-medium rounded-lg ${
                       !sideBySideMode && activeLang === 'rw'
-                        ? 'bg-white text-[#0D0D0F] shadow-xs'
+                        ? 'bg-white text-[#14191F] shadow-xs'
                         : 'text-[#5D5D66]'
                     }`}
                   >
@@ -2169,8 +2169,8 @@ export function StructuredLessonEditor({
                   onClick={() => setSideBySideMode((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium rounded-xl border transition-colors ${
                     sideBySideMode
-                      ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]'
-                      : 'bg-white text-[#0D0D0F] border-black/15 hover:border-[#0D7A5F]'
+                      ? 'bg-[#007A38] text-white border-[#007A38]'
+                      : 'bg-white text-[#14191F] border-black/15 hover:border-[#007A38]'
                   }`}
                 >
                   <Columns2 className="w-4 h-4" />
@@ -2182,9 +2182,9 @@ export function StructuredLessonEditor({
                 <button
                   type="button"
                   onClick={handleCopyEnToRwDraft}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-[#0D7A5F]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-[#007A38]"
                 >
-                  <Languages className="w-4 h-4 text-[#0D7A5F]" />
+                  <Languages className="w-4 h-4 text-[#007A38]" />
                   <span>Copy EN Structure → RW Draft</span>
                 </button>
 
@@ -2442,7 +2442,7 @@ export function StructuredLessonEditor({
             )}
 
             {/* Templates & Add Block Toolbar */}
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={newBlockType}
@@ -2466,7 +2466,7 @@ export function StructuredLessonEditor({
                       setActiveBlocks((prev) => [...prev, fresh]);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{sideBySideMode ? 'Add Paired Block' : 'Add Block'}</span>
@@ -2483,7 +2483,7 @@ export function StructuredLessonEditor({
                       setStatusMessage(`Inserted 16-Section Lesson Standard blocks into ${activeLang.toUpperCase()}.`);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-[#007A38] bg-white border border-[#007A38]/35 rounded-lg hover:bg-[#ECF9F2]"
                 >
                   <BookOpen className="w-4 h-4" />
                   <span>Apply Blueprint 16-Section Standard</span>
@@ -2532,10 +2532,10 @@ export function StructuredLessonEditor({
                             <>
                               <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
                                 <div className="flex items-center gap-2 text-[15px]">
-                                  <span className="font-mono font-semibold text-[#0D7A5F] tabular-nums">
+                                  <span className="font-mono font-semibold text-[#007A38] tabular-nums">
                                     EN #{idx + 1}
                                   </span>
-                                  <span className="font-semibold text-[#0D0D0F]">
+                                  <span className="font-semibold text-[#14191F]">
                                     {enMeta?.label || enB.type}
                                   </span>
                                 </div>
@@ -2543,7 +2543,7 @@ export function StructuredLessonEditor({
                                   <button
                                     type="button"
                                     onClick={() => copySingleBlockEnToRw(idx)}
-                                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#0D7A5F] bg-[#F2FBF8] border border-[#0D7A5F]/25 rounded hover:bg-[#E6F7F2]"
+                                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#007A38] bg-[#ECF9F2] border border-[#007A38]/25 rounded hover:bg-[#E6F7F2]"
                                   >
                                     <Languages className="w-3 h-3" />
                                     <span>Copy EN → RW</span>
@@ -2576,10 +2576,10 @@ export function StructuredLessonEditor({
                             <>
                               <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
                                 <div className="flex items-center gap-2 text-[15px]">
-                                  <span className="font-mono font-semibold text-[#0D7A5F] tabular-nums">
+                                  <span className="font-mono font-semibold text-[#007A38] tabular-nums">
                                     RW #{idx + 1}
                                   </span>
-                                  <span className="font-semibold text-[#0D0D0F]">
+                                  <span className="font-semibold text-[#14191F]">
                                     {rwMeta?.label || rwB.type}
                                   </span>
                                 </div>
@@ -2607,7 +2607,7 @@ export function StructuredLessonEditor({
                                 <button
                                   type="button"
                                   onClick={() => copySingleBlockEnToRw(idx)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#0D7A5F] bg-[#F2FBF8] border border-[#0D7A5F]/30 rounded-lg"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#007A38] bg-[#ECF9F2] border border-[#007A38]/30 rounded-lg"
                                 >
                                   <Languages className="w-4 h-4" />
                                   <span>Copy EN Block #{idx + 1} to Translate</span>
@@ -2637,10 +2637,10 @@ export function StructuredLessonEditor({
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
                           <div className="flex items-center gap-2 text-[15px]">
-                            <span className="font-mono font-semibold text-[#0D7A5F] tabular-nums">
+                            <span className="font-mono font-semibold text-[#007A38] tabular-nums">
                               #{idx + 1}
                             </span>
-                            <span className="font-semibold text-[#0D0D0F]">
+                            <span className="font-semibold text-[#14191F]">
                               {meta?.label || block.type}
                             </span>
                           </div>
@@ -2649,7 +2649,7 @@ export function StructuredLessonEditor({
                               type="button"
                               onClick={() => moveBlock(idx, -1)}
                               disabled={idx === 0}
-                              className="p-1.5 border border-black/10 rounded hover:bg-[#F9F9FB] disabled:opacity-40"
+                              className="p-1.5 border border-black/10 rounded hover:bg-[#F4F7FA] disabled:opacity-40"
                               title="Move Up"
                             >
                               <ArrowUp className="w-3.5 h-3.5" />
@@ -2658,7 +2658,7 @@ export function StructuredLessonEditor({
                               type="button"
                               onClick={() => moveBlock(idx, 1)}
                               disabled={idx === activeBlocks.length - 1}
-                              className="p-1.5 border border-black/10 rounded hover:bg-[#F9F9FB] disabled:opacity-40"
+                              className="p-1.5 border border-black/10 rounded hover:bg-[#F4F7FA] disabled:opacity-40"
                               title="Move Down"
                             >
                               <ArrowDown className="w-3.5 h-3.5" />
@@ -2673,7 +2673,7 @@ export function StructuredLessonEditor({
                                   return copy;
                                 })
                               }
-                              className="p-1.5 border border-black/10 rounded hover:bg-[#F9F9FB]"
+                              className="p-1.5 border border-black/10 rounded hover:bg-[#F4F7FA]"
                               title="Duplicate Block"
                             >
                               <Copy className="w-3.5 h-3.5" />

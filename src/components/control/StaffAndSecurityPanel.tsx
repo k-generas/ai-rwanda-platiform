@@ -716,7 +716,7 @@ export function StaffAndSecurityPanel({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
           <div>
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Assign Staff Role & Granular Permissions
             </h2>
             <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -725,13 +725,13 @@ export function StaffAndSecurityPanel({
           </div>
 
           {!access.isSuperadmin ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 text-[15px] text-[#5D5D66]">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 text-[15px] text-[#5D5D66]">
               Role assignment requires Superadmin privileges. You have read-only access to the staff directory.
             </div>
           ) : (
             <form onSubmit={handleSaveStaffRole} className="space-y-4">
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                   Select Registered User Account
                 </label>
                 <select
@@ -750,7 +750,7 @@ export function StaffAndSecurityPanel({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">Role</label>
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">Role</label>
                   <select
                     value={assignedRole}
                     onChange={(e) => {
@@ -778,7 +778,7 @@ export function StaffAndSecurityPanel({
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">Status</label>
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">Status</label>
                   <select
                     value={staffStatus}
                     onChange={(e) => setStaffStatus(e.target.value as 'active' | 'suspended')}
@@ -791,17 +791,17 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-2">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-2">
                   Granular Permissions ({selectedPerms.length} selected)
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto admin-scroll p-3 border border-black/[0.08] rounded-xl bg-[#F9F9FB]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto admin-scroll p-3 border border-black/[0.08] rounded-xl bg-[#F4F7FA]">
                   {ALL_PERMISSIONS.map((perm) => {
                     const checked =
                       assignedRole === 'superadmin' || selectedPerms.includes(perm);
                     return (
                       <label
                         key={perm}
-                        className="flex items-center gap-2 text-[15px] text-[#0D0D0F] cursor-pointer"
+                        className="flex items-center gap-2 text-[15px] text-[#14191F] cursor-pointer"
                       >
                         <input
                           type="checkbox"
@@ -823,7 +823,7 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-2">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-2">
                   Assigned Courses Scope
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -840,7 +840,7 @@ export function StaffAndSecurityPanel({
                         }
                         className={`px-3 py-1.5 text-[15px] rounded-lg border ${
                           active
-                            ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
+                            ? 'bg-[#14191F] text-white border-[#14191F]'
                             : 'bg-white text-[#5D5D66] border-black/15'
                         }`}
                       >
@@ -852,7 +852,7 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                   Reason for Assignment (recorded in Audit Log)
                 </label>
                 <input
@@ -864,12 +864,12 @@ export function StaffAndSecurityPanel({
                 />
               </div>
 
-              {staffMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{staffMsg}</p>}
+              {staffMsg && <p className="text-[15px] text-[#007A38] font-medium">{staffMsg}</p>}
 
               <button
                 type="submit"
                 disabled={staffBusy}
-                className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="w-full px-4 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {staffBusy ? 'Saving...' : 'Save Staff Role & Permissions'}
               </button>
@@ -878,21 +878,21 @@ export function StaffAndSecurityPanel({
         </div>
 
         <div className="lg:col-span-6 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+          <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
             Active Staff & Role Matrix
           </h2>
-          <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-xl p-4 space-y-1.5 text-[15px]">
-            <p className="font-semibold tracking-wide text-[#0D7A5F] uppercase text-sm">
+          <div className="bg-[#ECF9F2] border border-[#007A38]/20 rounded-xl p-4 space-y-1.5 text-[15px]">
+            <p className="font-semibold tracking-wide text-[#007A38] uppercase text-sm">
               Protected Founder Superadmins
             </p>
             {BOOTSTRAPPED_SUPERADMIN_EMAILS.map((adminEmail) => (
-              <p key={adminEmail} className="font-mono text-sm text-[#0D0D0F]">
+              <p key={adminEmail} className="font-mono text-sm text-[#14191F]">
                 {adminEmail} · Full Platform Governance
               </p>
             ))}
           </div>
           {staffRoles.length === 0 ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-5 text-[15px] text-[#5D5D66]">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-5 text-[15px] text-[#5D5D66]">
               No delegated team members assigned yet. Assign team members using the form.
             </div>
           ) : (
@@ -900,10 +900,10 @@ export function StaffAndSecurityPanel({
               {staffRoles.map((sr) => (
                 <div key={sr.uid} className="py-3.5 first:pt-0 last:pb-0 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[15px] font-medium text-[#0D0D0F]">
+                    <p className="text-[15px] font-medium text-[#14191F]">
                       {sr.displayName} · <span className="font-mono text-sm">{sr.email}</span>
                     </p>
-                    <span className="text-sm font-semibold uppercase text-[#0D7A5F]">
+                    <span className="text-sm font-semibold uppercase text-[#007A38]">
                       {sr.role} ({sr.status})
                     </span>
                   </div>
@@ -917,11 +917,11 @@ export function StaffAndSecurityPanel({
           )}
 
           <div className="pt-4 border-t border-black/[0.08]">
-            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mb-2">7-Role Definitions</h3>
+            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mb-2">7-Role Definitions</h3>
             <div className="space-y-1.5 text-[15px] text-[#5D5D66]">
               {(Object.keys(ROLE_DISPLAY) as StaffRole[]).map((roleKey) => (
                 <p key={roleKey}>
-                  <strong className="text-[#0D0D0F]">{ROLE_DISPLAY[roleKey].en}:</strong>{' '}
+                  <strong className="text-[#14191F]">{ROLE_DISPLAY[roleKey].en}:</strong>{' '}
                   {ROLE_DISPLAY[roleKey].description}
                 </p>
               ))}
@@ -951,7 +951,7 @@ export function StaffAndSecurityPanel({
       <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+            <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
               Immutable Audit Logs
             </h2>
             <p className="text-[15px] text-[#5D5D66]">
@@ -1029,7 +1029,7 @@ export function StaffAndSecurityPanel({
               ) : (
                 filteredLogs.map((log) => (
                   <tr key={log.id} className="align-top">
-                    <td className="py-3 pr-4 font-mono text-sm font-medium text-[#0D0D0F] whitespace-nowrap">
+                    <td className="py-3 pr-4 font-mono text-sm font-medium text-[#14191F] whitespace-nowrap">
                       {log.action}
                     </td>
                     <td className="py-3 pr-4 text-[#5D5D66]">
@@ -1041,13 +1041,13 @@ export function StaffAndSecurityPanel({
                     <td className="py-3 pr-4 font-mono text-sm text-[#5D5D66]">
                       {log.targetCollection}/{log.targetId}
                     </td>
-                    <td className="py-3 pr-4 font-mono text-sm text-[#0D0D0F]">
+                    <td className="py-3 pr-4 font-mono text-sm text-[#14191F]">
                       {log.previousState || log.newState
                         ? `${log.previousState ?? '—'} -> ${log.newState ?? '—'}`
                         : '—'}
                     </td>
                     <td className="py-3 pr-4 text-[#5D5D66]">
-                      <div className="text-[#0D0D0F]">{log.summary}</div>
+                      <div className="text-[#14191F]">{log.summary}</div>
                       {log.reason && <div className="text-sm mt-0.5">Reason: {log.reason}</div>}
                     </td>
                   </tr>
@@ -1089,10 +1089,10 @@ export function StaffAndSecurityPanel({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold tracking-wide text-[#0D7A5F] uppercase">
+              <p className="text-sm font-semibold tracking-wide text-[#007A38] uppercase">
                 Capacity & Infrastructure Telemetry
               </p>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Live Performance Monitor & Firebase Upgrade Advisory
               </h2>
               <p className="text-[15px] text-[#5D5D66] mt-0.5">
@@ -1114,36 +1114,36 @@ export function StaffAndSecurityPanel({
           {metrics && (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-4">
+                <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-4">
                   <p className="text-[15px] text-[#5D5D66]">Active / Peak Concurrent</p>
-                  <p className="text-xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+                  <p className="text-xl font-display font-semibold tabular-nums text-[#14191F] mt-1">
                     {metrics.concurrency.inFlight} / {metrics.concurrency.peakConcurrent}
                   </p>
-                  <p className="text-sm text-[#0D7A5F] mt-0.5 tabular-nums">
+                  <p className="text-sm text-[#007A38] mt-0.5 tabular-nums">
                     Uptime {Math.floor(metrics.uptimeSeconds / 60)}m {metrics.uptimeSeconds % 60}s
                   </p>
                 </div>
-                <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-4">
+                <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-4">
                   <p className="text-[15px] text-[#5D5D66]">Latency (p50 / p95)</p>
-                  <p className="text-xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+                  <p className="text-xl font-display font-semibold tabular-nums text-[#14191F] mt-1">
                     {metrics.latencyMs.p50}ms / {metrics.latencyMs.p95}ms
                   </p>
                   <p className="text-sm text-[#5D5D66] mt-0.5 tabular-nums">
                     Avg {metrics.latencyMs.avg}ms ({metrics.latencyMs.samples} samples)
                   </p>
                 </div>
-                <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-4">
+                <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-4">
                   <p className="text-[15px] text-[#5D5D66]">Requests & Rate Limits</p>
-                  <p className="text-xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+                  <p className="text-xl font-display font-semibold tabular-nums text-[#14191F] mt-1">
                     {metrics.traffic.totalRequests.toLocaleString()}
                   </p>
                   <p className="text-sm text-[#5D5D66] mt-0.5 tabular-nums">
                     5xx: {metrics.traffic.totalErrors5xx} · 429 blocked: {metrics.traffic.rateLimited429}
                   </p>
                 </div>
-                <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-4">
+                <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-4">
                   <p className="text-[15px] text-[#5D5D66]">Server Memory & Ledger</p>
-                  <p className="text-xl font-display font-semibold tabular-nums text-[#0D0D0F] mt-1">
+                  <p className="text-xl font-display font-semibold tabular-nums text-[#14191F] mt-1">
                     {metrics.memoryMb.heapUsed} / {metrics.memoryMb.rss} MB
                   </p>
                   <p className="text-sm text-[#5D5D66] mt-0.5 tabular-nums">
@@ -1156,10 +1156,10 @@ export function StaffAndSecurityPanel({
                 <div
                   className={`rounded-xl p-4 border text-[15px] space-y-1 ${
                     advisory.status === 'upgrade_recommended'
-                      ? 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#0D0D0F]'
+                      ? 'bg-[#FEF2F2] border-[#DC2626]/25 text-[#14191F]'
                       : advisory.status === 'watch'
-                        ? 'bg-[#FFFBEB] border-[#D97706]/30 text-[#0D0D0F]'
-                        : 'bg-[#F2FBF8] border-[#0D7A5F]/25 text-[#0D0D0F]'
+                        ? 'bg-[#FFFBEB] border-[#D97706]/30 text-[#14191F]'
+                        : 'bg-[#ECF9F2] border-[#007A38]/25 text-[#14191F]'
                   }`}
                 >
                   <p className="font-semibold uppercase text-sm tracking-wide">
@@ -1176,7 +1176,7 @@ export function StaffAndSecurityPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
             <div>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Platform Configuration
               </h2>
               <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -1186,7 +1186,7 @@ export function StaffAndSecurityPanel({
 
             <form onSubmit={handleSavePlatformSettings} className="space-y-4">
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                   Platform Display Name
                 </label>
                 <input
@@ -1200,7 +1200,7 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div>
-                <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                   Default Public Language
                 </label>
                 <select
@@ -1215,7 +1215,7 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div className="space-y-2.5 pt-1">
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F]">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F]">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -1225,7 +1225,7 @@ export function StaffAndSecurityPanel({
                   <span>Allow new learner self-registration</span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F]">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F]">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -1235,7 +1235,7 @@ export function StaffAndSecurityPanel({
                   <span>Enable public maintenance banner</span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F]">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F]">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -1245,7 +1245,7 @@ export function StaffAndSecurityPanel({
                   <span>Enable public certificate verification portal</span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F]">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F]">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -1255,7 +1255,7 @@ export function StaffAndSecurityPanel({
                   <span>Allow cohort waitlist signups for upcoming courses</span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F]">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F]">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -1265,7 +1265,7 @@ export function StaffAndSecurityPanel({
                   <span>Enable Learner Support ticket system</span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F]">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F]">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -1275,7 +1275,7 @@ export function StaffAndSecurityPanel({
                   <span>Allow promotional coupon codes at checkout</span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F]">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F]">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -1287,12 +1287,12 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div className="pt-4 border-t border-black/[0.08] space-y-3">
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                   Referral Programme Defaults
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                       Friend Discount (%)
                     </label>
                     <input
@@ -1306,7 +1306,7 @@ export function StaffAndSecurityPanel({
                     />
                   </div>
                   <div>
-                    <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                       Referrer Reward (RWF)
                     </label>
                     <input
@@ -1324,11 +1324,11 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div className="pt-4 border-t border-black/[0.08] space-y-3">
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                   Certificate Branding & Eligibility Rules
                 </h3>
                 <div>
-                  <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-sm font-medium text-[#14191F] mb-1">
                     Issuing Organization Name
                   </label>
                   <input
@@ -1341,7 +1341,7 @@ export function StaffAndSecurityPanel({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-sm font-medium text-[#14191F] mb-1">
                       Signatory Name
                     </label>
                     <input
@@ -1353,7 +1353,7 @@ export function StaffAndSecurityPanel({
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-sm font-medium text-[#14191F] mb-1">
                       Signatory Title
                     </label>
                     <input
@@ -1367,7 +1367,7 @@ export function StaffAndSecurityPanel({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-sm font-medium text-[#14191F] mb-1">
                       Min Quiz Average (%)
                     </label>
                     <input
@@ -1381,7 +1381,7 @@ export function StaffAndSecurityPanel({
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                    <label className="block text-sm font-medium text-[#14191F] mb-1">
                       Min Approved Project (%)
                     </label>
                     <input
@@ -1398,7 +1398,7 @@ export function StaffAndSecurityPanel({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#0D0D0F] mb-1">
+                <label className="block text-sm font-medium text-[#14191F] mb-1">
                   Change Reason
                 </label>
                 <input
@@ -1411,13 +1411,13 @@ export function StaffAndSecurityPanel({
                 />
               </div>
 
-              {settingsMsg && <p className="text-sm text-[#0D7A5F] font-medium">{settingsMsg}</p>}
+              {settingsMsg && <p className="text-sm text-[#007A38] font-medium">{settingsMsg}</p>}
 
               {access.isSuperadmin && (
                 <button
                   type="submit"
                   disabled={settingsBusy}
-                  className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+                  className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
                 >
                   {settingsBusy ? 'Saving...' : 'Save Platform Settings'}
                 </button>
@@ -1428,10 +1428,10 @@ export function StaffAndSecurityPanel({
           {/* SUPERADMIN ENCRYPTED GATEWAY CREDENTIALS VAULT */}
             <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5">
             <div>
-              <p className="text-sm font-semibold tracking-wide text-[#0D7A5F] uppercase">
+              <p className="text-sm font-semibold tracking-wide text-[#007A38] uppercase">
                 AES-256-GCM Server-Side Vault
               </p>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
                 Payment, Messaging &amp; Cloud Video Storage Keys
               </h2>
               <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -1439,7 +1439,7 @@ export function StaffAndSecurityPanel({
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 p-1 bg-[#F4F5F7] rounded-xl">
+            <div className="flex flex-wrap gap-1.5 p-1 bg-[#EEF2F6] rounded-xl">
               {(
                 [
                   { id: 'momo', label: 'MTN MoMo', active: momoEnabled },
@@ -1463,14 +1463,14 @@ export function StaffAndSecurityPanel({
                   }}
                   className={`px-3.5 py-2 text-[15px] font-medium rounded-lg transition-colors flex items-center gap-1.5 ${
                     activeGatewayTab === item.id
-                      ? 'bg-white text-[#0D0D0F] shadow-xs'
-                      : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                      ? 'bg-white text-[#14191F] shadow-xs'
+                      : 'text-[#5D5D66] hover:text-[#14191F]'
                   }`}
                 >
                   <span>{item.label}</span>
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      item.active ? 'bg-[#0D7A5F]' : 'bg-black/20'
+                      item.active ? 'bg-[#007A38]' : 'bg-black/20'
                     }`}
                   />
                 </button>
@@ -1480,15 +1480,15 @@ export function StaffAndSecurityPanel({
             <form onSubmit={handleSaveGatewayConfig} className="space-y-4">
               {activeGatewayTab === 'momo' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5 text-sm">
+                  <div className="flex items-center justify-between bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5 text-sm">
                     <div>
-                      <p className="font-semibold text-[#0D0D0F]">MTN MoMo Collection API Status</p>
+                      <p className="font-semibold text-[#14191F]">MTN MoMo Collection API Status</p>
                       <p className="text-[#5D5D66] font-mono text-[15px]">
                         Source: {gatewayMasked?.momo.source || 'none'} · Configured:{' '}
                         {gatewayMasked?.momo.configured ? 'Yes' : 'Pending keys'}
                       </p>
                     </div>
-                    <label className="flex items-center gap-2 font-medium text-[#0D0D0F]">
+                    <label className="flex items-center gap-2 font-medium text-[#14191F]">
                       <input
                         type="checkbox"
                         checked={momoEnabled}
@@ -1538,7 +1538,7 @@ export function StaffAndSecurityPanel({
                       <label className="block text-sm font-medium mb-1">
                         MTN API User (UUID){' '}
                         {gatewayMasked?.momo.apiUserMasked && (
-                          <span className="font-mono text-[#0D7A5F]">
+                          <span className="font-mono text-[#007A38]">
                             [{gatewayMasked.momo.apiUserMasked}]
                           </span>
                         )}
@@ -1560,7 +1560,7 @@ export function StaffAndSecurityPanel({
                       <label className="block text-sm font-medium mb-1">
                         MTN API Key{' '}
                         {gatewayMasked?.momo.apiKeyMasked && (
-                          <span className="font-mono text-[#0D7A5F]">
+                          <span className="font-mono text-[#007A38]">
                             [{gatewayMasked.momo.apiKeyMasked}]
                           </span>
                         )}
@@ -1585,7 +1585,7 @@ export function StaffAndSecurityPanel({
                       <label className="block text-sm font-medium mb-1">
                         Ocp-Apim-Subscription-Key{' '}
                         {gatewayMasked?.momo.subscriptionKeyMasked && (
-                          <span className="font-mono text-[#0D7A5F]">
+                          <span className="font-mono text-[#007A38]">
                             [{gatewayMasked.momo.subscriptionKeyMasked}]
                           </span>
                         )}
@@ -1607,7 +1607,7 @@ export function StaffAndSecurityPanel({
                       <label className="block text-sm font-medium mb-1">
                         Webhook Callback Secret{' '}
                         {gatewayMasked?.momo.callbackSecretMasked && (
-                          <span className="font-mono text-[#0D7A5F]">
+                          <span className="font-mono text-[#007A38]">
                             [{gatewayMasked.momo.callbackSecretMasked}]
                           </span>
                         )}
@@ -1623,23 +1623,23 @@ export function StaffAndSecurityPanel({
                     </div>
                   </div>
 
-                  <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3 text-[15px] text-[#5D5D66]">
-                    <strong className="text-[#0D0D0F]">Callback URL for MTN Developer Portal: </strong>
-                    <span className="font-mono select-all text-[#0D0D0F]">{webhookUrl}</span>
+                  <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3 text-[15px] text-[#5D5D66]">
+                    <strong className="text-[#14191F]">Callback URL for MTN Developer Portal: </strong>
+                    <span className="font-mono select-all text-[#14191F]">{webhookUrl}</span>
                   </div>
                 </div>
               )}
 
               {activeGatewayTab === 'airtel' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5 text-sm">
+                  <div className="flex items-center justify-between bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5 text-sm">
                     <div>
-                      <p className="font-semibold text-[#0D0D0F]">Airtel Money Rwanda API</p>
+                      <p className="font-semibold text-[#14191F]">Airtel Money Rwanda API</p>
                       <p className="text-[#5D5D66] font-mono text-[15px]">
                         Configured: {gatewayMasked?.airtel.configured ? 'Yes' : 'Pending keys'}
                       </p>
                     </div>
-                    <label className="flex items-center gap-2 font-medium text-[#0D0D0F]">
+                    <label className="flex items-center gap-2 font-medium text-[#14191F]">
                       <input
                         type="checkbox"
                         checked={airtelEnabled}
@@ -1666,7 +1666,7 @@ export function StaffAndSecurityPanel({
                       <label className="block text-sm font-medium mb-1">
                         Client ID{' '}
                         {gatewayMasked?.airtel.clientIdMasked && (
-                          <span className="font-mono text-[#0D7A5F]">
+                          <span className="font-mono text-[#007A38]">
                             [{gatewayMasked.airtel.clientIdMasked}]
                           </span>
                         )}
@@ -1684,7 +1684,7 @@ export function StaffAndSecurityPanel({
                       <label className="block text-sm font-medium mb-1">
                         Client Secret{' '}
                         {gatewayMasked?.airtel.clientSecretMasked && (
-                          <span className="font-mono text-[#0D7A5F]">
+                          <span className="font-mono text-[#007A38]">
                             [{gatewayMasked.airtel.clientSecretMasked}]
                           </span>
                         )}
@@ -1704,7 +1704,7 @@ export function StaffAndSecurityPanel({
                     <label className="block text-sm font-medium mb-1">
                       Callback Secret{' '}
                       {gatewayMasked?.airtel.callbackSecretMasked && (
-                        <span className="font-mono text-[#0D7A5F]">
+                        <span className="font-mono text-[#007A38]">
                           [{gatewayMasked.airtel.callbackSecretMasked}]
                         </span>
                       )}
@@ -1723,14 +1723,14 @@ export function StaffAndSecurityPanel({
 
               {activeGatewayTab === 'email' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5 text-[15px]">
+                  <div className="flex items-center justify-between bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5 text-[15px]">
                     <div>
-                      <p className="font-semibold text-[#0D0D0F]">Transactional Email Provider</p>
+                      <p className="font-semibold text-[#14191F]">Transactional Email Provider</p>
                       <p className="text-sm text-[#5D5D66]">
                         Configured: {gatewayMasked?.email.configured ? 'Yes' : 'Pending keys'}
                       </p>
                     </div>
-                    <label className="flex items-center gap-2 font-medium text-[#0D0D0F]">
+                    <label className="flex items-center gap-2 font-medium text-[#14191F]">
                       <input
                         type="checkbox"
                         checked={emailEnabled}
@@ -1768,7 +1768,7 @@ export function StaffAndSecurityPanel({
                       <label className="block text-[15px] font-medium mb-1">
                         Resend API Key{' '}
                         {gatewayMasked?.email.apiKeyMasked && (
-                          <span className="font-mono text-[#0D7A5F]">
+                          <span className="font-mono text-[#007A38]">
                             [{gatewayMasked.email.apiKeyMasked}]
                           </span>
                         )}
@@ -1833,14 +1833,14 @@ export function StaffAndSecurityPanel({
 
               {activeGatewayTab === 'sms' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5 text-[15px]">
+                  <div className="flex items-center justify-between bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5 text-[15px]">
                     <div>
-                      <p className="font-semibold text-[#0D0D0F]">SMS Notification Gateway</p>
+                      <p className="font-semibold text-[#14191F]">SMS Notification Gateway</p>
                       <p className="text-sm text-[#5D5D66]">
                         Configured: {gatewayMasked?.sms.configured ? 'Yes' : 'Pending keys'}
                       </p>
                     </div>
-                    <label className="flex items-center gap-2 font-medium text-[#0D0D0F]">
+                    <label className="flex items-center gap-2 font-medium text-[#14191F]">
                       <input
                         type="checkbox"
                         checked={smsEnabled}
@@ -1906,9 +1906,9 @@ export function StaffAndSecurityPanel({
 
               {activeGatewayTab === 'cloud_storage' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5 text-[15px]">
+                  <div className="flex items-center justify-between bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5 text-[15px]">
                     <div>
-                      <p className="font-semibold text-[#0D0D0F]">
+                      <p className="font-semibold text-[#14191F]">
                         HD Course Video &amp; Cloud Media Storage
                       </p>
                       <p className="text-sm text-[#5D5D66] font-mono">
@@ -1916,7 +1916,7 @@ export function StaffAndSecurityPanel({
                         {storageProvider}
                       </p>
                     </div>
-                    <label className="flex items-center gap-2 font-medium text-[#0D0D0F]">
+                    <label className="flex items-center gap-2 font-medium text-[#14191F]">
                       <input
                         type="checkbox"
                         checked={storageEnabled}
@@ -1965,8 +1965,8 @@ export function StaffAndSecurityPanel({
                   </div>
 
                   {storageProvider === 'firebase_storage' && (
-                    <div className="bg-[#F2FBF8] border border-[#0D7A5F]/20 rounded-xl p-4 text-[15px] text-[#3F3F46] space-y-1">
-                      <p className="font-semibold text-[#0D0D0F]">
+                    <div className="bg-[#ECF9F2] border border-[#007A38]/20 rounded-xl p-4 text-[15px] text-[#3F3F46] space-y-1">
+                      <p className="font-semibold text-[#14191F]">
                         Firebase Cloud Storage Integration
                       </p>
                       <p className="text-sm">
@@ -2032,7 +2032,7 @@ export function StaffAndSecurityPanel({
                           <label className="block text-sm font-medium mb-1">
                             Access Key ID{' '}
                             {gatewayMasked?.cloudStorage?.s3AccessKeyIdMasked && (
-                              <span className="font-mono text-[#0D7A5F]">
+                              <span className="font-mono text-[#007A38]">
                                 [{gatewayMasked.cloudStorage.s3AccessKeyIdMasked}]
                               </span>
                             )}
@@ -2054,7 +2054,7 @@ export function StaffAndSecurityPanel({
                           <label className="block text-sm font-medium mb-1">
                             Secret Access Key{' '}
                             {gatewayMasked?.cloudStorage?.s3SecretAccessKeyMasked && (
-                              <span className="font-mono text-[#0D7A5F]">
+                              <span className="font-mono text-[#007A38]">
                                 [{gatewayMasked.cloudStorage.s3SecretAccessKeyMasked}]
                               </span>
                             )}
@@ -2074,7 +2074,7 @@ export function StaffAndSecurityPanel({
                         </div>
                       </div>
 
-                      <label className="inline-flex items-center gap-2 text-sm text-[#0D0D0F]">
+                      <label className="inline-flex items-center gap-2 text-sm text-[#14191F]">
                         <input
                           type="checkbox"
                           checked={s3ForcePathStyle}
@@ -2088,12 +2088,12 @@ export function StaffAndSecurityPanel({
               )}
 
               {gatewaySaveMsg && (
-                <p className="text-[15px] font-medium text-[#0D7A5F]">{gatewaySaveMsg}</p>
+                <p className="text-[15px] font-medium text-[#007A38]">{gatewaySaveMsg}</p>
               )}
               {gatewayTestMsg && (
                 <p
                   className={`text-[15px] font-medium ${
-                    gatewayTestMsg.ok ? 'text-[#0D7A5F]' : 'text-[#DC2626]'
+                    gatewayTestMsg.ok ? 'text-[#007A38]' : 'text-[#DC2626]'
                   }`}
                 >
                   {gatewayTestMsg.text}
@@ -2104,7 +2104,7 @@ export function StaffAndSecurityPanel({
                 <button
                   type="submit"
                   disabled={gatewayBusy}
-                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
                 >
                   {gatewayBusy ? 'Saving...' : 'Save Encrypted Gateway Keys'}
                 </button>
@@ -2125,17 +2125,17 @@ export function StaffAndSecurityPanel({
         <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold tracking-wide text-[#0D7A5F] uppercase flex items-center gap-1.5">
+              <p className="text-sm font-semibold tracking-wide text-[#007A38] uppercase flex items-center gap-1.5">
                 <Globe className="w-4 h-4" />
                 <span>Search Engine Indexing &amp; Bilingual Crawler Policy</span>
               </p>
-              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F] mt-0.5">
+              <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F] mt-0.5">
                 Automated XML Sitemap &amp; robots.txt Generator
               </h2>
               <p className="text-[15px] text-[#5D5D66] mt-1 max-w-3xl">
                 Automatically indexes all public courses, learning paths, programmes, and bilingual English/Kinyarwanda landing pages at{' '}
-                <code className="font-mono text-[#0D0D0F]">/sitemap.xml</code> and{' '}
-                <code className="font-mono text-[#0D0D0F]">/robots.txt</code>.
+                <code className="font-mono text-[#14191F]">/sitemap.xml</code> and{' '}
+                <code className="font-mono text-[#14191F]">/robots.txt</code>.
               </p>
             </div>
 
@@ -2144,7 +2144,7 @@ export function StaffAndSecurityPanel({
                 href="/sitemap.xml"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#0D0D0F]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#14191F]"
               >
                 <span>Open /sitemap.xml</span>
                 <ExternalLink className="w-4 h-4 text-[#5D5D66]" />
@@ -2153,7 +2153,7 @@ export function StaffAndSecurityPanel({
                 href="/robots.txt"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#0D0D0F]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium border border-black/15 rounded-lg hover:border-black/35 text-[#14191F]"
               >
                 <span>Open /robots.txt</span>
                 <ExternalLink className="w-4 h-4 text-[#5D5D66]" />
@@ -2163,33 +2163,33 @@ export function StaffAndSecurityPanel({
 
           {/* Summary Index Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
               <p className="text-sm text-[#5D5D66]">Total Indexed URLs</p>
-              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+              <p className="text-xl font-display font-bold tabular-nums text-[#14191F] mt-0.5">
                 {sitemapEntries.length}
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
               <p className="text-sm text-[#5D5D66]">Public Landing</p>
-              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+              <p className="text-xl font-display font-bold tabular-nums text-[#14191F] mt-0.5">
                 {sitemapEntries.filter((e) => e.category === 'landing').length}
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
               <p className="text-sm text-[#5D5D66]">Courses</p>
-              <p className="text-xl font-display font-bold tabular-nums text-[#0D7A5F] mt-0.5">
+              <p className="text-xl font-display font-bold tabular-nums text-[#007A38] mt-0.5">
                 {sitemapEntries.filter((e) => e.category === 'course').length}
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
               <p className="text-sm text-[#5D5D66]">Guides &amp; Topics</p>
-              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+              <p className="text-xl font-display font-bold tabular-nums text-[#14191F] mt-0.5">
                 {sitemapEntries.filter((e) => e.category === 'guide' || e.category === 'topic').length}
               </p>
             </div>
-            <div className="bg-[#F9F9FB] border border-black/[0.06] rounded-xl p-3.5">
+            <div className="bg-[#F4F7FA] border border-black/[0.06] rounded-xl p-3.5">
               <p className="text-sm text-[#5D5D66]">Events &amp; Cohorts</p>
-              <p className="text-xl font-display font-bold tabular-nums text-[#0D0D0F] mt-0.5">
+              <p className="text-xl font-display font-bold tabular-nums text-[#14191F] mt-0.5">
                 {sitemapEntries.filter((e) => e.category === 'programme').length}
               </p>
             </div>
@@ -2200,13 +2200,13 @@ export function StaffAndSecurityPanel({
             <div className="lg:col-span-5 space-y-4">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-[15px] font-medium text-[#0D0D0F]">
+                  <label className="block text-[15px] font-medium text-[#14191F]">
                     Canonical Base Domain URL
                   </label>
                   <button
                     type="button"
                     onClick={() => setSiteBaseUrl(runtimeOrigin)}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[#0D7A5F] hover:underline"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-[#007A38] hover:underline"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Use Current Host</span>
@@ -2222,11 +2222,11 @@ export function StaffAndSecurityPanel({
                 />
               </div>
 
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-2.5">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 space-y-2.5">
                 <p className="text-sm font-semibold uppercase tracking-wide text-[#5D5D66]">
                   XML Sitemap Inclusion Rules
                 </p>
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -2235,7 +2235,7 @@ export function StaffAndSecurityPanel({
                   />
                   <span className="font-medium">Serve automated /sitemap.xml endpoint</span>
                 </label>
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin || !sitemapEnabled}
@@ -2244,7 +2244,7 @@ export function StaffAndSecurityPanel({
                   />
                   <span>Include all public courses (/courses/&lt;slug&gt;)</span>
                 </label>
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin || !sitemapEnabled}
@@ -2253,7 +2253,7 @@ export function StaffAndSecurityPanel({
                   />
                   <span>Include guided learning paths &amp; sector tracks</span>
                 </label>
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin || !sitemapEnabled}
@@ -2262,7 +2262,7 @@ export function StaffAndSecurityPanel({
                   />
                   <span>Include workshops, bootcamps &amp; programmes</span>
                 </label>
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin || !sitemapEnabled}
@@ -2271,7 +2271,7 @@ export function StaffAndSecurityPanel({
                   />
                   <span>Generate bilingual EN &amp; RW hreflang alternates</span>
                 </label>
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin || !sitemapEnabled}
@@ -2282,8 +2282,8 @@ export function StaffAndSecurityPanel({
                 </label>
               </div>
 
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-3">
-                <label className="flex items-center gap-2.5 text-[15px] text-[#0D0D0F] cursor-pointer">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 space-y-3">
+                <label className="flex items-center gap-2.5 text-[15px] text-[#14191F] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!access.isSuperadmin}
@@ -2299,7 +2299,7 @@ export function StaffAndSecurityPanel({
                 )}
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     Disallow Paths (one path per line)
                   </label>
                   <textarea
@@ -2314,7 +2314,7 @@ export function StaffAndSecurityPanel({
                 </div>
 
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     Custom robots.txt Rules (optional)
                   </label>
                   <textarea
@@ -2329,12 +2329,12 @@ export function StaffAndSecurityPanel({
                 </div>
               </div>
 
-              <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 space-y-3">
+              <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 space-y-3">
                 <p className="text-sm font-semibold uppercase tracking-wide text-[#5D5D66]">
                   Google Search Console &amp; Privacy-First Analytics
                 </p>
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     Google Search Console Verification Token (optional)
                   </label>
                   <input
@@ -2348,7 +2348,7 @@ export function StaffAndSecurityPanel({
                   />
                 </div>
                 <div>
-                  <label className="block text-[15px] font-medium text-[#0D0D0F] mb-1">
+                  <label className="block text-[15px] font-medium text-[#14191F] mb-1">
                     GA4 Measurement ID (optional, PII-free &amp; Law No. 058/2021 opt-out safe)
                   </label>
                   <input
@@ -2364,7 +2364,7 @@ export function StaffAndSecurityPanel({
               </div>
 
               {crawlerFeedback && (
-                <p className="text-[15px] font-medium text-[#0D7A5F]">{crawlerFeedback}</p>
+                <p className="text-[15px] font-medium text-[#007A38]">{crawlerFeedback}</p>
               )}
 
               {access.isSuperadmin && (
@@ -2374,7 +2374,7 @@ export function StaffAndSecurityPanel({
                   onClick={() =>
                     savePlatformSettingsToFirestore('Updated automated XML sitemap & robots.txt configuration')
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg disabled:opacity-60"
                 >
                   <Save className="w-4 h-4" />
                   <span>{settingsBusy ? 'Saving...' : 'Save Sitemap & Crawler Rules'}</span>
@@ -2385,14 +2385,14 @@ export function StaffAndSecurityPanel({
             {/* Live Generator Preview & Export */}
             <div className="lg:col-span-7 flex flex-col border border-black/[0.08] rounded-2xl overflow-hidden bg-[#FAFAFA]">
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-white border-b border-black/[0.08]">
-                <div className="inline-flex bg-[#F4F5F7] p-1 rounded-lg">
+                <div className="inline-flex bg-[#EEF2F6] p-1 rounded-lg">
                   <button
                     type="button"
                     onClick={() => setCrawlerPreviewTab('sitemap')}
                     className={`px-3.5 py-1.5 text-[15px] font-medium rounded-md transition-colors ${
                       crawlerPreviewTab === 'sitemap'
-                        ? 'bg-white text-[#0D0D0F] shadow-2xs'
-                        : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                        ? 'bg-white text-[#14191F] shadow-2xs'
+                        : 'text-[#5D5D66] hover:text-[#14191F]'
                     }`}
                   >
                     sitemap.xml ({sitemapEntries.length} URLs)
@@ -2402,8 +2402,8 @@ export function StaffAndSecurityPanel({
                     onClick={() => setCrawlerPreviewTab('robots')}
                     className={`px-3.5 py-1.5 text-[15px] font-medium rounded-md transition-colors ${
                       crawlerPreviewTab === 'robots'
-                        ? 'bg-white text-[#0D0D0F] shadow-2xs'
-                        : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                        ? 'bg-white text-[#14191F] shadow-2xs'
+                        : 'text-[#5D5D66] hover:text-[#14191F]'
                     }`}
                   >
                     robots.txt
@@ -2449,7 +2449,7 @@ export function StaffAndSecurityPanel({
                       document.body.removeChild(a);
                       URL.revokeObjectURL(url);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[15px] font-medium bg-[#0D0D0F] text-white rounded-lg hover:bg-[#232329]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[15px] font-medium bg-[#14191F] text-white rounded-lg hover:bg-[#232329]"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download {crawlerPreviewTab === 'sitemap' ? 'XML' : 'TXT'}</span>
@@ -2457,7 +2457,7 @@ export function StaffAndSecurityPanel({
                 </div>
               </div>
 
-              <pre className="p-4 text-[13px] font-mono leading-relaxed text-[#0D0D0F] overflow-auto max-h-[520px] admin-scroll whitespace-pre-wrap break-all">
+              <pre className="p-4 text-[13px] font-mono leading-relaxed text-[#14191F] overflow-auto max-h-[520px] admin-scroll whitespace-pre-wrap break-all">
                 {crawlerPreviewTab === 'sitemap' ? generatedXmlSitemap : generatedRobotsTxt}
               </pre>
             </div>
@@ -2471,7 +2471,7 @@ export function StaffAndSecurityPanel({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
           Operational CSV Reports
         </h2>
         <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -2571,7 +2571,7 @@ export function StaffAndSecurityPanel({
       </div>
 
       <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#0D0D0F]">
+        <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
           Business Data Backup Snapshot
         </h2>
         <p className="text-[15px] text-[#5D5D66] leading-relaxed">
@@ -2598,7 +2598,7 @@ export function StaffAndSecurityPanel({
               auditLogs
             })
           }
-          className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg"
+          className="px-5 py-2.5 text-[15px] font-medium text-white bg-[#14191F] rounded-lg"
         >
           Export Portable JSON Backup
         </button>

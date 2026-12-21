@@ -39,7 +39,7 @@ import {
   updateDoc,
   writeBatch
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../../firebase';
+import { db, handleFirestoreError, isFirestoreOfflineError, OperationType } from '../../firebase';
 import type {
   Course,
   CourseMediaAsset,
@@ -375,9 +375,13 @@ export function CourseBuilderPanel({
         summary: `Saved course metadata & settings for ${courseDraft.title.en}`
       });
       onRefreshPublic();
-      await onRefreshData();
+      await onRefreshData().catch(() => undefined);
       setBusyMsg('Course metadata saved to Firestore.');
     } catch (err) {
+      if (isFirestoreOfflineError(err)) {
+        setBusyMsg('Firestore is temporarily offline/reconnecting. Please check your connection and try saving again.');
+        return;
+      }
       handleFirestoreError(err, OperationType.WRITE, `courses/${courseDraft.id}`);
     } finally {
       setBusy(false);
@@ -397,10 +401,14 @@ export function CourseBuilderPanel({
         summary: `Saved course metadata & settings for ${courseDraft.title.en}`
       });
       onRefreshPublic();
-      await onRefreshData();
+      await onRefreshData().catch(() => undefined);
       setTab('curriculum');
       setBusyMsg('Step 1 saved. Next: Build or edit modules and lessons in Step 2.');
     } catch (err) {
+      if (isFirestoreOfflineError(err)) {
+        setBusyMsg('Firestore is temporarily offline/reconnecting. Please check your connection and try saving again.');
+        return;
+      }
       handleFirestoreError(err, OperationType.WRITE, `courses/${courseDraft.id}`);
     } finally {
       setBusy(false);
@@ -553,15 +561,25 @@ export function CourseBuilderPanel({
         newState: `draft${newAutoScaffold ? ` (${newScaffoldWeeks}w/${newDays}d)` : ''}`,
         summary: `Created new course ${newCourse.code}: ${newCourse.title.en}${scaffoldMsg}`
       });
+      onRefreshPublic();
       setSelectedCourseId(id);
       setNewCourseOpen(false);
       setNewTitleEn('');
       setNewTitleRw('');
-      onRefreshPublic();
-      await onRefreshData();
       setTab('curriculum');
       setBusyMsg(`Created draft course ${newCourse.code}${scaffoldMsg}.`);
+      await onRefreshData().catch((refreshErr) => {
+        if (isFirestoreOfflineError(refreshErr)) {
+          setBusyMsg(`Created draft course ${newCourse.code}${scaffoldMsg} (click Retry Sync if server list is still syncing).`);
+          return;
+        }
+        throw refreshErr;
+      });
     } catch (err) {
+      if (isFirestoreOfflineError(err)) {
+        setBusyMsg('Firestore is temporarily offline/reconnecting. Please check your connection and try creating the course again.');
+        return;
+      }
       handleFirestoreError(err, OperationType.CREATE, `courses/${id}`);
     } finally {
       setBusy(false);
@@ -1289,7 +1307,7 @@ export function CourseBuilderPanel({
             <button
               type="button"
               onClick={() => setNewCourseOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
             >
               <Plus className="w-4 h-4" />
               <span>New Course</span>
@@ -1298,7 +1316,7 @@ export function CourseBuilderPanel({
               type="button"
               disabled={busy}
               onClick={handleDuplicateCourse}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-[#0D0D0F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-[#14191F] border border-black/15 rounded-lg hover:border-black/35 bg-white"
             >
               <Copy className="w-4 h-4" />
               <span>Duplicate Course</span>
@@ -1376,15 +1394,15 @@ export function CourseBuilderPanel({
                       onClick={() => setTab(item.id)}
                       className={`text-left px-3.5 py-2.5 rounded-xl border transition-colors ${
                         isActive
-                          ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                          : 'bg-[#F9F9FB] text-[#0D0D0F] border-black/[0.08] hover:border-black/25'
+                          ? 'bg-[#14191F] text-white border-[#14191F]'
+                          : 'bg-[#F4F7FA] text-[#14191F] border-black/[0.08] hover:border-black/25'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
-                        <span className={isActive ? 'text-[#34D399]' : 'text-[#0D7A5F]'}>
+                        <span className={isActive ? 'text-[#34D399]' : 'text-[#007A38]'}>
                           STEP {item.step}
                         </span>
-                        <span className={isActive ? 'text-white/75' : item.done ? 'text-[#0D7A5F]' : 'text-[#5D5D66]'}>
+                        <span className={isActive ? 'text-white/75' : item.done ? 'text-[#007A38]' : 'text-[#5D5D66]'}>
                           {item.meta}
                         </span>
                       </div>
@@ -1394,10 +1412,10 @@ export function CourseBuilderPanel({
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#F9F9FB] border border-black/[0.08] text-sm">
-                <div className="flex items-center gap-2 text-[#0D0D0F]">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#F4F7FA] border border-black/[0.08] text-sm">
+                <div className="flex items-center gap-2 text-[#14191F]">
                   {isCourseLive ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0" />
                   ) : (
                     <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
                   )}
@@ -1411,7 +1429,7 @@ export function CourseBuilderPanel({
                   <button
                     type="button"
                     onClick={() => setTab(nextSuggestedTab)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#007A38] bg-white border border-[#007A38]/35 rounded-lg hover:bg-[#ECF9F2] whitespace-nowrap shrink-0"
                   >
                     <span>{nextSuggestedLabel}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1423,7 +1441,7 @@ export function CourseBuilderPanel({
         })()}
 
         {/* Sub-Tabs */}
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F5F7] rounded-xl">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EEF2F6] rounded-xl">
           {(
             [
               ['overview', '1. Overview & SEO'],
@@ -1441,7 +1459,7 @@ export function CourseBuilderPanel({
               type="button"
               onClick={() => setTab(id)}
               className={`px-3.5 py-2 text-[15px] font-medium rounded-lg transition-colors whitespace-nowrap ${
-                tab === id ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66] hover:text-[#0D0D0F]'
+                tab === id ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66] hover:text-[#14191F]'
               }`}
             >
               {label}
@@ -1449,7 +1467,7 @@ export function CourseBuilderPanel({
           ))}
         </div>
 
-        {busyMsg && <p className="text-[15px] text-[#0D7A5F] font-medium">{busyMsg}</p>}
+        {busyMsg && <p className="text-[15px] text-[#007A38] font-medium">{busyMsg}</p>}
       </div>
 
       {/* TAB 1: OVERVIEW & SETTINGS */}
@@ -1502,7 +1520,7 @@ export function CourseBuilderPanel({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-3">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">English Catalog Metadata</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-[#007A38]">English Catalog Metadata</p>
               <input
                 type="text"
                 required
@@ -1585,7 +1603,7 @@ export function CourseBuilderPanel({
             </div>
 
             <div className="space-y-3">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">Kinyarwanda Catalog Metadata</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-[#007A38]">Kinyarwanda Catalog Metadata</p>
               <input
                 type="text"
                 required
@@ -1680,7 +1698,7 @@ export function CourseBuilderPanel({
                 onChange={(e) =>
                   setCourseDraft({ ...courseDraft, priceRwf: Number(e.target.value) })
                 }
-                className="w-full px-3 py-2 border border-black/15 rounded-lg font-mono disabled:bg-[#F4F5F7]"
+                className="w-full px-3 py-2 border border-black/15 rounded-lg font-mono disabled:bg-[#EEF2F6]"
               />
             </div>
             <div>
@@ -1804,8 +1822,8 @@ export function CourseBuilderPanel({
                   placeholder="https://... or /api/files/..."
                   className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                 />
-                <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
-                  <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                  <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                   <span>{uploadingField === 'cover' ? '...' : 'Upload'}</span>
                   <input
                     type="file"
@@ -1858,7 +1876,7 @@ export function CourseBuilderPanel({
                       setCourseDraft((prev) => ({ ...prev, coverImageUrl: picked.streamUrl }));
                     }
                   }}
-                  className="mt-2 w-full px-3 py-1.5 text-sm border border-black/15 rounded-lg bg-[#F9F9FB]"
+                  className="mt-2 w-full px-3 py-1.5 text-sm border border-black/15 rounded-lg bg-[#F4F7FA]"
                 >
                   <option value="">Pick from Course Image Library...</option>
                   {activeCourseMedia
@@ -1887,8 +1905,8 @@ export function CourseBuilderPanel({
                   placeholder="https://youtube.com/... or /api/videos/.../stream"
                   className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                 />
-                <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
-                  <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 font-medium">
+                  <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                   <span>{uploadingField === 'video' ? `${uploadProgress?.percent ?? 0}%` : 'Upload HD'}</span>
                   <input
                     type="file"
@@ -1970,9 +1988,9 @@ export function CourseBuilderPanel({
               </div>
               {uploadingField === 'video' && uploadProgress && (
                 <div className="mt-2 space-y-1">
-                  <div className="h-1.5 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
+                  <div className="h-1.5 w-full bg-[#EEF2F6] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#0D7A5F] transition-all"
+                      className="h-full bg-[#007A38] transition-all"
                       style={{ width: `${uploadProgress.percent}%` }}
                     />
                   </div>
@@ -1995,7 +2013,7 @@ export function CourseBuilderPanel({
                       }));
                     }
                   }}
-                  className="mt-2 w-full px-3 py-1.5 text-sm border border-black/15 rounded-lg bg-[#F9F9FB]"
+                  className="mt-2 w-full px-3 py-1.5 text-sm border border-black/15 rounded-lg bg-[#F4F7FA]"
                 >
                   <option value="">Pick from Course Video Library...</option>
                   {activeCourseMedia
@@ -2011,14 +2029,14 @@ export function CourseBuilderPanel({
           </div>
 
           {/* Inline Collapsible SEO & OpenGraph Panel */}
-          <div className="border border-black/[0.08] rounded-xl bg-[#F9F9FB] overflow-hidden">
+          <div className="border border-black/[0.08] rounded-xl bg-[#F4F7FA] overflow-hidden">
             <button
               type="button"
               onClick={() => setSeoOpen((v) => !v)}
               className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#F1F2F4]"
             >
-              <div className="flex items-center gap-2 font-medium text-[#0D0D0F]">
-                <Globe className="w-4 h-4 text-[#0D7A5F]" />
+              <div className="flex items-center gap-2 font-medium text-[#14191F]">
+                <Globe className="w-4 h-4 text-[#007A38]" />
                 <span>SEO &amp; Social Sharing (OpenGraph)</span>
                 <span className="text-sm font-normal text-[#5D5D66]">
                   · {courseDraft.seoTitle ? 'Custom title set' : 'Using default course title'}
@@ -2088,8 +2106,8 @@ export function CourseBuilderPanel({
                         placeholder="https://... or upload 1200x630 banner"
                         className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                       />
-                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer shrink-0 font-medium text-sm">
-                        <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer shrink-0 font-medium text-sm">
+                        <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                         <span>{uploadingField === 'og' ? '...' : 'Upload'}</span>
                         <input
                           type="file"
@@ -2136,11 +2154,11 @@ export function CourseBuilderPanel({
                   <span>Prevent search engines from indexing this course (noindex)</span>
                 </label>
 
-                <div className="p-4 rounded-xl bg-[#F9F9FB] border border-black/[0.08] space-y-1">
+                <div className="p-4 rounded-xl bg-[#F4F7FA] border border-black/[0.08] space-y-1">
                   <p className="text-xs font-semibold uppercase tracking-wide text-[#5D5D66]">
                     Live Google Search Snippet Preview
                   </p>
-                  <p className="text-xs text-[#0D7A5F] font-mono">
+                  <p className="text-xs text-[#007A38] font-mono">
                     https://aieducation.rw/courses/{courseDraft.slug || 'course'}
                   </p>
                   <p className="text-[17px] font-medium text-[#1A0DAB] leading-snug">
@@ -2161,7 +2179,7 @@ export function CourseBuilderPanel({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-[#14191F] rounded-lg"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{busy ? 'Saving...' : 'Save Course Metadata'}</span>
@@ -2170,7 +2188,7 @@ export function CourseBuilderPanel({
                 type="button"
                 disabled={busy}
                 onClick={handleSaveCourseAndContinue}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
               >
                 <span>Save &amp; Next: Modules &amp; Lessons</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -2222,7 +2240,7 @@ export function CourseBuilderPanel({
           <div className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                   Course Modules &amp; 16-Part Lessons Hierarchy
                 </h3>
                 <p className="text-[15px] text-[#5D5D66]">
@@ -2234,7 +2252,7 @@ export function CourseBuilderPanel({
                   type="button"
                   disabled={busy}
                   onClick={handleImport28DayBlueprint}
-                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                 >
                   {busy ? 'Importing...' : 'Import 28-Day Blueprint Structure'}
                 </button>
@@ -2242,14 +2260,14 @@ export function CourseBuilderPanel({
             </div>
 
             {/* Admin-Only Sample Reference Drawer */}
-            <div className="border border-black/[0.08] rounded-xl bg-[#F9F9FB] overflow-hidden">
+            <div className="border border-black/[0.08] rounded-xl bg-[#F4F7FA] overflow-hidden">
               <button
                 type="button"
                 onClick={() => setAdminSampleGuideOpen((v) => !v)}
                 className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-[#F1F2F4] transition-colors"
               >
-                <div className="flex items-center gap-2 text-[15px] font-medium text-[#0D0D0F]">
-                  <BookOpen className="w-4 h-4 text-[#0D7A5F] shrink-0" />
+                <div className="flex items-center gap-2 text-[15px] font-medium text-[#14191F]">
+                  <BookOpen className="w-4 h-4 text-[#007A38] shrink-0" />
                   <span>Admin-Only Sample Lesson Guide (Hidden from Students)</span>
                   <span className="text-sm font-normal text-[#5D5D66]">
                     · Reference 16-section structure while authoring
@@ -2265,19 +2283,19 @@ export function CourseBuilderPanel({
                 <div className="p-5 bg-white border-t border-black/[0.06] space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#0D7A5F]">
+                      <p className="text-sm font-semibold text-[#007A38]">
                         Admin Authoring Sample · Never Published to Student Catalog
                       </p>
                       <p className="text-sm text-[#5D5D66]">
                         Reference example from {LESSONS_28[0].title[adminSampleLang]}. Inside any lesson&rsquo;s Block Editor, click &ldquo;Apply Blueprint 16-Section Standard&rdquo; to insert blank template blocks.
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg text-sm">
+                    <div className="flex items-center gap-1 p-1 bg-[#EEF2F6] rounded-lg text-sm">
                       <button
                         type="button"
                         onClick={() => setAdminSampleLang('en')}
                         className={`px-3 py-1 rounded-md font-medium ${
-                          adminSampleLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                          adminSampleLang === 'en' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                         }`}
                       >
                         EN Sample
@@ -2286,7 +2304,7 @@ export function CourseBuilderPanel({
                         type="button"
                         onClick={() => setAdminSampleLang('rw')}
                         className={`px-3 py-1 rounded-md font-medium ${
-                          adminSampleLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                          adminSampleLang === 'rw' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                         }`}
                       >
                         RW Sample
@@ -2305,9 +2323,9 @@ export function CourseBuilderPanel({
             </div>
 
             {/* Universal Curriculum Scaffold Generator for ANY course */}
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-[15px]">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-[15px]">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-semibold uppercase tracking-wide text-[#0D7A5F]">Auto-Scaffold (Drafts Only)</span>
+                <span className="text-sm font-semibold uppercase tracking-wide text-[#007A38]">Auto-Scaffold (Drafts Only)</span>
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-[#5D5D66]">Weeks:</span>
                   <input
@@ -2336,14 +2354,14 @@ export function CourseBuilderPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => handleGenerateGenericScaffold()}
-                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] hover:bg-[#232329] rounded-lg"
+                  className="px-4 py-2 text-[15px] font-medium text-white bg-[#14191F] hover:bg-[#232329] rounded-lg"
                 >
                   {busy ? 'Scaffolding...' : `Generate ${scaffoldWeeks}w / ${scaffoldDays}d Draft Scaffold`}
                 </button>
                 <button
                   type="button"
                   onClick={() => setTab('preview')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-[#0D7A5F] bg-white border border-[#0D7A5F]/35 rounded-lg hover:bg-[#F2FBF8]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-[#007A38] bg-white border border-[#007A38]/35 rounded-lg hover:bg-[#ECF9F2]"
                 >
                   <span>Next: Preview as Student</span>
                   <ArrowRight className="w-4 h-4" />
@@ -2352,14 +2370,14 @@ export function CourseBuilderPanel({
             </div>
             {scaffoldConfirmOpen && (
               <div className="p-4 bg-[#FEF9EC] border border-[#D97706]/30 rounded-xl flex flex-wrap items-center justify-between gap-3 text-sm">
-                <span className="text-[#0D0D0F]">
+                <span className="text-[#14191F]">
                   This course already has <strong>{courseModules.length} module(s)</strong> and <strong>{courseLessons.length} lesson(s)</strong>. Choose how to scaffold:
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleGenerateGenericScaffold('fill_missing')}
-                    className="px-3 py-1.5 bg-[#0D7A5F] text-white rounded-lg font-medium"
+                    className="px-3 py-1.5 bg-[#007A38] text-white rounded-lg font-medium"
                   >
                     Fill Missing Days Only (Safe)
                   </button>
@@ -2441,14 +2459,14 @@ export function CourseBuilderPanel({
 
               {selectedLessonIds.length > 0 && (
                 <div className="pt-3 border-t border-black/[0.06] flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-[#0D7A5F] mr-1">
+                  <span className="text-sm font-semibold text-[#007A38] mr-1">
                     {selectedLessonIds.length} selected:
                   </span>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => handleBulkLessonAction('publish_en')}
-                    className="px-2.5 py-1 bg-[#0D0D0F] text-white rounded-lg"
+                    className="px-2.5 py-1 bg-[#14191F] text-white rounded-lg"
                   >
                     Publish EN
                   </button>
@@ -2464,7 +2482,7 @@ export function CourseBuilderPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => handleBulkLessonAction('publish_rw')}
-                    className="px-2.5 py-1 bg-[#0D0D0F] text-white rounded-lg"
+                    className="px-2.5 py-1 bg-[#14191F] text-white rounded-lg"
                   >
                     Publish RW
                   </button>
@@ -2517,9 +2535,9 @@ export function CourseBuilderPanel({
           {/* Add Module Form */}
           <form
             onSubmit={handleAddModule}
-            className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 flex flex-wrap items-center gap-3 text-sm"
+            className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-4 flex flex-wrap items-center gap-3 text-sm"
           >
-            <FolderPlus className="w-4 h-4 text-[#0D7A5F]" />
+            <FolderPlus className="w-4 h-4 text-[#007A38]" />
             <input
               type="text"
               required
@@ -2547,7 +2565,7 @@ export function CourseBuilderPanel({
             </div>
             <button
               type="submit"
-              className="px-4 py-2 font-medium text-white bg-[#0D0D0F] rounded-lg"
+              className="px-4 py-2 font-medium text-white bg-[#14191F] rounded-lg"
             >
               Add Module
             </button>
@@ -2571,13 +2589,13 @@ export function CourseBuilderPanel({
                       key={mod.id}
                       className="bg-white border border-black/[0.08] rounded-2xl overflow-hidden"
                     >
-                      <div className="bg-[#F9F9FB] px-5 py-4 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
+                      <div className="bg-[#F4F7FA] px-5 py-4 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="text-sm font-semibold text-[#0D7A5F]">
+                          <p className="text-sm font-semibold text-[#007A38]">
                             Module {mIdx + 1} · {mod.isPublished ? 'Published' : 'Draft'}
                             {mod.releaseAt ? ` · Unlocks ${formatReleaseDateLabel(mod.releaseAt, mod.releaseAtMs)}` : ''}
                           </p>
-                          <h4 className="text-base font-semibold text-[#0D0D0F]">{mod.titleEn}</h4>
+                          <h4 className="text-base font-semibold text-[#14191F]">{mod.titleEn}</h4>
                           <p className="text-[15px] text-[#5D5D66]">{mod.titleRw}</p>
                         </div>
 
@@ -2642,7 +2660,7 @@ export function CourseBuilderPanel({
                               type="button"
                               disabled={busy}
                               onClick={() => handlePublishReadyCurriculum(mod.id)}
-                              className="px-2.5 py-1.5 bg-[#0D7A5F] text-white rounded-lg"
+                              className="px-2.5 py-1.5 bg-[#007A38] text-white rounded-lg"
                               title="Publish this module and all lessons in it that already have content blocks"
                             >
                               Publish Module + Ready Lessons
@@ -2651,7 +2669,7 @@ export function CourseBuilderPanel({
                           <button
                             type="button"
                             onClick={() => handleAddLessonToModule(mod.id, mIdx + 1)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0D0D0F] text-white rounded-lg"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#14191F] text-white rounded-lg"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Add Lesson</span>
@@ -2723,8 +2741,8 @@ export function CourseBuilderPanel({
                                     aria-label={`Select Day ${les.dayNumber}`}
                                   />
                                   <div className="min-w-0">
-                                    <p className="font-medium text-[#0D0D0F]">
-                                      <span className="font-semibold text-[#0D7A5F] mr-2">
+                                    <p className="font-medium text-[#14191F]">
+                                      <span className="font-semibold text-[#007A38] mr-2">
                                         Day {les.dayNumber}
                                       </span>
                                       {les.titleEn}
@@ -2783,7 +2801,7 @@ export function CourseBuilderPanel({
                                   <button
                                     type="button"
                                     onClick={() => handleDuplicateLesson(les)}
-                                    className="p-1.5 border border-black/15 rounded-lg hover:bg-[#F9F9FB]"
+                                    className="p-1.5 border border-black/15 rounded-lg hover:bg-[#F4F7FA]"
                                     title="Duplicate Lesson"
                                   >
                                     <Copy className="w-3.5 h-3.5" />
@@ -2805,7 +2823,7 @@ export function CourseBuilderPanel({
                                   <button
                                     type="button"
                                     onClick={() => onOpenLessonEditor(activeCourse.id, les.id)}
-                                    className="inline-flex items-center gap-1 px-3 py-1 bg-[#0D7A5F] text-white rounded-lg"
+                                    className="inline-flex items-center gap-1 px-3 py-1 bg-[#007A38] text-white rounded-lg"
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
                                     <span>Edit Blocks</span>
@@ -2839,7 +2857,7 @@ export function CourseBuilderPanel({
                 <div className="px-5 py-3.5 border-b border-[#D97706]/20 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[#D97706]" />
-                    <span className="font-semibold text-[#0D0D0F]">
+                    <span className="font-semibold text-[#14191F]">
                       Unassigned / Orphan Lessons ({orphanLessons.length})
                     </span>
                     <span className="text-sm text-[#5D5D66]">
@@ -2851,7 +2869,7 @@ export function CourseBuilderPanel({
                   {orphanLessons.map((les) => (
                     <div key={les.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[15px]">
                       <div>
-                        <p className="font-medium text-[#0D0D0F]">
+                        <p className="font-medium text-[#14191F]">
                           <span className="font-semibold text-[#D97706] mr-2">Day {les.dayNumber}</span>
                           {les.titleEn}
                         </p>
@@ -2883,7 +2901,7 @@ export function CourseBuilderPanel({
                         <button
                           type="button"
                           onClick={() => onOpenLessonEditor(activeCourse.id, les.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0D7A5F] text-white rounded-lg text-sm"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#007A38] text-white rounded-lg text-sm"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit Blocks</span>
@@ -2918,13 +2936,13 @@ export function CourseBuilderPanel({
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-5 text-[15px]">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
-                    <Video className="w-5 h-5 text-[#0D7A5F]" />
+                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] flex items-center gap-2">
+                    <Video className="w-5 h-5 text-[#007A38]" />
                     <span>Course Media Library (Video, Audio, Images &amp; Docs) — {activeCourse.code}</span>
                   </h3>
                   <p className="text-sm text-[#5D5D66] mt-0.5">
                     Upload assets once and reuse them directly inside any lesson block, course cover, or download section. Cloud provider:{' '}
-                    <strong className="font-mono text-[#0D0D0F]">
+                    <strong className="font-mono text-[#14191F]">
                       {data.integrations.cloudStorageProvider || 'server_stream'}
                     </strong>
                     .
@@ -2985,8 +3003,8 @@ export function CourseBuilderPanel({
                         placeholder="https://... or upload thumbnail image"
                         className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                       />
-                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
-                        <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
+                        <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                         <span>{uploadingField === 'poster' ? '...' : 'Image'}</span>
                         <input
                           type="file"
@@ -3022,8 +3040,8 @@ export function CourseBuilderPanel({
                         placeholder="https://... or upload .vtt file"
                         className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg"
                       />
-                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#F4F5F7] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
-                        <Upload className="w-3.5 h-3.5 text-[#0D7A5F]" />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#EEF2F6] border border-black/15 rounded-lg cursor-pointer hover:bg-[#ECEEF2] shrink-0 text-sm font-medium">
+                        <Upload className="w-3.5 h-3.5 text-[#007A38]" />
                         <span>{uploadingField === 'captions' ? '...' : '.VTT'}</span>
                         <input
                           type="file"
@@ -3065,7 +3083,7 @@ export function CourseBuilderPanel({
               )}
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0D7A5F] text-white font-medium rounded-lg cursor-pointer hover:bg-[#0B664F]">
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#007A38] text-white font-medium rounded-lg cursor-pointer hover:bg-[#00662F]">
                   <Upload className="w-4 h-4" />
                   <span>
                     {uploadingField === 'library'
@@ -3188,9 +3206,9 @@ export function CourseBuilderPanel({
 
               {uploadingField === 'library' && mediaUploadType === 'video' && uploadProgress && (
                 <div className="space-y-1.5 max-w-xl">
-                  <div className="h-2 w-full bg-[#F4F5F7] rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-[#EEF2F6] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#0D7A5F] transition-all"
+                      className="h-full bg-[#007A38] transition-all"
                       style={{ width: `${uploadProgress.percent}%` }}
                     />
                   </div>
@@ -3204,11 +3222,11 @@ export function CourseBuilderPanel({
 
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] flex items-center gap-2">
-                  <Film className="w-5 h-5 text-[#0D7A5F]" />
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] flex items-center gap-2">
+                  <Film className="w-5 h-5 text-[#007A38]" />
                   <span>Course Media Library ({filteredMedia.length})</span>
                 </h3>
-                <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg text-sm">
+                <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EEF2F6] rounded-lg text-sm">
                   {(
                     [
                       ['all', 'All', activeCourseMedia.length],
@@ -3223,7 +3241,7 @@ export function CourseBuilderPanel({
                       type="button"
                       onClick={() => setMediaFilter(typeKey)}
                       className={`px-3 py-1 rounded-md font-medium ${
-                        mediaFilter === typeKey ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                        mediaFilter === typeKey ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                       }`}
                     >
                       {label} ({cnt})
@@ -3244,7 +3262,7 @@ export function CourseBuilderPanel({
                     return (
                       <div
                         key={asset.id}
-                        className="border border-black/[0.08] rounded-xl p-4 space-y-3 bg-[#F9F9FB]"
+                        className="border border-black/[0.08] rounded-xl p-4 space-y-3 bg-[#F4F7FA]"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="flex items-start gap-3 min-w-0">
@@ -3256,21 +3274,21 @@ export function CourseBuilderPanel({
                               />
                             ) : asset.mediaType === 'audio' ? (
                               <div className="w-10 h-10 rounded-lg bg-white border border-black/10 flex items-center justify-center shrink-0">
-                                <Headphones className="w-4 h-4 text-[#0D7A5F]" />
+                                <Headphones className="w-4 h-4 text-[#007A38]" />
                               </div>
                             ) : asset.mediaType === 'document' ? (
                               <div className="w-10 h-10 rounded-lg bg-white border border-black/10 flex items-center justify-center shrink-0">
-                                <FileText className="w-4 h-4 text-[#0D7A5F]" />
+                                <FileText className="w-4 h-4 text-[#007A38]" />
                               </div>
                             ) : (
                               <div className="w-10 h-10 rounded-lg bg-white border border-black/10 flex items-center justify-center shrink-0">
-                                <Film className="w-4 h-4 text-[#0D7A5F]" />
+                                <Film className="w-4 h-4 text-[#007A38]" />
                               </div>
                             )}
                             <div className="space-y-1 min-w-0">
-                              <p className="text-base font-semibold text-[#0D0D0F] flex items-center gap-2">
+                              <p className="text-base font-semibold text-[#14191F] flex items-center gap-2">
                                 {asset.accessLevel !== 'sample_public' && (
-                                  <Lock className="w-3.5 h-3.5 text-[#0D7A5F] shrink-0" />
+                                  <Lock className="w-3.5 h-3.5 text-[#007A38] shrink-0" />
                                 )}
                                 <span className="truncate">{asset.title}</span>
                               </p>
@@ -3467,7 +3485,7 @@ export function CourseBuilderPanel({
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                   Course Publishing Readiness &amp; QA Checklist
                 </h3>
                 <p className="text-sm text-[#5D5D66]">
@@ -3476,7 +3494,7 @@ export function CourseBuilderPanel({
               </div>
               <span
                 className={`text-sm font-semibold ${
-                  checklist.readyToPublish ? 'text-[#0D7A5F]' : 'text-[#D97706]'
+                  checklist.readyToPublish ? 'text-[#007A38]' : 'text-[#D97706]'
                 }`}
               >
                 {checklist.readyToPublish ? 'Ready to publish' : 'Items pending'}
@@ -3488,12 +3506,12 @@ export function CourseBuilderPanel({
                 <div key={item.id} className="py-3 flex items-start justify-between gap-3 text-[15px]">
                   <div className="flex items-start gap-3">
                     {item.passed ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#0D7A5F] shrink-0 mt-1" />
+                      <CheckCircle2 className="w-4 h-4 text-[#007A38] shrink-0 mt-1" />
                     ) : (
                       <XCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-1" />
                     )}
                     <div>
-                      <p className="font-medium text-[#0D0D0F]">
+                      <p className="font-medium text-[#14191F]">
                         {item.label}{' '}
                         <span className="text-sm text-[#5D5D66]">
                           ({item.required ? 'Required' : 'Recommended'})
@@ -3512,7 +3530,7 @@ export function CourseBuilderPanel({
                           setTab(item.actionTab === 'publish' ? 'checklist' : item.actionTab);
                         }
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-[#0D7A5F] bg-[#F9F9FB] border border-[#0D7A5F]/30 rounded-lg hover:bg-[#F2FBF8] shrink-0 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-[#007A38] bg-[#F4F7FA] border border-[#007A38]/30 rounded-lg hover:bg-[#ECF9F2] shrink-0 whitespace-nowrap"
                     >
                       <span>{item.actionLabel || 'Fix This'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -3524,23 +3542,23 @@ export function CourseBuilderPanel({
           </div>
 
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
-            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">Publication Lifecycle</h3>
+            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">Publication Lifecycle</h3>
             <p className="text-[15px] text-[#5D5D66]">
-              Current status: <strong className="uppercase text-[#0D0D0F]">{courseDraft.status}</strong>
+              Current status: <strong className="uppercase text-[#14191F]">{courseDraft.status}</strong>
             </p>
             {(courseModules.some((m) => !m.isPublished) ||
               courseLessons.some(
                 (l) => l.enStatus !== 'published' && parseLessonBlocks(l.blocksEnJson).length > 0
               )) && (
-              <div className="p-3.5 rounded-xl bg-[#F9F9FB] border border-black/[0.08] space-y-2.5 text-sm">
-                <p className="text-[#0D0D0F] font-medium">
+              <div className="p-3.5 rounded-xl bg-[#F4F7FA] border border-black/[0.08] space-y-2.5 text-sm">
+                <p className="text-[#14191F] font-medium">
                   Draft modules or draft lessons are ready to publish.
                 </p>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => handlePublishReadyCurriculum()}
-                  className="w-full px-3.5 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                  className="w-full px-3.5 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                 >
                   Publish All Ready Modules &amp; Draft Lessons
                 </button>
@@ -3564,8 +3582,8 @@ export function CourseBuilderPanel({
                   onClick={() => handleUpdateCourseStatus(statusKey)}
                   className={`w-full text-left px-4 py-2.5 rounded-lg border transition-colors disabled:opacity-45 ${
                     courseDraft.status === statusKey
-                      ? 'bg-[#0D0D0F] text-white border-[#0D0D0F]'
-                      : 'bg-white text-[#0D0D0F] border-black/15 hover:border-black/35'
+                      ? 'bg-[#14191F] text-white border-[#14191F]'
+                      : 'bg-white text-[#14191F] border-black/15 hover:border-black/35'
                   }`}
                 >
                   {label}
@@ -3588,7 +3606,7 @@ export function CourseBuilderPanel({
       {tab === 'paths' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4 text-[15px]">
-            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+            <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
               {editingPathId ? 'Edit Learning Path' : 'Create Guided Learning Path'}
             </h3>
             <form onSubmit={handleSaveLearningPath} className="space-y-3">
@@ -3630,7 +3648,7 @@ export function CourseBuilderPanel({
                     return (
                       <div
                         key={`${cid}_${idx}`}
-                        className="flex items-center justify-between gap-2 px-3 py-2 bg-[#F9F9FB] rounded-lg"
+                        className="flex items-center justify-between gap-2 px-3 py-2 bg-[#F4F7FA] rounded-lg"
                       >
                         <span className="truncate">
                           {idx + 1}. {c ? `${c.code} — ${c.title.en}` : cid}
@@ -3680,7 +3698,7 @@ export function CourseBuilderPanel({
 
               <button
                 type="submit"
-                className="w-full px-4 py-2.5 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="w-full px-4 py-2.5 font-medium text-white bg-[#14191F] rounded-lg"
               >
                 Save Learning Path
               </button>
@@ -3689,12 +3707,12 @@ export function CourseBuilderPanel({
 
           <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">Configured Learning Paths</h3>
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">Configured Learning Paths</h3>
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleImportIndustryPathPresets}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
               >
                 <Plus className="w-4 h-4" />
                 <span>{busy ? 'Syncing...' : 'Import 8 Industry Path Presets'}</span>
@@ -3711,15 +3729,15 @@ export function CourseBuilderPanel({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-base text-[#0D0D0F]">{p.titleEn}</p>
+                        <p className="font-semibold text-base text-[#14191F]">{p.titleEn}</p>
                         <p className="text-[#5D5D66]">{p.titleRw}</p>
                       </div>
-                      <span className="text-sm font-semibold text-[#0D7A5F]">
+                      <span className="text-sm font-semibold text-[#007A38]">
                         {p.isPublished ? 'Published' : 'Draft'}
                       </span>
                     </div>
                     <p className="text-[#5D5D66]">{p.descriptionEn}</p>
-                    <p className="text-sm text-[#0D0D0F]">
+                    <p className="text-sm text-[#14191F]">
                       Sequence: <span className="font-mono">{p.courseIds.join(' → ')}</span>
                     </p>
                     <div className="flex items-center gap-2 pt-1">
@@ -3774,7 +3792,7 @@ export function CourseBuilderPanel({
           <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08]">
               <div>
-                <div className="flex items-center gap-2 text-[15px] font-medium text-[#0D7A5F]">
+                <div className="flex items-center gap-2 text-[15px] font-medium text-[#007A38]">
                   <Eye className="w-4 h-4" />
                   <span>Learner Experience Preview ({activeCourse.code})</span>
                 </div>
@@ -3783,13 +3801,13 @@ export function CourseBuilderPanel({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg text-sm">
+                <div className="flex items-center gap-1 p-1 bg-[#EEF2F6] rounded-lg text-sm">
                   <button
                     type="button"
                     onClick={() => setPreviewVisibilityMode('public_live')}
                     className={`px-3 py-1.5 rounded-md font-medium ${
                       previewVisibilityMode === 'public_live'
-                        ? 'bg-white text-[#0D0D0F]'
+                        ? 'bg-white text-[#14191F]'
                         : 'text-[#5D5D66]'
                     }`}
                   >
@@ -3800,19 +3818,19 @@ export function CourseBuilderPanel({
                     onClick={() => setPreviewVisibilityMode('all_drafts')}
                     className={`px-3 py-1.5 rounded-md font-medium ${
                       previewVisibilityMode === 'all_drafts'
-                        ? 'bg-white text-[#0D0D0F]'
+                        ? 'bg-white text-[#14191F]'
                         : 'text-[#5D5D66]'
                     }`}
                   >
                     Include Drafts ({courseLessons.length})
                   </button>
                 </div>
-                <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] rounded-lg">
+                <div className="flex items-center gap-1 p-1 bg-[#EEF2F6] rounded-lg">
                   <button
                     type="button"
                     onClick={() => setPreviewLang('en')}
                     className={`px-3 py-1.5 text-sm rounded-md ${
-                      previewLang === 'en' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                      previewLang === 'en' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                     }`}
                   >
                     English
@@ -3821,7 +3839,7 @@ export function CourseBuilderPanel({
                     type="button"
                     onClick={() => setPreviewLang('rw')}
                     className={`px-3 py-1.5 text-sm rounded-md ${
-                      previewLang === 'rw' ? 'bg-white text-[#0D0D0F]' : 'text-[#5D5D66]'
+                      previewLang === 'rw' ? 'bg-white text-[#14191F]' : 'text-[#5D5D66]'
                     }`}
                   >
                     Kinyarwanda
@@ -3830,7 +3848,7 @@ export function CourseBuilderPanel({
                 <button
                   type="button"
                   onClick={() => setTab('checklist')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0D7A5F] rounded-lg hover:bg-[#0B664F]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#007A38] rounded-lg hover:bg-[#00662F]"
                 >
                   <span>Next: QA &amp; Publish</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -3839,7 +3857,7 @@ export function CourseBuilderPanel({
             </div>
 
             {/* 4-Mode Preview Switcher */}
-            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F4F5F7] rounded-xl text-sm">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EEF2F6] rounded-xl text-sm">
               {(
                 [
                   ['catalog', '1. Catalog Card'],
@@ -3853,7 +3871,7 @@ export function CourseBuilderPanel({
                   type="button"
                   onClick={() => setPreviewViewMode(mId)}
                   className={`px-3.5 py-2 rounded-lg font-medium transition-colors ${
-                    previewViewMode === mId ? 'bg-white text-[#0D0D0F] shadow-xs' : 'text-[#5D5D66]'
+                    previewViewMode === mId ? 'bg-white text-[#14191F] shadow-xs' : 'text-[#5D5D66]'
                   }`}
                 >
                   {mLabel}
@@ -3870,12 +3888,12 @@ export function CourseBuilderPanel({
                     className="w-full h-44 object-cover"
                   />
                 ) : (
-                  <div className="w-full h-36 bg-[#F4F5F7] flex items-center justify-center text-sm text-[#5D5D66]">
+                  <div className="w-full h-36 bg-[#EEF2F6] flex items-center justify-center text-sm text-[#5D5D66]">
                     No Cover Image Set
                   </div>
                 )}
                 <div className="p-5 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-mono text-[#0D7A5F]">
+                  <div className="flex items-center justify-between text-xs font-mono text-[#007A38]">
                     <span>{courseDraft.code}</span>
                     <span>
                       {courseDraft.isFree
@@ -3884,7 +3902,7 @@ export function CourseBuilderPanel({
                       · {courseDraft.durationDays} Days
                     </span>
                   </div>
-                  <h4 className="text-lg font-bold font-display text-[#0D0D0F]">
+                  <h4 className="text-lg font-bold font-display text-[#14191F]">
                     {courseDraft.title[previewLang] || courseDraft.title.en}
                   </h4>
                   <p className="text-sm text-[#5D5D66]">
@@ -3902,21 +3920,21 @@ export function CourseBuilderPanel({
 
             {previewViewMode === 'landing' && (
               <div className="space-y-6">
-                <div className="p-6 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#0D7A5F] font-mono">
+                <div className="p-6 bg-[#F4F7FA] border border-black/[0.08] rounded-2xl space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#007A38] font-mono">
                     <span>{courseDraft.code} · {courseDraft.category.toUpperCase()}</span>
                     <span>
                       {courseDraft.isFree ? 'Free Course' : `${courseDraft.priceRwf.toLocaleString()} RWF`} · {courseDraft.durationDays} Days
                     </span>
                   </div>
-                  <h3 className="text-2xl font-display font-bold text-[#0D0D0F]">
+                  <h3 className="text-2xl font-display font-bold text-[#14191F]">
                     {courseDraft.title[previewLang] || courseDraft.title.en}
                   </h3>
                   <p className="text-[15px] text-[#5D5D66]">
                     {courseDraft.description[previewLang] || courseDraft.description.en}
                   </p>
                   {(courseDraft.prerequisitesText || courseDraft.prerequisitesRw) && (
-                    <p className="text-sm text-[#0D0D0F] bg-white px-3.5 py-2.5 rounded-lg border border-black/[0.06]">
+                    <p className="text-sm text-[#14191F] bg-white px-3.5 py-2.5 rounded-lg border border-black/[0.06]">
                       <strong>Prerequisites:</strong>{' '}
                       {previewLang === 'rw' && courseDraft.prerequisitesRw
                         ? courseDraft.prerequisitesRw
@@ -3925,7 +3943,7 @@ export function CourseBuilderPanel({
                   )}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                     <div>
-                      <h5 className="font-semibold text-sm text-[#0D0D0F] mb-1.5">Learning Outcomes</h5>
+                      <h5 className="font-semibold text-sm text-[#14191F] mb-1.5">Learning Outcomes</h5>
                       <ul className="list-disc pl-5 text-sm text-[#5D5D66] space-y-1">
                         {(courseDraft.outcomes[previewLang]?.length
                           ? courseDraft.outcomes[previewLang]
@@ -3936,7 +3954,7 @@ export function CourseBuilderPanel({
                       </ul>
                     </div>
                     <div>
-                      <h5 className="font-semibold text-sm text-[#0D0D0F] mb-1.5">Syllabus Outline</h5>
+                      <h5 className="font-semibold text-sm text-[#14191F] mb-1.5">Syllabus Outline</h5>
                       <div className="space-y-1.5">
                         {courseModules.map((mod, idx) => (
                           <div key={mod.id} className="text-sm bg-white px-3 py-2 rounded-lg border border-black/[0.06] flex items-center justify-between">
@@ -3957,24 +3975,24 @@ export function CourseBuilderPanel({
 
             {previewViewMode === 'assessments' && (
               <div className="space-y-5 text-[15px]">
-                <div className="p-4 bg-[#F9F9FB] border border-black/[0.08] rounded-xl flex flex-wrap items-center justify-between gap-3">
+                <div className="p-4 bg-[#F4F7FA] border border-black/[0.08] rounded-xl flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-[#0D0D0F] flex items-center gap-1.5">
-                      <Award className="w-4 h-4 text-[#0D7A5F]" />
+                    <p className="font-semibold text-[#14191F] flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-[#007A38]" />
                       <span>Grading Policy ({gradingPolicy.mode})</span>
                     </p>
                     <p className="text-sm text-[#5D5D66]">
                       Quizzes: {gradingPolicy.quizWeightPct}% (Min {gradingPolicy.minQuizAvg}%) · Projects: {gradingPolicy.projectWeightPct}% (Min {gradingPolicy.minProjectScore}%) · Pass Combined: {gradingPolicy.minCombinedScore}%
                     </p>
                   </div>
-                  <span className="text-sm font-medium text-[#0D7A5F]">
+                  <span className="text-sm font-medium text-[#007A38]">
                     {courseDraft.allowCustomProject !== false ? 'Custom Proposals Enabled' : 'Preset Projects Only'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="border border-black/[0.08] rounded-xl p-4 space-y-2">
-                    <h4 className="font-semibold text-[#0D0D0F]">
+                    <h4 className="font-semibold text-[#14191F]">
                       Course Quizzes ({courseQuizzes.length})
                     </h4>
                     {courseQuizzes.length === 0 ? (
@@ -3990,7 +4008,7 @@ export function CourseBuilderPanel({
                   </div>
 
                   <div className="border border-black/[0.08] rounded-xl p-4 space-y-2">
-                    <h4 className="font-semibold text-[#0D0D0F]">
+                    <h4 className="font-semibold text-[#14191F]">
                       Practical Projects ({courseProjects.length})
                     </h4>
                     {courseProjects.length === 0 ? (
@@ -3998,7 +4016,7 @@ export function CourseBuilderPanel({
                     ) : (
                       courseProjects.map((p) => (
                         <div key={p.id} className="text-sm py-1.5 border-b border-black/[0.06] last:border-0">
-                          <p className="font-medium text-[#0D0D0F]">
+                          <p className="font-medium text-[#14191F]">
                             #{p.number} {previewLang === 'rw' ? p.titleRw : p.titleEn}
                           </p>
                           <p className="text-xs text-[#5D5D66]">{p.tools.join(', ')}</p>
@@ -4009,14 +4027,14 @@ export function CourseBuilderPanel({
                 </div>
 
                 <div className="border border-black/[0.08] rounded-xl p-4 space-y-2">
-                  <h4 className="font-semibold text-[#0D0D0F]">
+                  <h4 className="font-semibold text-[#14191F]">
                     Rubric Criteria ({rubricCriteria.length})
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                     {rubricCriteria.map((c) => (
-                      <div key={c.id} className="px-3 py-2 bg-[#F9F9FB] rounded-lg flex justify-between">
+                      <div key={c.id} className="px-3 py-2 bg-[#F4F7FA] rounded-lg flex justify-between">
                         <span>{previewLang === 'rw' ? c.labelRw : c.labelEn}</span>
-                        <span className="font-mono font-semibold text-[#0D7A5F]">{c.weightPct}%</span>
+                        <span className="font-mono font-semibold text-[#007A38]">{c.weightPct}%</span>
                       </div>
                     ))}
                   </div>
@@ -4026,9 +4044,9 @@ export function CourseBuilderPanel({
 
             {previewViewMode === 'lesson' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-4 space-y-3 border border-black/[0.08] rounded-xl p-4 bg-[#F9F9FB]">
-                  <h4 className="text-[15px] font-semibold text-[#0D0D0F] flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-[#0D7A5F]" />
+                <div className="lg:col-span-4 space-y-3 border border-black/[0.08] rounded-xl p-4 bg-[#F4F7FA]">
+                  <h4 className="text-[15px] font-semibold text-[#14191F] flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-[#007A38]" />
                     <span>Curriculum Outline ({visiblePreviewLessons.length})</span>
                   </h4>
                   {visiblePreviewLessons.length === 0 ? (
@@ -4046,8 +4064,8 @@ export function CourseBuilderPanel({
                           onClick={() => setPreviewLessonId(les.id)}
                           className={`w-full text-left px-3 py-2 rounded-lg text-[15px] transition-colors ${
                             activePreviewLesson?.id === les.id
-                              ? 'bg-[#0D0D0F] text-white'
-                              : 'bg-white text-[#0D0D0F] hover:bg-black/5'
+                              ? 'bg-[#14191F] text-white'
+                              : 'bg-white text-[#14191F] hover:bg-black/5'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 text-xs font-mono">
@@ -4067,7 +4085,7 @@ export function CourseBuilderPanel({
                   {activePreviewLesson ? (
                     <div className="space-y-5">
                       <div>
-                        <h3 className="text-2xl font-display font-bold text-[#0D0D0F]">
+                        <h3 className="text-2xl font-display font-bold text-[#14191F]">
                           {previewLang === 'en'
                             ? activePreviewLesson.titleEn
                             : activePreviewLesson.titleRw}
@@ -4131,8 +4149,8 @@ export function CourseBuilderPanel({
           <div className="space-y-6">
             <div className="bg-white border border-black/[0.08] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-[#0D7A5F]">Academic &amp; Product Master Blueprint v1.0</p>
-                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F] mt-1">
+                <p className="text-sm font-semibold text-[#007A38]">Academic &amp; Product Master Blueprint v1.0</p>
+                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F] mt-1">
                   Production Inventory &amp; Assessment Specification ({verifiedCount}/{allItems.length} Ready)
                 </h3>
                 <p className="text-[15px] text-[#5D5D66] mt-1">
@@ -4143,7 +4161,7 @@ export function CourseBuilderPanel({
                 href="/assets/aistudio/first_28_day_AI_COURSE_f519e752.pdf"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#0D0D0F] rounded-lg hover:bg-[#232329]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[15px] font-medium text-white bg-[#14191F] rounded-lg hover:bg-[#232329]"
               >
                 <FileText className="w-4 h-4" />
                 <span>Open Master Blueprint PDF</span>
@@ -4152,18 +4170,18 @@ export function CourseBuilderPanel({
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3">
-                <h4 className="text-base font-semibold text-[#0D0D0F] flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-[#0D7A5F]" />
+                <h4 className="text-base font-semibold text-[#14191F] flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-[#007A38]" />
                   <span>Section 6 Grading Weights (100%)</span>
                 </h4>
                 <div className="divide-y divide-black/[0.06] text-[15px]">
                   {BLUEPRINT_GRADING_BREAKDOWN.map((w) => (
                     <div key={w.id} className="py-2.5 flex items-center justify-between gap-4">
                       <div>
-                        <p className="font-medium text-[#0D0D0F]">{w.label.en}</p>
+                        <p className="font-medium text-[#14191F]">{w.label.en}</p>
                         <p className="text-sm text-[#5D5D66]">{w.requirement.en}</p>
                       </div>
-                      <span className="font-semibold text-[#0D7A5F] tabular-nums shrink-0">
+                      <span className="font-semibold text-[#007A38] tabular-nums shrink-0">
                         {w.weightPct}%
                       </span>
                     </div>
@@ -4172,17 +4190,17 @@ export function CourseBuilderPanel({
               </div>
 
               <div className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3">
-                <h4 className="text-base font-semibold text-[#0D0D0F]">
+                <h4 className="text-base font-semibold text-[#14191F]">
                   7-Criterion Final Project Rubric (100% of 30% Capstone)
                 </h4>
                 <div className="divide-y divide-black/[0.06] text-[15px]">
                   {FINAL_PROJECT_RUBRIC_7.map((c) => (
                     <div key={c.id} className="py-2 flex items-center justify-between gap-4">
                       <div>
-                        <p className="font-medium text-[#0D0D0F]">{c.criterion.en}</p>
+                        <p className="font-medium text-[#14191F]">{c.criterion.en}</p>
                         <p className="text-sm text-[#5D5D66]">{c.description.en}</p>
                       </div>
-                      <span className="font-semibold text-[#0D0D0F] tabular-nums shrink-0">
+                      <span className="font-semibold text-[#14191F] tabular-nums shrink-0">
                         {c.weightPct}%
                       </span>
                     </div>
@@ -4194,21 +4212,21 @@ export function CourseBuilderPanel({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {PRODUCTION_INVENTORY_SECTIONS.map((sec) => (
                 <div key={sec.id} className="bg-white border border-black/[0.08] rounded-2xl p-5 space-y-3">
-                  <h4 className="text-base font-semibold text-[#0D0D0F]">{sec.title.en}</h4>
+                  <h4 className="text-base font-semibold text-[#14191F]">{sec.title.en}</h4>
                   <div className="space-y-1.5 max-h-64 overflow-y-auto admin-scroll pr-1">
                     {sec.items.map((item) => {
                       const isDone = inventoryChecks[item.id] ?? autoItemStatus(item.id);
                       return (
                         <label
                           key={item.id}
-                          className="flex items-center gap-2.5 text-[15px] py-1 px-2 rounded-lg hover:bg-[#F9F9FB] cursor-pointer"
+                          className="flex items-center gap-2.5 text-[15px] py-1 px-2 rounded-lg hover:bg-[#F4F7FA] cursor-pointer"
                         >
                           <input
                             type="checkbox"
                             checked={isDone}
                             onChange={(e) => toggleInventoryCheck(item.id, e.target.checked)}
                           />
-                          <span className={isDone ? 'text-[#0D0D0F]' : 'text-[#5D5D66]'}>
+                          <span className={isDone ? 'text-[#14191F]' : 'text-[#5D5D66]'}>
                             {item.label.en}
                           </span>
                         </label>
@@ -4227,7 +4245,7 @@ export function CourseBuilderPanel({
         <div className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
           <div className="bg-white border border-black/10 rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto admin-scroll p-5 sm:p-7 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#0D0D0F]">
+              <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
                 Create New Course (Draft)
               </h3>
               <button
@@ -4314,21 +4332,21 @@ export function CourseBuilderPanel({
                   />
                 </div>
               </div>
-              <label className="flex items-start gap-2 p-2.5 bg-[#F9F9FB] border border-black/[0.08] rounded-xl cursor-pointer">
+              <label className="flex items-start gap-2 p-2.5 bg-[#F4F7FA] border border-black/[0.08] rounded-xl cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newAutoScaffold}
                   onChange={(e) => setNewAutoScaffold(e.target.checked)}
                   className="mt-0.5"
                 />
-                <span className="text-[#0D0D0F] leading-snug">
+                <span className="text-[#14191F] leading-snug">
                   Auto-create {newScaffoldWeeks} draft modules &amp; {newDays} draft 16-section starter lessons (hidden from students until published)
                 </span>
               </label>
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full px-4 py-2.5 font-medium text-white bg-[#0D0D0F] rounded-lg"
+                className="w-full px-4 py-2.5 font-medium text-white bg-[#14191F] rounded-lg"
               >
                 {busy ? 'Creating...' : 'Create Draft Course & Open Step 2'}
               </button>

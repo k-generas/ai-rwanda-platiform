@@ -15,7 +15,7 @@ import {
   startAfter,
   where
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db, handleFirestoreError, isFirestoreOfflineError, OperationType } from '../firebase';
 import type {
   Announcement,
   AuditLog,
@@ -182,6 +182,7 @@ export function AdminDashboard({
   const [newCourseModalNonce, setNewCourseModalNonce] = useState(0);
   const [newLessonTriggerNonce, setNewLessonTriggerNonce] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [offlineNotice, setOfflineNotice] = useState<string | null>(null);
 
   const PAGE_SIZE = 100;
   const cursorsRef = useRef<Partial<Record<PaginatedCollectionKey, QueryDocumentSnapshot | null>>>({});
@@ -379,6 +380,10 @@ export function AdminDashboard({
           createdAt: serverTimestamp()
         });
       } catch (err) {
+        if (isFirestoreOfflineError(err)) {
+          console.warn(`Audit log queued/skipped while Firestore offline (${id}).`);
+          return;
+        }
         handleFirestoreError(err, OperationType.CREATE, `auditLogs/${id}`);
       }
     },
@@ -387,6 +392,7 @@ export function AdminDashboard({
 
   const loadControlData = useCallback(async () => {
     setLoading(true);
+    setOfflineNotice(null);
     try {
       const canReview =
         access.isAdmin ||
@@ -452,7 +458,7 @@ export function AdminDashboard({
         canEditEducation ? getDocs(query(collection(db, 'eventRegistrations'), limit(200))) : Promise.resolve(null),
         getDocs(query(collection(db, 'announcements'), limit(50))),
         access.isStaff ? getDocs(query(collection(db, 'emailTemplates'), limit(50))) : Promise.resolve(null),
-        getDoc(doc(db, 'platformSettings', 'public')),
+        getDoc(doc(db, 'platformSettings', 'public')).catch(() => null),
         access.isSuperadmin ? getDocs(query(collection(db, 'staffRoles'), limit(100))) : Promise.resolve(null),
         access.isAdmin ? getDocs(query(collection(db, 'payments'), limit(PAGE_SIZE))) : Promise.resolve(null),
         access.isAdmin ? getDocs(query(collection(db, 'refunds'), limit(100))) : Promise.resolve(null),
@@ -547,7 +553,7 @@ export function AdminDashboard({
         supportTickets: ticketSnap ? ticketSnap.docs.map((d) => d.data() as SupportTicket) : [],
         ticketMessages: ticketMsgSnap ? ticketMsgSnap.docs.map((d) => d.data() as TicketMessage) : [],
         auditLogs: logSnap ? logSnap.docs.map((d) => d.data() as AuditLog) : [],
-        settings: settingsSnap.exists() ? (settingsSnap.data() as PlatformSettings) : null,
+        settings: settingsSnap && settingsSnap.exists() ? (settingsSnap.data() as PlatformSettings) : null,
         integrations: (integrationsRes as IntegrationStatusResponse) ?? {
           momoActive: false,
           airtelActive: false,
@@ -578,6 +584,13 @@ export function AdminDashboard({
         }
       });
     } catch (err) {
+      if (isFirestoreOfflineError(err)) {
+        console.warn('Firestore client reported offline during control_center load; keeping local workspace state.');
+        setOfflineNotice(
+          'Firestore connection was temporarily offline. Local workspace changes are preserved—click Retry Sync to reload server records.'
+        );
+        return;
+      }
       handleFirestoreError(err, OperationType.LIST, 'control_center');
     } finally {
       setLoading(false);
@@ -665,7 +678,7 @@ export function AdminDashboard({
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
             placeholder="Find control section..."
-            className="w-full pl-10 pr-3 py-2 text-[15px] bg-white border border-black/10 rounded-xl focus:outline-none focus:border-[#0D7A5F]"
+            className="w-full pl-10 pr-3 py-2 text-[15px] bg-white border border-black/10 rounded-xl focus:outline-none focus:border-[#007A38]"
           />
         </div>
 
@@ -695,8 +708,8 @@ export function AdminDashboard({
                       }}
                       className={`w-full text-left px-3 py-2.5 rounded-xl text-[15px] transition-colors leading-snug ${
                         selected
-                          ? 'bg-[#ECFDF5] text-[#0D7A5F] font-semibold'
-                          : 'text-[#4B4B55] font-medium hover:bg-white hover:text-[#0D0D0F]'
+                          ? 'bg-[#ECFDF5] text-[#007A38] font-semibold'
+                          : 'text-[#4B4B55] font-medium hover:bg-white hover:text-[#14191F]'
                       }`}
                     >
                       {item.label}
@@ -730,19 +743,19 @@ export function AdminDashboard({
               onClick={toggleDesktopSidebar}
               aria-label="Show admin side menu"
               title="Show admin side menu"
-              className="hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-xl border border-black/[0.12] bg-white hover:bg-[#F4F5F7] text-[#4B4B55] hover:text-[#0D0D0F] shadow-2xs transition-colors shrink-0"
+              className="hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-xl border border-black/[0.12] bg-white hover:bg-[#EEF2F6] text-[#4B4B55] hover:text-[#14191F] shadow-2xs transition-colors shrink-0"
             >
               <PanelLeftOpen className="w-[18px] h-[18px]" />
             </button>
           )}
           <div>
-            <p className="text-sm font-semibold tracking-wide text-[#0D7A5F]">
+            <p className="text-sm font-semibold tracking-wide text-[#007A38]">
               {access.isSuperadmin
                 ? 'Founder Control Center · Superadmin'
                 : `Education Console · ${ROLE_DISPLAY[access.role][lang]}`}
               {activeNav ? ` / ${activeNav.group} / ${activeNav.label}` : ''}
             </p>
-            <h1 className="text-[32px] sm:text-[40px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#0D0D0F]">
+            <h1 className="text-[32px] sm:text-[40px] font-display font-bold tracking-[-0.025em] leading-[1.1] text-[#14191F]">
               {activeNav?.label ?? 'Control Center'}
             </h1>
           </div>
@@ -755,7 +768,7 @@ export function AdminDashboard({
                 type="button"
                 onClick={() => setCreateMenuOpen((v) => !v)}
                 aria-expanded={createMenuOpen}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-semibold text-white bg-[#0D7A5F] hover:bg-[#095945] rounded-lg whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Everything</span>
@@ -777,9 +790,9 @@ export function AdminDashboard({
                           setCreateMenuOpen(false);
                           setMobileMenuOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-[#F9F9FB] transition-colors"
+                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-[#F4F7FA] transition-colors"
                       >
-                        <p className="text-[15px] font-semibold text-[#0D0D0F]">{act.label}</p>
+                        <p className="text-[15px] font-semibold text-[#14191F]">{act.label}</p>
                         <p className="text-sm text-[#5D5D66]">{act.hint}</p>
                       </button>
                     ))}
@@ -804,7 +817,7 @@ export function AdminDashboard({
       {/* Workspace Split Layout with Independent Desktop Scrollbars */}
       <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:items-stretch">
         {!desktopSidebarHidden && (
-          <aside className="hidden lg:flex lg:flex-col lg:col-span-3 lg:h-full lg:min-h-0 bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4">
+          <aside className="hidden lg:flex lg:flex-col lg:col-span-3 lg:h-full lg:min-h-0 bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-4">
             <div className="shrink-0 flex items-center justify-between gap-2 pb-3 mb-3 border-b border-black/[0.06]">
               <span className="px-1 text-sm font-semibold uppercase tracking-wider text-[#5D5D66]">
                 Control Menu
@@ -814,7 +827,7 @@ export function AdminDashboard({
                 onClick={toggleDesktopSidebar}
                 aria-label="Hide admin side menu"
                 title="Hide admin side menu"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-black/[0.1] bg-white hover:bg-[#F4F5F7] text-[#4B4B55] hover:text-[#0D0D0F] transition-colors shrink-0"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-black/[0.1] bg-white hover:bg-[#EEF2F6] text-[#4B4B55] hover:text-[#14191F] transition-colors shrink-0"
               >
                 <PanelLeftClose className="w-4 h-4" />
               </button>
@@ -826,7 +839,7 @@ export function AdminDashboard({
         )}
 
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-4 mb-4">
+          <div className="lg:hidden bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-4 mb-4">
             {renderSidebarContent()}
           </div>
         )}
@@ -836,8 +849,21 @@ export function AdminDashboard({
             desktopSidebarHidden ? 'lg:col-span-12' : 'lg:col-span-9'
           } min-w-0 lg:h-full lg:overflow-y-auto lg:pr-2 lg:pb-6 admin-scroll`}
         >
+          {offlineNotice && (
+            <div className="mb-4 px-4 py-3 bg-[#FEF9EC] border border-[#D97706]/30 rounded-xl flex flex-wrap items-center justify-between gap-3 text-sm text-[#92400E]">
+              <span>{offlineNotice}</span>
+              <button
+                type="button"
+                onClick={() => loadControlData()}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#D97706]/35 rounded-lg font-medium text-[#14191F] hover:bg-[#FFFDF7]"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry Sync</span>
+              </button>
+            </div>
+          )}
           {loading ? (
-            <div className="bg-[#F9F9FB] border border-black/[0.08] rounded-2xl p-10 text-base text-[#5D5D66]">
+            <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-10 text-base text-[#5D5D66]">
               Loading live Firestore workspace records...
             </div>
           ) : activeSection === 'overview' || activeSection === 'alerts' ? (
