@@ -1562,10 +1562,12 @@ function PlatformShell() {
                 lang={lang}
                 user={user}
                 programmes={programmes}
+                courses={visibleCourses}
                 registrations={eventRegistrations}
                 selectedProgrammeSlug={route === 'programme-detail' ? selectedProgrammeSlug : null}
                 onOpenProgramme={handleOpenProgramme}
                 onBackToEvents={() => handleNavigate('events')}
+                onSelectCourse={(id) => handleSelectCourse(id)}
                 onSignIn={handleOpenSignIn}
                 onRegistrationUpdated={() => user && loadLearnerData(user)}
               />

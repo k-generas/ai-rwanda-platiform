@@ -3,6 +3,7 @@ import { doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/fi
 import type { User } from 'firebase/auth';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import type {
+  EventPhotoItem,
   ProgrammeRecord,
   ProjectSubmission,
   RubricCriterionWeight,
@@ -10,7 +11,11 @@ import type {
 } from '../../types';
 import { COURSES, WORKSHOP_EVENTS } from '../../data/curriculum';
 import { evaluateCertificateEligibility, parseRubricCriteria } from '../../lib/domain';
-import { isProtectedUploadUrl, openProtectedFile } from '../../lib/uploads';
+import {
+  isProtectedUploadUrl,
+  openProtectedFile,
+  uploadPlatformFile
+} from '../../lib/uploads';
 import {
   batchCreateAndDispatchNotifications,
   formatDispatchSummary,
@@ -80,6 +85,21 @@ export function EducationAndCommsPanel({
   const [progSpeaker, setProgSpeaker] = useState('AI Education Rwanda Instructors');
   const [progStatus, setProgStatus] = useState<ProgrammeRecord['status']>('registration_open');
   const [progFeatured, setProgFeatured] = useState(false);
+  const [progCoverUrl, setProgCoverUrl] = useState('');
+  const [progAttendeeLabel, setProgAttendeeLabel] = useState('');
+  const [progRecordingUrl, setProgRecordingUrl] = useState('');
+  const [progSlidesUrl, setProgSlidesUrl] = useState('');
+  const [progSlidesLabel, setProgSlidesLabel] = useState('');
+  const [progRecapEn, setProgRecapEn] = useState('');
+  const [progRecapRw, setProgRecapRw] = useState('');
+  const [progHighlightsEn, setProgHighlightsEn] = useState('');
+  const [progHighlightsRw, setProgHighlightsRw] = useState('');
+  const [progGalleryPhotos, setProgGalleryPhotos] = useState<EventPhotoItem[]>([]);
+  const [progGalleryDraftUrl, setProgGalleryDraftUrl] = useState('');
+  const [progGalleryDraftCap, setProgGalleryDraftCap] = useState('');
+  const [progRelatedCourseId, setProgRelatedCourseId] = useState('');
+  const [progUploadingField, setProgUploadingField] = useState<'cover' | 'gallery' | 'slides' | null>(null);
+  const [progUploadError, setProgUploadError] = useState<string | null>(null);
   const [progBusy, setProgBusy] = useState(false);
   const [progMsg, setProgMsg] = useState<string | null>(null);
   const [notifyProgId, setNotifyProgId] = useState<string | null>(null);
@@ -748,6 +768,99 @@ export function EducationAndCommsPanel({
   // SECTION: UPCOMING PROGRAMMES & EVENTS (FULL CRUD)
   // =========================================================================
   if (section === 'programmes') {
+    const parseGalleryJson = (raw?: string): EventPhotoItem[] => {
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter((item): item is EventPhotoItem => Boolean(item && typeof item.url === 'string' && item.url.trim()))
+          .slice(0, 20);
+      } catch {
+        return [];
+      }
+    };
+
+    const resetProgrammeForm = () => {
+      setEditingProgId(null);
+      setProgTitleEn('');
+      setProgTitleRw('');
+      setProgDescEn('');
+      setProgDescRw('');
+      setProgMeetingUrl('');
+      setProgEligibilityEn('');
+      setProgCoverUrl('');
+      setProgAttendeeLabel('');
+      setProgRecordingUrl('');
+      setProgSlidesUrl('');
+      setProgSlidesLabel('');
+      setProgRecapEn('');
+      setProgRecapRw('');
+      setProgHighlightsEn('');
+      setProgHighlightsRw('');
+      setProgGalleryPhotos([]);
+      setProgGalleryDraftUrl('');
+      setProgGalleryDraftCap('');
+      setProgRelatedCourseId('');
+      setProgUploadError(null);
+    };
+
+    const handleUploadCover = async (file: File | undefined) => {
+      if (!file) return;
+      setProgUploadError(null);
+      setProgUploadingField('cover');
+      try {
+        const uploaded = await uploadPlatformFile(file, 'course_media', user);
+        setProgCoverUrl(uploaded.url);
+      } catch (err) {
+        setProgUploadError(err instanceof Error ? err.message : 'Cover upload failed.');
+      } finally {
+        setProgUploadingField(null);
+      }
+    };
+
+    const handleUploadGalleryFiles = async (files: FileList | null) => {
+      if (!files || files.length === 0) return;
+      setProgUploadError(null);
+      setProgUploadingField('gallery');
+      try {
+        const remaining = Math.max(0, 20 - progGalleryPhotos.length);
+        const batchFiles = Array.from(files).slice(0, remaining);
+        const added: EventPhotoItem[] = [];
+        for (const f of batchFiles) {
+          const uploaded = await uploadPlatformFile(f, 'course_media', user);
+          added.push({
+            url: uploaded.url,
+            captionEn: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 120)
+          });
+        }
+        if (added.length > 0) {
+          setProgGalleryPhotos((prev) => [...prev, ...added].slice(0, 20));
+        }
+      } catch (err) {
+        setProgUploadError(err instanceof Error ? err.message : 'Gallery upload failed.');
+      } finally {
+        setProgUploadingField(null);
+      }
+    };
+
+    const handleUploadSlides = async (file: File | undefined) => {
+      if (!file) return;
+      setProgUploadError(null);
+      setProgUploadingField('slides');
+      try {
+        const uploaded = await uploadPlatformFile(file, 'resource', user);
+        setProgSlidesUrl(uploaded.url);
+        if (!progSlidesLabel.trim()) {
+          setProgSlidesLabel(uploaded.filename.slice(0, 120));
+        }
+      } catch (err) {
+        setProgUploadError(err instanceof Error ? err.message : 'Slides upload failed.');
+      } finally {
+        setProgUploadingField(null);
+      }
+    };
+
     const handleImportDefaultWorkshops = async () => {
       setProgBusy(true);
       setProgMsg(null);
@@ -774,6 +887,19 @@ export function EducationAndCommsPanel({
             status: ev.status === 'past' ? 'completed' : 'registration_open',
             featured: Boolean(ev.featured),
             speaker: ev.speaker,
+            ...(ev.coverImageUrl ? { coverImageUrl: ev.coverImageUrl } : {}),
+            ...(ev.attendeeCountLabel ? { attendeeCountLabel: ev.attendeeCountLabel } : {}),
+            ...(ev.recordingUrl ? { recordingUrl: ev.recordingUrl } : {}),
+            ...(ev.slidesUrl ? { slidesUrl: ev.slidesUrl } : {}),
+            ...(ev.slidesLabel ? { slidesLabel: ev.slidesLabel } : {}),
+            ...(ev.recapSummary?.en ? { recapSummaryEn: ev.recapSummary.en } : {}),
+            ...(ev.recapSummary?.rw ? { recapSummaryRw: ev.recapSummary.rw } : {}),
+            ...(ev.highlightsEn?.length ? { highlightsEn: ev.highlightsEn.slice(0, 12) } : {}),
+            ...(ev.highlightsRw?.length ? { highlightsRw: ev.highlightsRw.slice(0, 12) } : {}),
+            ...(ev.galleryPhotos?.length
+              ? { galleryPhotosJson: JSON.stringify(ev.galleryPhotos.slice(0, 20)).slice(0, 24000) }
+              : {}),
+            ...(ev.relatedCourseId ? { relatedCourseId: ev.relatedCourseId } : {}),
             updatedAt: serverTimestamp()
           });
         });
@@ -805,6 +931,26 @@ export function EducationAndCommsPanel({
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') || id;
 
+      const parsedHighlightsEn = progHighlightsEn
+        .split('\n')
+        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+        .filter(Boolean)
+        .slice(0, 12);
+      const parsedHighlightsRw = progHighlightsRw
+        .split('\n')
+        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+        .filter(Boolean)
+        .slice(0, 12);
+      const cleanGallery = progGalleryPhotos
+        .filter((p) => p.url && p.url.trim())
+        .slice(0, 20)
+        .map((p) => ({
+          url: p.url.trim().slice(0, 500),
+          ...(p.captionEn?.trim() ? { captionEn: p.captionEn.trim().slice(0, 180) } : {}),
+          ...(p.captionRw?.trim() ? { captionRw: p.captionRw.trim().slice(0, 180) } : {})
+        }));
+      const galleryJson = cleanGallery.length > 0 ? JSON.stringify(cleanGallery).slice(0, 24000) : '';
+
       try {
         await setDoc(doc(db, 'programmes', id), {
           id,
@@ -821,18 +967,29 @@ export function EducationAndCommsPanel({
           locationEn: progLocEn.trim(),
           locationRw: progLocRw.trim() || progLocEn.trim(),
           languageLabel: progLangLabel.trim(),
-          ...(progMeetingUrl.trim() ? { meetingUrl: progMeetingUrl.trim() } : {}),
+          ...(progMeetingUrl.trim() ? { meetingUrl: progMeetingUrl.trim().slice(0, 400) } : {}),
           capacity: Number(progCapacity) || 0,
           ...(progEligibilityEn.trim()
             ? {
-                eligibilityEn: progEligibilityEn.trim(),
-                eligibilityRw: progEligibilityEn.trim()
+                eligibilityEn: progEligibilityEn.trim().slice(0, 300),
+                eligibilityRw: progEligibilityEn.trim().slice(0, 300)
               }
             : {}),
           priceRwf: Number(progPriceRwf) || 0,
           status: progStatus,
           featured: progFeatured,
           speaker: progSpeaker.trim() || 'AI Education Rwanda',
+          ...(progCoverUrl.trim() ? { coverImageUrl: progCoverUrl.trim().slice(0, 500) } : {}),
+          ...(progAttendeeLabel.trim() ? { attendeeCountLabel: progAttendeeLabel.trim().slice(0, 80) } : {}),
+          ...(progRecordingUrl.trim() ? { recordingUrl: progRecordingUrl.trim().slice(0, 500) } : {}),
+          ...(progSlidesUrl.trim() ? { slidesUrl: progSlidesUrl.trim().slice(0, 500) } : {}),
+          ...(progSlidesLabel.trim() ? { slidesLabel: progSlidesLabel.trim().slice(0, 140) } : {}),
+          ...(progRecapEn.trim() ? { recapSummaryEn: progRecapEn.trim().slice(0, 6000) } : {}),
+          ...(progRecapRw.trim() ? { recapSummaryRw: progRecapRw.trim().slice(0, 6000) } : {}),
+          ...(parsedHighlightsEn.length > 0 ? { highlightsEn: parsedHighlightsEn } : {}),
+          ...(parsedHighlightsRw.length > 0 ? { highlightsRw: parsedHighlightsRw } : {}),
+          ...(galleryJson ? { galleryPhotosJson: galleryJson } : {}),
+          ...(progRelatedCourseId.trim() ? { relatedCourseId: progRelatedCourseId.trim().slice(0, 128) } : {}),
           updatedAt: serverTimestamp()
         });
         await onWriteAudit({
@@ -842,14 +999,8 @@ export function EducationAndCommsPanel({
           newState: `${progTitleEn.trim()} (${progStatus})`,
           summary: `${editingProgId ? 'Updated' : 'Created'} programme "${progTitleEn.trim()}"`
         });
-        setEditingProgId(null);
-        setProgTitleEn('');
-        setProgTitleRw('');
-        setProgDescEn('');
-        setProgDescRw('');
-        setProgMeetingUrl('');
-        setProgEligibilityEn('');
-        setProgMsg('Programme / event saved and published.');
+        resetProgrammeForm();
+        setProgMsg('Programme / event saved with recap & photos.');
         await onRefreshData();
         onRefreshPublic();
       } catch (err) {
@@ -1045,24 +1196,304 @@ export function EducationAndCommsPanel({
               <span>Feature this programme in Events spotlight</span>
             </label>
 
+            {/* Post-Event Recap, Photos & Resources */}
+            <div className="pt-4 mt-2 border-t border-black/[0.08] space-y-3">
+              <div>
+                <p className="text-xs font-mono uppercase tracking-wider text-[#007A38] font-semibold">
+                  Event Cover, Photos & Post-Event Recap
+                </p>
+                <p className="text-xs text-[#5D5D66] mt-0.5">
+                  Upload photos, recap notes, replay video, and slides so visitors get a full recap page after the event ends.
+                </p>
+              </div>
+
+              {progUploadError && (
+                <p className="text-xs text-[#DC2626] bg-[#FEF2F2] border border-[#DC2626]/20 rounded-lg px-3 py-2">
+                  {progUploadError}
+                </p>
+              )}
+
+              {/* Cover Photo */}
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-[#14191F]">
+                  Cover Photo (Event Card & Recap Hero)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={progCoverUrl}
+                    onChange={(e) => setProgCoverUrl(e.target.value)}
+                    placeholder="/api/files/... or https://..."
+                    className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg text-sm"
+                  />
+                  <label className="px-3 py-2 text-xs font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg cursor-pointer whitespace-nowrap shrink-0">
+                    {progUploadingField === 'cover' ? 'Uploading...' : 'Upload Photo'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={progUploadingField !== null}
+                      onChange={(e) => {
+                        void handleUploadCover(e.target.files?.[0]);
+                        e.currentTarget.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                {progCoverUrl && (
+                  <div className="flex items-center gap-3 pt-1">
+                    <img
+                      src={progCoverUrl}
+                      alt="Cover preview"
+                      className="w-24 h-14 object-cover rounded-lg border border-black/10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setProgCoverUrl('')}
+                      className="text-xs text-[#DC2626] hover:underline"
+                    >
+                      Remove cover
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Attendee Highlight & Replay Video */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={progAttendeeLabel}
+                  onChange={(e) => setProgAttendeeLabel(e.target.value)}
+                  placeholder="Attendance stat (e.g. 86 attendees)"
+                  className="px-3 py-2 border border-black/15 rounded-lg text-sm"
+                />
+                <input
+                  type="text"
+                  value={progRecordingUrl}
+                  onChange={(e) => setProgRecordingUrl(e.target.value)}
+                  placeholder="Replay Video URL (YouTube/Vimeo/MP4)"
+                  className="px-3 py-2 border border-black/15 rounded-lg text-sm"
+                />
+              </div>
+
+              {/* Slides / Resources */}
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-[#14191F]">
+                  Slides / Workshop Handout (PDF or Link)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={progSlidesUrl}
+                    onChange={(e) => setProgSlidesUrl(e.target.value)}
+                    placeholder="Slides URL or upload PDF"
+                    className="flex-1 min-w-0 px-3 py-2 border border-black/15 rounded-lg text-sm"
+                  />
+                  <label className="px-3 py-2 text-xs font-semibold text-[#14191F] bg-[#EEF2F6] hover:bg-[#E2E8F0] border border-black/10 rounded-lg cursor-pointer whitespace-nowrap shrink-0">
+                    {progUploadingField === 'slides' ? 'Uploading...' : 'Upload PDF'}
+                    <input
+                      type="file"
+                      accept=".pdf,.pptx,.docx,.zip,.png,.jpg,.jpeg"
+                      disabled={progUploadingField !== null}
+                      onChange={(e) => {
+                        void handleUploadSlides(e.target.files?.[0]);
+                        e.currentTarget.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    value={progSlidesLabel}
+                    onChange={(e) => setProgSlidesLabel(e.target.value)}
+                    placeholder="Slides button label (optional)"
+                    className="px-3 py-2 border border-black/15 rounded-lg text-sm"
+                  />
+                  <select
+                    value={progRelatedCourseId}
+                    onChange={(e) => setProgRelatedCourseId(e.target.value)}
+                    className="px-3 py-2 border border-black/15 rounded-lg bg-white text-sm"
+                  >
+                    <option value="">Recommended next course (optional)</option>
+                    {catalog.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title.en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Photo Gallery Uploader */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-sm font-medium text-[#14191F]">
+                    Event Photo Gallery ({progGalleryPhotos.length}/20)
+                  </label>
+                  <label className="px-3 py-1.5 text-xs font-semibold text-[#0077B3] bg-[#E8F6FC] hover:bg-[#D5EEFA] rounded-lg cursor-pointer whitespace-nowrap">
+                    {progUploadingField === 'gallery' ? 'Uploading...' : '+ Upload Multiple Photos'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      multiple
+                      disabled={progUploadingField !== null || progGalleryPhotos.length >= 20}
+                      onChange={(e) => {
+                        void handleUploadGalleryFiles(e.target.files);
+                        e.currentTarget.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={progGalleryDraftUrl}
+                    onChange={(e) => setProgGalleryDraftUrl(e.target.value)}
+                    placeholder="Or paste photo URL..."
+                    className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={progGalleryDraftCap}
+                    onChange={(e) => setProgGalleryDraftCap(e.target.value)}
+                    placeholder="Caption (optional)"
+                    className="w-36 px-3 py-1.5 border border-black/15 rounded-lg text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const clean = progGalleryDraftUrl.trim();
+                      if (!clean || progGalleryPhotos.length >= 20) return;
+                      setProgGalleryPhotos((prev) => [
+                        ...prev,
+                        {
+                          url: clean,
+                          ...(progGalleryDraftCap.trim()
+                            ? { captionEn: progGalleryDraftCap.trim() }
+                            : {})
+                        }
+                      ]);
+                      setProgGalleryDraftUrl('');
+                      setProgGalleryDraftCap('');
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold border border-black/15 rounded-lg hover:border-[#007A38]"
+                  >
+                    Add
+                  </button>
+                </div>
+
+                {progGalleryPhotos.length > 0 && (
+                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    {progGalleryPhotos.map((photo, idx) => (
+                      <div
+                        key={`${photo.url}-${idx}`}
+                        className="flex items-center gap-2.5 bg-[#F4F7FA] border border-black/[0.06] rounded-lg p-2"
+                      >
+                        <img
+                          src={photo.url}
+                          alt={photo.captionEn || `Event photo ${idx + 1}`}
+                          className="w-14 h-10 object-cover rounded shrink-0 border border-black/10"
+                        />
+                        <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          <input
+                            type="text"
+                            value={photo.captionEn || ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setProgGalleryPhotos((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, captionEn: val } : item
+                                )
+                              );
+                            }}
+                            placeholder="Caption (EN)"
+                            className="px-2 py-1 text-xs bg-white border border-black/10 rounded"
+                          />
+                          <input
+                            type="text"
+                            value={photo.captionRw || ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setProgGalleryPhotos((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, captionRw: val } : item
+                                )
+                              );
+                            }}
+                            placeholder="Caption (RW)"
+                            className="px-2 py-1 text-xs bg-white border border-black/10 rounded"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProgGalleryPhotos((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="text-xs text-[#DC2626] font-medium px-2 py-1 hover:bg-[#FEF2F2] rounded shrink-0"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Recap Write-up */}
+              <div className="space-y-2">
+                <textarea
+                  rows={4}
+                  value={progRecapEn}
+                  onChange={(e) => setProgRecapEn(e.target.value)}
+                  placeholder="Full event recap (English) — supports ### Headings and - bullets..."
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg text-sm"
+                />
+                <textarea
+                  rows={3}
+                  value={progRecapRw}
+                  onChange={(e) => setProgRecapRw(e.target.value)}
+                  placeholder="Full event recap (Kinyarwanda, optional)..."
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg text-sm"
+                />
+              </div>
+
+              {/* Key Takeaways */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <textarea
+                  rows={3}
+                  value={progHighlightsEn}
+                  onChange={(e) => setProgHighlightsEn(e.target.value)}
+                  placeholder="Key takeaways EN (one per line)"
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg text-sm"
+                />
+                <textarea
+                  rows={3}
+                  value={progHighlightsRw}
+                  onChange={(e) => setProgHighlightsRw(e.target.value)}
+                  placeholder="Key takeaways RW (one per line)"
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg text-sm"
+                />
+              </div>
+            </div>
+
             {progMsg && <p className="text-[15px] text-[#007A38] font-medium">{progMsg}</p>}
 
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                disabled={progBusy}
-                className="px-5 py-2.5 font-medium text-white bg-[#14191F] rounded-lg"
+                disabled={progBusy || progUploadingField !== null}
+                className="px-5 py-2.5 font-medium text-white bg-[#14191F] rounded-lg disabled:opacity-60"
               >
                 {progBusy ? 'Saving...' : editingProgId ? 'Update Programme' : 'Publish Programme'}
               </button>
               {editingProgId && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingProgId(null);
-                    setProgTitleEn('');
-                    setProgDescEn('');
-                  }}
+                  onClick={resetProgrammeForm}
                   className="px-3.5 py-2.5 border border-black/15 rounded-lg"
                 >
                   Cancel
@@ -1100,6 +1531,21 @@ export function EducationAndCommsPanel({
                       <p className="text-[#5D5D66]">
                         {pr.type} · {pr.dateLabel} · {pr.timeLabel} ({pr.timezone}) · RSVPs: {rsvpCount}/{pr.capacity || '∞'}
                       </p>
+                      {(pr.coverImageUrl || pr.recordingUrl || pr.recapSummaryEn || pr.galleryPhotosJson) && (
+                        <p className="text-xs font-mono text-[#007A38]">
+                          {[
+                            pr.coverImageUrl ? 'Cover' : null,
+                            parseGalleryJson(pr.galleryPhotosJson).length > 0
+                              ? `${parseGalleryJson(pr.galleryPhotosJson).length} photos`
+                              : null,
+                            pr.recordingUrl ? 'Replay' : null,
+                            pr.slidesUrl ? 'Slides' : null,
+                            pr.recapSummaryEn ? 'Recap ready' : null
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
@@ -1124,6 +1570,18 @@ export function EducationAndCommsPanel({
                             setProgSpeaker(pr.speaker);
                             setProgStatus(pr.status);
                             setProgFeatured(pr.featured);
+                            setProgCoverUrl(pr.coverImageUrl || '');
+                            setProgAttendeeLabel(pr.attendeeCountLabel || '');
+                            setProgRecordingUrl(pr.recordingUrl || '');
+                            setProgSlidesUrl(pr.slidesUrl || '');
+                            setProgSlidesLabel(pr.slidesLabel || '');
+                            setProgRecapEn(pr.recapSummaryEn || '');
+                            setProgRecapRw(pr.recapSummaryRw || '');
+                            setProgHighlightsEn((pr.highlightsEn || []).join('\n'));
+                            setProgHighlightsRw((pr.highlightsRw || []).join('\n'));
+                            setProgGalleryPhotos(parseGalleryJson(pr.galleryPhotosJson));
+                            setProgRelatedCourseId(pr.relatedCourseId || '');
+                            setProgUploadError(null);
                           }}
                           className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
                         >

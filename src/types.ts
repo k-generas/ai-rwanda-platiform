@@ -475,6 +475,12 @@ export interface TemplateResource {
   contentRw: string;
 }
 
+export interface EventPhotoItem {
+  url: string;
+  captionEn?: string;
+  captionRw?: string;
+}
+
 export interface WorkshopEvent {
   id: string;
   title: BilingualText;
@@ -487,6 +493,16 @@ export interface WorkshopEvent {
   status: 'upcoming' | 'past';
   featured?: boolean;
   speaker: string;
+  coverImageUrl?: string;
+  attendeeCountLabel?: string;
+  recordingUrl?: string;
+  slidesUrl?: string;
+  slidesLabel?: string;
+  recapSummary?: BilingualText;
+  highlightsEn?: string[];
+  highlightsRw?: string[];
+  galleryPhotos?: EventPhotoItem[];
+  relatedCourseId?: string;
 }
 
 export interface UserProfile {
@@ -571,6 +587,17 @@ export interface ProgrammeRecord {
   status: 'draft' | 'upcoming' | 'registration_open' | 'fully_booked' | 'in_progress' | 'completed' | 'cancelled';
   featured: boolean;
   speaker: string;
+  coverImageUrl?: string;
+  attendeeCountLabel?: string;
+  recordingUrl?: string;
+  slidesUrl?: string;
+  slidesLabel?: string;
+  recapSummaryEn?: string;
+  recapSummaryRw?: string;
+  highlightsEn?: string[];
+  highlightsRw?: string[];
+  galleryPhotosJson?: string;
+  relatedCourseId?: string;
   updatedAt?: unknown;
 }
 

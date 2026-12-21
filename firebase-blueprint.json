@@ -527,6 +527,17 @@
         "status": { "type": "string", "enum": ["draft", "upcoming", "registration_open", "fully_booked", "in_progress", "completed", "cancelled"] },
         "featured": { "type": "boolean" },
         "speaker": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "coverImageUrl": { "type": "string", "maxLength": 500 },
+        "attendeeCountLabel": { "type": "string", "maxLength": 80 },
+        "recordingUrl": { "type": "string", "maxLength": 500 },
+        "slidesUrl": { "type": "string", "maxLength": 500 },
+        "slidesLabel": { "type": "string", "maxLength": 140 },
+        "recapSummaryEn": { "type": "string", "maxLength": 6000 },
+        "recapSummaryRw": { "type": "string", "maxLength": 6000 },
+        "highlightsEn": { "type": "array", "maxItems": 12, "items": { "type": "string" } },
+        "highlightsRw": { "type": "array", "maxItems": 12, "items": { "type": "string" } },
+        "galleryPhotosJson": { "type": "string", "maxLength": 24000 },
+        "relatedCourseId": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "slug", "type", "titleEn", "titleRw", "descriptionEn", "descriptionRw", "dateLabel", "timeLabel", "timezone", "format", "locationEn", "locationRw", "languageLabel", "capacity", "priceRwf", "status", "featured", "speaker", "updatedAt"]

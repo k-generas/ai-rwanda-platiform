@@ -1255,10 +1255,21 @@ export function resolveSeoForRoute(params: {
       selectedProgramme.status === 'cancelled' ||
       globalBlocked;
 
+    const programmeOgImage = selectedProgramme.coverImageUrl
+      ? resolveAbsoluteMediaUrl(selectedProgramme.coverImageUrl, origin)
+      : `${origin}${DEFAULT_OG_IMAGE_PATH}`;
+
     const eventSchema = {
       '@type': 'Event',
       name: programmeTitle,
       description,
+      image: [programmeOgImage],
+      eventStatus:
+        selectedProgramme.status === 'completed'
+          ? 'https://schema.org/EventCompleted'
+          : selectedProgramme.status === 'cancelled'
+          ? 'https://schema.org/EventCancelled'
+          : 'https://schema.org/EventScheduled',
       eventAttendanceMode:
         selectedProgramme.format === 'online'
           ? 'https://schema.org/OnlineEventAttendanceMode'
@@ -1278,6 +1289,11 @@ export function resolveSeoForRoute(params: {
               }
             },
       organizer: { '@id': `${origin}/#organization` },
+      performer: {
+        '@type': 'Organization',
+        name: selectedProgramme.speaker || orgName
+      },
+      isAccessibleForFree: selectedProgramme.priceRwf === 0,
       offers: {
         '@type': 'Offer',
         price: selectedProgramme.priceRwf,
@@ -1291,7 +1307,7 @@ export function resolveSeoForRoute(params: {
       description,
       ogTitle: title,
       ogDescription: description,
-      ogImage: `${origin}${DEFAULT_OG_IMAGE_PATH}`,
+      ogImage: programmeOgImage,
       ogType: 'website',
       canonicalUrl,
       keywords: `${selectedProgramme.titleEn}, AI programme Kigali, AI workshop Rwanda`,

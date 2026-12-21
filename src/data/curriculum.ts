@@ -1311,7 +1311,26 @@ export const WORKSHOP_EVENTS: WorkshopEvent[] = [
     location: { en: 'On-Demand Archive', rw: 'Amashusho Abitse' },
     languageLabel: 'EN / RW',
     status: 'past',
-    speaker: 'Pilot Cohort Alumni'
+    speaker: 'Pilot Cohort Alumni',
+    coverImageUrl: '/assets/aistudio/image_c238768e.png',
+    attendeeCountLabel: '64 attendees · Rwanda & online',
+    recapSummary: {
+      en: `Our first pilot cohort gathered students, teachers, small business owners, and cooperative leaders from Kigali, Huye, and Musanze to demonstrate practical AI workflows built on free tools.\n\n### What Teams Demonstrated\n- A bilingual study assistant summarizing lecture notes into flashcards and exam review checklists in English and Kinyarwanda.\n- A cooperative inquiry log connecting Google Forms, Sheets, and drafted email replies with human approval.\n- A small-business weekly reporting template that turns sales notes into clear Friday action items.\n\n### Biggest Lesson Shared\nLearners who started with one real daily problem and kept human verification enabled shipped useful systems twice as fast as teams chasing complex tools.`,
+      rw: `Icyiciro cyacu cya mbere cyahurije hamwe abanyeshuri, abarimu, abacuruzi bato n’abayobozi ba koperative baturutse i Kigali, Huye na Musanze kugira ngo bamurike imishinga ya AI yubatswe ku bikoresho by’ubuntu.\n\n### Imishinga Yamuritswe\n- Umufasha wo kwiga uhindura inyandiko z’amasomo mo ibibazo by’isuzuma mu Cyongereza n’Ikinyarwanda.\n- Umuyoboro wa koperative uhuza Google Forms, Sheets n’ibisubizo biteguwe na AI bigenzurwa n’umuntu.\n- Urupapuro rwa raporo y’icyumweru ku bacuruzi bato rufasha kumenya ibikorwa by’ingenzi buri wa gatanu.\n\n### Isomo Rikomeye\nAbanyeshuri batangiriye ku kibazo kimwe cy’ukuri cya buri munsi kandi bakomeza kugenzura ibisubizo bya AI barangije imishinga yabo vuba kurusha abashakishije porogaramu zigoranye.`
+    },
+    highlightsEn: [
+      'Start with one clear weekly task instead of trying ten AI tools at once.',
+      'Always keep a human approval step before sending customer quotes or official messages.',
+      'Bilingual prompts work best when you give AI role, audience, tone, and output format.',
+      'Free tiers of Gemini, ChatGPT, Google Workspace, and Make are enough to build real workflows.'
+    ],
+    highlightsRw: [
+      'Tangirira ku murimo umwe wa buri cyumweru aho kugerageza porogaramu icumi icyarimwe.',
+      'Hora ushyiraho umuntu ugenzura ibisubizo mbere yo koherereza abakiriya amakuru y’ingenzi.',
+      'Amabwiriza atanga ibisubizo byiza iyo asobanutse kuri uruhare, abazabisoma n’imiterere.',
+      'Porogaramu z’ubuntu za Gemini, ChatGPT, Google Workspace na Make zirahagije mu gutangira.'
+    ],
+    relatedCourseId: 'challenge-28'
   }
 ];
 
