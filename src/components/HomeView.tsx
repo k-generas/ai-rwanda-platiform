@@ -9,7 +9,14 @@ import {
   MapPin,
   Video
 } from 'lucide-react';
-import type { Course, Language, PageRoute, PlatformSettings, ProgrammeRecord } from '../types';
+import type {
+  Course,
+  Language,
+  PageRoute,
+  PlatformSettings,
+  ProgrammeRecord,
+  SeoArticle
+} from '../types';
 import {
   COURSES,
   LEARNING_LEVELS,
@@ -17,6 +24,7 @@ import {
   UI_COPY,
   WORKSHOP_EVENTS
 } from '../data/curriculum';
+import { getCategoryLabel } from '../lib/seoContent';
 import heroStudioBanner from '../assets/images/banner_academy_hero_1795639441836.jpg';
 import workflowsStudioBanner from '../assets/images/banner_practical_workflows_1795639442156.jpg';
 import { LuminousCover, type LuminousCoverVariant } from './BrandVisuals';
@@ -25,10 +33,12 @@ interface HomeViewProps {
   lang: Language;
   courses: Course[];
   programmes?: ProgrammeRecord[];
+  articles?: SeoArticle[];
   platformSettings?: PlatformSettings | null;
   onNavigate: (route: PageRoute) => void;
   onSelectCourse: (courseId: string) => void;
   onOpenSampleDay: (dayNumber: number) => void;
+  onOpenGuide?: (slug: string, articleLang?: Language) => void;
   onQuickVerifyCert: (certId: string) => void;
 }
 
@@ -95,10 +105,12 @@ export function HomeView({
   lang,
   courses,
   programmes = [],
+  articles = [],
   platformSettings,
   onNavigate,
   onSelectCourse,
   onOpenSampleDay,
+  onOpenGuide,
   onQuickVerifyCert
 }: HomeViewProps) {
   const [activeLevel, setActiveLevel] = useState<number>(1);
@@ -695,40 +707,100 @@ export function HomeView({
       </section>
 
       {/* 7. Bilingual Guides & Rwanda Sector Topic Hubs */}
-      <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="max-w-2xl">
-          <p className="text-[13px] sm:text-sm font-semibold tracking-wider text-[#007A38] uppercase mb-1">
-            {lang === 'en' ? 'Rwanda Knowledge Base' : 'Inyandiko Ngiro mu Rwanda'}
-          </p>
-          <h2 className="text-[22px] sm:text-[28px] font-display font-bold text-[#14191F] leading-tight mb-2">
-            {lang === 'en'
-              ? 'Practical AI guides by sector in English and Kinyarwanda'
-              : 'Inyandiko z’ubumenyi bwa AI zishingiye ku nzego mu Rwanda'}
-          </h2>
-          <p className="text-[15px] text-[#5D5D66] leading-relaxed">
-            {lang === 'en'
-              ? 'Explore verified workflows for Rwandan students, teachers, small businesses, job seekers, nonprofits, and cooperatives.'
-              : 'Reba imikoreshereze yagenzuwe ku banyeshuri, abarimu, abacuruzi bato, imiryango n’ubuhinzi.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('guides')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap"
-          >
-            <span>{lang === 'en' ? 'Browse AI Guides' : 'Soma Inyandiko'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('topics')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-[#14191F] border border-black/15 hover:border-black/35 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <span>{lang === 'en' ? 'Explore Sector Hubs' : 'Reba Ibyiciro'}</span>
-          </button>
-        </div>
-      </section>
+      {(() => {
+        const langGuides = articles.filter(
+          (a) => a.status === 'published' && a.language === lang
+        );
+        const featuredGuides = (
+          langGuides.length >= 3
+            ? langGuides
+            : articles.filter((a) => a.status === 'published')
+        ).slice(0, 3);
+
+        return (
+          <section className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="max-w-2xl">
+                <p className="text-[13px] sm:text-sm font-mono font-semibold tracking-wider text-[#007A38] uppercase mb-1">
+                  {lang === 'en' ? 'Rwanda Knowledge Base' : 'Inyandiko Ngiro mu Rwanda'}
+                </p>
+                <h2 className="text-[22px] sm:text-[28px] font-display font-bold text-[#14191F] leading-tight mb-2">
+                  {lang === 'en'
+                    ? 'Practical AI guides by sector in English and Kinyarwanda'
+                    : 'Inyandiko z’ubumenyi bwa AI zishingiye ku nzego mu Rwanda'}
+                </h2>
+                <p className="text-[15px] text-[#5D5D66] leading-relaxed">
+                  {lang === 'en'
+                    ? 'Explore verified workflows for Rwandan students, teachers, small businesses, job seekers, nonprofits, and cooperatives.'
+                    : 'Reba imikoreshereze yagenzuwe ku banyeshuri, abarimu, abacuruzi bato, imiryango n’ubuhinzi.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('guides')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <span>{lang === 'en' ? 'Browse AI Guides' : 'Soma Inyandiko'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('topics')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-[#14191F] border border-black/15 hover:border-black/35 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <span>{lang === 'en' ? 'Sector Hubs' : 'Ibyiciro'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('events')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-[#0077B3] bg-[#E8F6FC] hover:bg-[#D5EEFA] rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>{lang === 'en' ? 'Live Workshops' : 'Amahugurwa'}</span>
+                </button>
+              </div>
+            </div>
+
+            {featuredGuides.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-black/[0.06]">
+                {featuredGuides.map((guide) => (
+                  <button
+                    key={guide.id}
+                    type="button"
+                    onClick={() => {
+                      if (onOpenGuide) onOpenGuide(guide.slug, guide.language);
+                      else onNavigate('guides');
+                    }}
+                    className="group text-left bg-[#F4F7FA] hover:bg-[#ECF9F2] border border-black/[0.06] hover:border-[#007A38]/30 rounded-xl p-5 flex flex-col justify-between gap-4 transition-colors"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-wide text-[#007A38]">
+                        <span className="truncate">
+                          {getCategoryLabel(guide.category, guide.language)}
+                        </span>
+                        <span className="text-[#5D5D66] shrink-0">
+                          {guide.readingMinutes || 5} min
+                        </span>
+                      </div>
+                      <h3 className="text-[16px] font-display font-bold text-[#14191F] leading-snug group-hover:text-[#007A38] transition-colors">
+                        {guide.title}
+                      </h3>
+                      <p className="text-[14px] text-[#5D5D66] leading-relaxed line-clamp-2">
+                        {guide.excerpt}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#007A38]">
+                      <span>{guide.language === 'rw' ? 'Soma inyandiko' : 'Read guide'}</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Calendar,
   CheckCircle2,
   Clock,
   Compass,
@@ -24,6 +25,7 @@ import {
   type SeoTopicDefinition
 } from '../lib/seoContent';
 import { trackEvent } from '../lib/analytics';
+import { LuminousCover } from './BrandVisuals';
 
 interface GuidesHubViewProps {
   mode: 'guides' | 'guide-detail' | 'topics' | 'topic-detail';
@@ -725,42 +727,125 @@ export function GuidesHubView({
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-black/[0.08] pb-8">
-        <div className="max-w-2xl space-y-2.5">
-          <p className="text-sm font-mono uppercase text-[#007A38]">
-            {lang === 'rw' ? 'Inyandiko Ngiro za AI' : 'Bilingual Educational Knowledge Base'}
-          </p>
-          <h1 className="text-[34px] sm:text-[46px] font-display font-bold tracking-[-0.03em] leading-[1.08] text-[#14191F]">
-            {lang === 'rw'
-              ? 'Inyandiko Ngiro ku Mikoreshereze ya AI mu Rwanda'
-              : 'Practical AI Guides for Rwanda'}
-          </h1>
-          <p className="text-[16px] sm:text-[18px] text-[#5D5D66] leading-relaxed">
-            {lang === 'rw'
-              ? 'Amabwiriza asobanutse afasha abanyeshuri, abarimu, abacuruzi bato n’imiryango gukoresha AI mu mutekano.'
-              : 'Grounded, verification-first articles for Rwandan students, teachers, small businesses, nonprofits, and job seekers.'}
-          </p>
+      <header className="relative rounded-2xl overflow-hidden bg-[#0D1218] text-white border border-black/[0.08]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+        >
+          <LuminousCover variant="banner" className="w-full h-full opacity-95" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0D1218]/92 via-[#0D1218]/70 to-[#0D1218]/35" />
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={() => onNavigate('topics')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-[#14191F] bg-white border border-black/15 rounded-lg hover:border-black/35"
-          >
-            <Compass className="w-4 h-4 text-[#007A38]" />
-            <span>{lang === 'rw' ? 'Ibyiciro byose' : 'Browse Topic Hubs'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenSampleDay(1)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>{lang === 'rw' ? 'Umunsi wa 1 ku Buntu' : 'Free Day 1 Sample'}</span>
-          </button>
+        <div className="relative z-10 p-6 sm:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl space-y-3">
+            <p className="text-xs sm:text-sm font-mono font-semibold uppercase tracking-[0.14em] text-[#FAD201]">
+              {lang === 'rw'
+                ? 'Inyandiko Ngiro za AI • Rwanda'
+                : 'Bilingual AI Knowledge Hub • Rwanda'}
+            </p>
+            <h1 className="text-[32px] sm:text-[46px] font-display font-extrabold tracking-[-0.03em] leading-[1.06] text-white">
+              {lang === 'rw' ? (
+                <>
+                  Inyandiko Ngiro ku Mikoreshereze ya{' '}
+                  <span className="text-[#38BDF8]">AI mu Rwanda</span>
+                </>
+              ) : (
+                <>
+                  Practical AI Guides for{' '}
+                  <span className="text-[#38BDF8]">Rwanda</span>
+                </>
+              )}
+            </h1>
+            <p className="text-[15px] sm:text-[17px] text-[#E2E8F0] leading-relaxed">
+              {lang === 'rw'
+                ? 'Amabwiriza asobanutse afasha abanyeshuri, abarimu, abacuruzi bato, imiryango n’ubuhinzi gukoresha AI mu mutekano.'
+                : 'Grounded, step-by-step guides, free prompt playbooks, and workshop summaries for Rwandan students, teachers, SMEs, NGOs, and cooperatives.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenSampleDay(1)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-[14px] sm:text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#009E49] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>{lang === 'rw' ? 'Umunsi wa 1 ku Buntu' : 'Free Day 1 Sample'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('events')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-[14px] sm:text-[15px] font-semibold text-[#14191F] bg-white hover:bg-[#F4F7FA] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <Calendar className="w-4 h-4 text-[#0077B3]" />
+              <span>{lang === 'rw' ? 'Amahugurwa' : 'Live Workshops'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('topics')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-[14px] sm:text-[15px] font-semibold text-white border border-white/30 hover:border-white/60 rounded-lg transition-colors whitespace-nowrap"
+            >
+              <Compass className="w-4 h-4 text-[#FAD201]" />
+              <span>{lang === 'rw' ? 'Ibyiciro' : 'Topic Hubs'}</span>
+            </button>
+          </div>
         </div>
       </header>
+
+      {/* Scrollable Quick Sector Filter Chips */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button
+          type="button"
+          onClick={() => setSelectedCategory('all')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[14px] font-semibold rounded-lg border whitespace-nowrap shrink-0 transition-colors ${
+            selectedCategory === 'all'
+              ? 'bg-[#007A38] text-white border-[#007A38]'
+              : 'bg-white text-[#14191F] border-black/15 hover:border-[#007A38]'
+          }`}
+        >
+          <span>{lang === 'rw' ? 'Byose' : 'All Sectors'}</span>
+          <span
+            className={`text-xs font-mono ${
+              selectedCategory === 'all' ? 'text-white/85' : 'text-[#5D5D66]'
+            }`}
+          >
+            {
+              publishedArticles.filter((a) =>
+                langFilter === 'current' ? a.language === lang : true
+              ).length
+            }
+          </span>
+        </button>
+        {SEO_TOPICS.map((t) => {
+          const count = publishedArticles.filter(
+            (a) =>
+              a.category === t.id &&
+              (langFilter === 'current' ? a.language === lang : true)
+          ).length;
+          const active = selectedCategory === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSelectedCategory(t.id)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[14px] font-semibold rounded-lg border whitespace-nowrap shrink-0 transition-colors ${
+                active
+                  ? 'bg-[#007A38] text-white border-[#007A38]'
+                  : 'bg-white text-[#14191F] border-black/15 hover:border-[#007A38]'
+              }`}
+            >
+              <span>{t.shortLabel[lang]}</span>
+              <span
+                className={`text-xs font-mono ${
+                  active ? 'text-white/85' : 'text-[#5D5D66]'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
@@ -795,7 +880,7 @@ export function GuidesHubView({
           <button
             type="button"
             onClick={() => setLangFilter((prev) => (prev === 'all' ? 'current' : 'all'))}
-            className="px-3.5 py-2.5 text-[15px] font-medium bg-white border border-black/15 rounded-lg hover:border-[#007A38] text-[#14191F]"
+            className="px-3.5 py-2.5 text-[15px] font-medium bg-white border border-black/15 rounded-lg hover:border-[#007A38] text-[#14191F] whitespace-nowrap"
           >
             {langFilter === 'all'
               ? lang === 'rw'

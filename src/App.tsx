@@ -1762,10 +1762,12 @@ function PlatformShell() {
             lang={lang}
             courses={visibleCourses}
             programmes={programmes}
+            articles={publishedArticles}
             platformSettings={platformSettings}
             onNavigate={handleNavigate}
             onSelectCourse={(id) => handleSelectCourse(id)}
             onOpenSampleDay={handleOpenSampleDay}
+            onOpenGuide={handleOpenGuide}
             onQuickVerifyCert={(certId) => {
               setVerifyCertId(certId);
               setRoute('verify');

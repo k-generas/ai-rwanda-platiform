@@ -1092,6 +1092,14 @@ export function resolveSeoForRoute(params: {
     const alternateRwUrl =
       selectedArticle.language === 'rw' ? canonicalUrl : validPair;
 
+    const topicDef = getTopicBySlugOrId(selectedArticle.category);
+    const wordCount = (selectedArticle.contentMarkdown || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+    const articleKeywords =
+      selectedArticle.keywords?.trim() || 'AI Education Rwanda, practical AI guide';
+
     const articleSchema = {
       '@type': 'Article',
       '@id': `${canonicalUrl}#article`,
@@ -1099,6 +1107,16 @@ export function resolveSeoForRoute(params: {
       description,
       image: [ogImage],
       inLanguage: selectedArticle.language === 'rw' ? 'rw-RW' : 'en-RW',
+      keywords: articleKeywords,
+      articleSection: topicDef
+        ? topicDef.shortLabel[selectedArticle.language]
+        : selectedArticle.category,
+      ...(wordCount > 0 ? { wordCount } : {}),
+      about: {
+        '@type': 'Place',
+        name: 'Rwanda'
+      },
+      isAccessibleForFree: true,
       datePublished: toIsoDate(selectedArticle.publishedAt || selectedArticle.createdAt, new Date().toISOString().slice(0, 10)),
       dateModified: toIsoDate(selectedArticle.updatedAt || selectedArticle.publishedAt, new Date().toISOString().slice(0, 10)),
       author: {
@@ -1108,8 +1126,6 @@ export function resolveSeoForRoute(params: {
       publisher: { '@id': `${origin}/#organization` },
       mainEntityOfPage: canonicalUrl
     };
-
-    const topicDef = getTopicBySlugOrId(selectedArticle.category);
     const breadcrumbItems = [
       {
         name: selectedArticle.language === 'rw' ? 'Ahabanza' : 'Home',
