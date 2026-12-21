@@ -537,6 +537,13 @@
         "highlightsEn": { "type": "array", "maxItems": 12, "items": { "type": "string" } },
         "highlightsRw": { "type": "array", "maxItems": 12, "items": { "type": "string" } },
         "galleryPhotosJson": { "type": "string", "maxLength": 24000 },
+        "speakersJson": { "type": "string", "maxLength": 16000 },
+        "agendaJson": { "type": "string", "maxLength": 16000 },
+        "agendaSidePhotoUrl": { "type": "string", "maxLength": 500 },
+        "promoVideoUrl": { "type": "string", "maxLength": 500 },
+        "promoVideoTitle": { "type": "string", "maxLength": 180 },
+        "promoVideoCaption": { "type": "string", "maxLength": 400 },
+        "promoTranscript": { "type": "string", "maxLength": 6000 },
         "relatedCourseId": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

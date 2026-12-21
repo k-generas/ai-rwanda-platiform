@@ -527,7 +527,7 @@ service cloud.firestore {
 
     function isValidProgramme(data) {
       return data.keys().hasAll(['id', 'slug', 'type', 'titleEn', 'titleRw', 'descriptionEn', 'descriptionRw', 'dateLabel', 'timeLabel', 'timezone', 'format', 'locationEn', 'locationRw', 'languageLabel', 'capacity', 'priceRwf', 'status', 'featured', 'speaker', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'slug', 'type', 'titleEn', 'titleRw', 'descriptionEn', 'descriptionRw', 'dateLabel', 'timeLabel', 'timezone', 'format', 'locationEn', 'locationRw', 'languageLabel', 'meetingUrl', 'capacity', 'registeredCount', 'eligibilityEn', 'eligibilityRw', 'priceRwf', 'status', 'featured', 'speaker', 'coverImageUrl', 'attendeeCountLabel', 'recordingUrl', 'slidesUrl', 'slidesLabel', 'recapSummaryEn', 'recapSummaryRw', 'highlightsEn', 'highlightsRw', 'galleryPhotosJson', 'relatedCourseId', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slug', 'type', 'titleEn', 'titleRw', 'descriptionEn', 'descriptionRw', 'dateLabel', 'timeLabel', 'timezone', 'format', 'locationEn', 'locationRw', 'languageLabel', 'meetingUrl', 'capacity', 'registeredCount', 'eligibilityEn', 'eligibilityRw', 'priceRwf', 'status', 'featured', 'speaker', 'coverImageUrl', 'attendeeCountLabel', 'recordingUrl', 'slidesUrl', 'slidesLabel', 'recapSummaryEn', 'recapSummaryRw', 'highlightsEn', 'highlightsRw', 'galleryPhotosJson', 'speakersJson', 'agendaJson', 'agendaSidePhotoUrl', 'promoVideoUrl', 'promoVideoTitle', 'promoVideoCaption', 'promoTranscript', 'relatedCourseId', 'updatedAt'])
         && isValidId(data.id)
         && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 128
         && data.type in ['workshop', 'webinar', 'bootcamp', 'cohort', 'upcoming_course', 'special_programme']
@@ -561,6 +561,13 @@ service cloud.firestore {
         && (!('highlightsEn' in data) || (data.highlightsEn is list && data.highlightsEn.size() <= 12 && (data.highlightsEn.size() == 0 || data.highlightsEn[0] is string)))
         && (!('highlightsRw' in data) || (data.highlightsRw is list && data.highlightsRw.size() <= 12 && (data.highlightsRw.size() == 0 || data.highlightsRw[0] is string)))
         && (!('galleryPhotosJson' in data) || (data.galleryPhotosJson is string && data.galleryPhotosJson.size() <= 24000))
+        && (!('speakersJson' in data) || (data.speakersJson is string && data.speakersJson.size() <= 16000))
+        && (!('agendaJson' in data) || (data.agendaJson is string && data.agendaJson.size() <= 16000))
+        && (!('agendaSidePhotoUrl' in data) || (data.agendaSidePhotoUrl is string && data.agendaSidePhotoUrl.size() <= 500))
+        && (!('promoVideoUrl' in data) || (data.promoVideoUrl is string && data.promoVideoUrl.size() <= 500))
+        && (!('promoVideoTitle' in data) || (data.promoVideoTitle is string && data.promoVideoTitle.size() <= 180))
+        && (!('promoVideoCaption' in data) || (data.promoVideoCaption is string && data.promoVideoCaption.size() <= 400))
+        && (!('promoTranscript' in data) || (data.promoTranscript is string && data.promoTranscript.size() <= 6000))
         && (!('relatedCourseId' in data) || (data.relatedCourseId is string && data.relatedCourseId.size() <= 128))
         && data.updatedAt is timestamp;
     }

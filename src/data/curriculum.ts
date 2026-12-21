@@ -1330,6 +1330,29 @@ export const WORKSHOP_EVENTS: WorkshopEvent[] = [
       'Amabwiriza atanga ibisubizo byiza iyo asobanutse kuri uruhare, abazabisoma n’imiterere.',
       'Porogaramu z’ubuntu za Gemini, ChatGPT, Google Workspace na Make zirahagije mu gutangira.'
     ],
+    speakers: [
+      {
+        name: 'Aline Uwimana',
+        role: 'Automation Lead',
+        talkTitle: 'No-Code Inquiry Workflows'
+      },
+      {
+        name: 'Jean Bosco Habimana',
+        role: 'Prompt Educator',
+        talkTitle: 'Bilingual Prompting in RW & EN'
+      },
+      {
+        name: 'Eric Ndayisenga',
+        role: 'AI Safety Mentor',
+        talkTitle: 'Human Approval & Trust Guardrails'
+      }
+    ],
+    agenda: [
+      { time: '6:00 PM', title: 'Welcome & pilot cohort recap', speaker: 'AI Education Rwanda Team' },
+      { time: '6:15 PM', title: 'Live demo: Bilingual study assistant', speaker: 'Jean Bosco Habimana' },
+      { time: '6:30 PM', title: 'Live demo: Cooperative Forms → Sheets → Email', speaker: 'Aline Uwimana' },
+      { time: '6:45 PM', title: 'Human-in-the-loop safety checklist & Q&A', speaker: 'Eric Ndayisenga' }
+    ],
     relatedCourseId: 'challenge-28'
   }
 ];

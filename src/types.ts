@@ -481,6 +481,19 @@ export interface EventPhotoItem {
   captionRw?: string;
 }
 
+export interface EventSpeakerItem {
+  name: string;
+  role: string;
+  talkTitle?: string;
+  photoUrl?: string;
+}
+
+export interface EventAgendaItem {
+  time: string;
+  title: string;
+  speaker?: string;
+}
+
 export interface WorkshopEvent {
   id: string;
   title: BilingualText;
@@ -502,6 +515,13 @@ export interface WorkshopEvent {
   highlightsEn?: string[];
   highlightsRw?: string[];
   galleryPhotos?: EventPhotoItem[];
+  speakers?: EventSpeakerItem[];
+  agenda?: EventAgendaItem[];
+  agendaSidePhotoUrl?: string;
+  promoVideoUrl?: string;
+  promoVideoTitle?: string;
+  promoVideoCaption?: string;
+  promoTranscript?: string;
   relatedCourseId?: string;
 }
 
@@ -597,6 +617,13 @@ export interface ProgrammeRecord {
   highlightsEn?: string[];
   highlightsRw?: string[];
   galleryPhotosJson?: string;
+  speakersJson?: string;
+  agendaJson?: string;
+  agendaSidePhotoUrl?: string;
+  promoVideoUrl?: string;
+  promoVideoTitle?: string;
+  promoVideoCaption?: string;
+  promoTranscript?: string;
   relatedCourseId?: string;
   updatedAt?: unknown;
 }

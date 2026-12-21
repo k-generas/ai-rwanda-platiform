@@ -3,7 +3,9 @@ import { doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/fi
 import type { User } from 'firebase/auth';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import type {
+  EventAgendaItem,
   EventPhotoItem,
+  EventSpeakerItem,
   ProgrammeRecord,
   ProjectSubmission,
   RubricCriterionWeight,
@@ -98,7 +100,16 @@ export function EducationAndCommsPanel({
   const [progGalleryDraftUrl, setProgGalleryDraftUrl] = useState('');
   const [progGalleryDraftCap, setProgGalleryDraftCap] = useState('');
   const [progRelatedCourseId, setProgRelatedCourseId] = useState('');
-  const [progUploadingField, setProgUploadingField] = useState<'cover' | 'gallery' | 'slides' | null>(null);
+  const [progSpeakers, setProgSpeakers] = useState<EventSpeakerItem[]>([]);
+  const [progAgenda, setProgAgenda] = useState<EventAgendaItem[]>([]);
+  const [progAgendaSidePhoto, setProgAgendaSidePhoto] = useState('');
+  const [progPromoVideoUrl, setProgPromoVideoUrl] = useState('');
+  const [progPromoVideoTitle, setProgPromoVideoTitle] = useState('');
+  const [progPromoVideoCaption, setProgPromoVideoCaption] = useState('');
+  const [progPromoTranscript, setProgPromoTranscript] = useState('');
+  const [progUploadingField, setProgUploadingField] = useState<
+    'cover' | 'gallery' | 'slides' | 'agenda_photo' | 'speaker_photo' | null
+  >(null);
   const [progUploadError, setProgUploadError] = useState<string | null>(null);
   const [progBusy, setProgBusy] = useState(false);
   const [progMsg, setProgMsg] = useState<string | null>(null);
@@ -781,6 +792,62 @@ export function EducationAndCommsPanel({
       }
     };
 
+    const parseSpeakersJson = (raw?: string): EventSpeakerItem[] => {
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter((item): item is EventSpeakerItem => Boolean(item && typeof item.name === 'string' && item.name.trim()))
+          .slice(0, 12);
+      } catch {
+        return [];
+      }
+    };
+
+    const parseAgendaJson = (raw?: string): EventAgendaItem[] => {
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter((item): item is EventAgendaItem => Boolean(item && typeof item.title === 'string' && item.title.trim()))
+          .slice(0, 20);
+      } catch {
+        return [];
+      }
+    };
+
+    const handleUploadSpeakerPhoto = async (index: number, file: File | undefined) => {
+      if (!file) return;
+      setProgUploadError(null);
+      setProgUploadingField('speaker_photo');
+      try {
+        const uploaded = await uploadPlatformFile(file, 'course_media', user);
+        setProgSpeakers((prev) =>
+          prev.map((sp, i) => (i === index ? { ...sp, photoUrl: uploaded.url } : sp))
+        );
+      } catch (err) {
+        setProgUploadError(err instanceof Error ? err.message : 'Speaker photo upload failed.');
+      } finally {
+        setProgUploadingField(null);
+      }
+    };
+
+    const handleUploadAgendaPhoto = async (file: File | undefined) => {
+      if (!file) return;
+      setProgUploadError(null);
+      setProgUploadingField('agenda_photo');
+      try {
+        const uploaded = await uploadPlatformFile(file, 'course_media', user);
+        setProgAgendaSidePhoto(uploaded.url);
+      } catch (err) {
+        setProgUploadError(err instanceof Error ? err.message : 'Agenda photo upload failed.');
+      } finally {
+        setProgUploadingField(null);
+      }
+    };
+
     const resetProgrammeForm = () => {
       setEditingProgId(null);
       setProgTitleEn('');
@@ -802,6 +869,13 @@ export function EducationAndCommsPanel({
       setProgGalleryDraftUrl('');
       setProgGalleryDraftCap('');
       setProgRelatedCourseId('');
+      setProgSpeakers([]);
+      setProgAgenda([]);
+      setProgAgendaSidePhoto('');
+      setProgPromoVideoUrl('');
+      setProgPromoVideoTitle('');
+      setProgPromoVideoCaption('');
+      setProgPromoTranscript('');
       setProgUploadError(null);
     };
 
@@ -899,6 +973,17 @@ export function EducationAndCommsPanel({
             ...(ev.galleryPhotos?.length
               ? { galleryPhotosJson: JSON.stringify(ev.galleryPhotos.slice(0, 20)).slice(0, 24000) }
               : {}),
+            ...(ev.speakers?.length
+              ? { speakersJson: JSON.stringify(ev.speakers.slice(0, 12)).slice(0, 16000) }
+              : {}),
+            ...(ev.agenda?.length
+              ? { agendaJson: JSON.stringify(ev.agenda.slice(0, 20)).slice(0, 16000) }
+              : {}),
+            ...(ev.agendaSidePhotoUrl ? { agendaSidePhotoUrl: ev.agendaSidePhotoUrl } : {}),
+            ...(ev.promoVideoUrl ? { promoVideoUrl: ev.promoVideoUrl } : {}),
+            ...(ev.promoVideoTitle ? { promoVideoTitle: ev.promoVideoTitle } : {}),
+            ...(ev.promoVideoCaption ? { promoVideoCaption: ev.promoVideoCaption } : {}),
+            ...(ev.promoTranscript ? { promoTranscript: ev.promoTranscript } : {}),
             ...(ev.relatedCourseId ? { relatedCourseId: ev.relatedCourseId } : {}),
             updatedAt: serverTimestamp()
           });
@@ -950,6 +1035,25 @@ export function EducationAndCommsPanel({
           ...(p.captionRw?.trim() ? { captionRw: p.captionRw.trim().slice(0, 180) } : {})
         }));
       const galleryJson = cleanGallery.length > 0 ? JSON.stringify(cleanGallery).slice(0, 24000) : '';
+      const cleanSpeakers = progSpeakers
+        .filter((s) => s.name && s.name.trim())
+        .slice(0, 12)
+        .map((s) => ({
+          name: s.name.trim().slice(0, 120),
+          role: (s.role || 'Speaker').trim().slice(0, 120),
+          ...(s.talkTitle?.trim() ? { talkTitle: s.talkTitle.trim().slice(0, 160) } : {}),
+          ...(s.photoUrl?.trim() ? { photoUrl: s.photoUrl.trim().slice(0, 500) } : {})
+        }));
+      const speakersJson = cleanSpeakers.length > 0 ? JSON.stringify(cleanSpeakers).slice(0, 16000) : '';
+      const cleanAgenda = progAgenda
+        .filter((a) => a.title && a.title.trim())
+        .slice(0, 20)
+        .map((a) => ({
+          time: (a.time || '').trim().slice(0, 40),
+          title: a.title.trim().slice(0, 180),
+          ...(a.speaker?.trim() ? { speaker: a.speaker.trim().slice(0, 120) } : {})
+        }));
+      const agendaJson = cleanAgenda.length > 0 ? JSON.stringify(cleanAgenda).slice(0, 16000) : '';
 
       try {
         await setDoc(doc(db, 'programmes', id), {
@@ -989,6 +1093,13 @@ export function EducationAndCommsPanel({
           ...(parsedHighlightsEn.length > 0 ? { highlightsEn: parsedHighlightsEn } : {}),
           ...(parsedHighlightsRw.length > 0 ? { highlightsRw: parsedHighlightsRw } : {}),
           ...(galleryJson ? { galleryPhotosJson: galleryJson } : {}),
+          ...(speakersJson ? { speakersJson } : {}),
+          ...(agendaJson ? { agendaJson } : {}),
+          ...(progAgendaSidePhoto.trim() ? { agendaSidePhotoUrl: progAgendaSidePhoto.trim().slice(0, 500) } : {}),
+          ...(progPromoVideoUrl.trim() ? { promoVideoUrl: progPromoVideoUrl.trim().slice(0, 500) } : {}),
+          ...(progPromoVideoTitle.trim() ? { promoVideoTitle: progPromoVideoTitle.trim().slice(0, 180) } : {}),
+          ...(progPromoVideoCaption.trim() ? { promoVideoCaption: progPromoVideoCaption.trim().slice(0, 400) } : {}),
+          ...(progPromoTranscript.trim() ? { promoTranscript: progPromoTranscript.trim().slice(0, 6000) } : {}),
           ...(progRelatedCourseId.trim() ? { relatedCourseId: progRelatedCourseId.trim().slice(0, 128) } : {}),
           updatedAt: serverTimestamp()
         });
@@ -1478,6 +1589,250 @@ export function EducationAndCommsPanel({
                   className="w-full px-3 py-2 border border-black/15 rounded-lg text-sm"
                 />
               </div>
+
+              {/* Speakers Lineup Builder */}
+              <div className="pt-3 border-t border-black/[0.06] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-sm font-medium text-[#14191F]">
+                    Speakers Lineup ({progSpeakers.length}/12)
+                  </label>
+                  <button
+                    type="button"
+                    disabled={progSpeakers.length >= 12}
+                    onClick={() =>
+                      setProgSpeakers((prev) => [
+                        ...prev,
+                        { name: '', role: '', talkTitle: '', photoUrl: '' }
+                      ])
+                    }
+                    className="px-3 py-1 text-xs font-semibold text-[#0077B3] bg-[#E8F6FC] hover:bg-[#D5EEFA] rounded-lg"
+                  >
+                    + Add Speaker
+                  </button>
+                </div>
+
+                {progSpeakers.map((sp, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-[#F4F7FA] border border-black/[0.06] rounded-lg p-2.5 space-y-2"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        value={sp.name}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setProgSpeakers((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, name: v } : item))
+                          );
+                        }}
+                        placeholder="Speaker name"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-black/15 rounded"
+                      />
+                      <input
+                        type="text"
+                        value={sp.role}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setProgSpeakers((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, role: v } : item))
+                          );
+                        }}
+                        placeholder="Role (e.g. AI Educator)"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-black/15 rounded"
+                      />
+                      <input
+                        type="text"
+                        value={sp.talkTitle || ''}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setProgSpeakers((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, talkTitle: v } : item))
+                          );
+                        }}
+                        placeholder="Talk title (optional)"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-black/15 rounded"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {sp.photoUrl && (
+                        <img
+                          src={sp.photoUrl}
+                          alt={sp.name || 'Speaker'}
+                          className="w-8 h-8 rounded object-cover border border-black/10 shrink-0"
+                        />
+                      )}
+                      <input
+                        type="text"
+                        value={sp.photoUrl || ''}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setProgSpeakers((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, photoUrl: v } : item))
+                          );
+                        }}
+                        placeholder="Photo URL or upload"
+                        className="flex-1 min-w-0 px-2.5 py-1 text-xs bg-white border border-black/15 rounded"
+                      />
+                      <label className="px-2.5 py-1 text-xs font-medium bg-white border border-black/15 rounded cursor-pointer whitespace-nowrap">
+                        {progUploadingField === 'speaker_photo' ? '...' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          disabled={progUploadingField !== null}
+                          onChange={(e) => {
+                            void handleUploadSpeakerPhoto(idx, e.target.files?.[0]);
+                            e.currentTarget.value = '';
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProgSpeakers((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="text-xs text-[#DC2626] px-2 py-1 hover:bg-[#FEF2F2] rounded"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Event Schedule / Agenda Builder */}
+              <div className="pt-3 border-t border-black/[0.06] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-sm font-medium text-[#14191F]">
+                    Agenda / Schedule ({progAgenda.length}/20)
+                  </label>
+                  <button
+                    type="button"
+                    disabled={progAgenda.length >= 20}
+                    onClick={() =>
+                      setProgAgenda((prev) => [...prev, { time: '', title: '', speaker: '' }])
+                    }
+                    className="px-3 py-1 text-xs font-semibold text-[#007A38] bg-[#ECF9F2] hover:bg-[#D5F0E2] rounded-lg"
+                  >
+                    + Add Slot
+                  </button>
+                </div>
+
+                {progAgenda.map((slot, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-12 gap-1.5 items-center bg-[#F4F7FA] border border-black/[0.06] rounded-lg p-2"
+                  >
+                    <input
+                      type="text"
+                      value={slot.time}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setProgAgenda((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, time: v } : item))
+                        );
+                      }}
+                      placeholder="9:00 AM"
+                      className="col-span-3 px-2 py-1.5 text-xs bg-white border border-black/15 rounded"
+                    />
+                    <input
+                      type="text"
+                      value={slot.title}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setProgAgenda((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, title: v } : item))
+                        );
+                      }}
+                      placeholder="Session title"
+                      className="col-span-5 px-2 py-1.5 text-xs bg-white border border-black/15 rounded"
+                    />
+                    <input
+                      type="text"
+                      value={slot.speaker || ''}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setProgAgenda((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, speaker: v } : item))
+                        );
+                      }}
+                      placeholder="Speaker"
+                      className="col-span-3 px-2 py-1.5 text-xs bg-white border border-black/15 rounded"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProgAgenda((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="col-span-1 text-xs text-[#DC2626] font-bold text-center"
+                      aria-label="Remove agenda slot"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={progAgendaSidePhoto}
+                    onChange={(e) => setProgAgendaSidePhoto(e.target.value)}
+                    placeholder="Optional side photo URL beside Agenda"
+                    className="flex-1 min-w-0 px-3 py-1.5 border border-black/15 rounded-lg text-xs"
+                  />
+                  <label className="px-3 py-1.5 text-xs font-medium bg-[#EEF2F6] border border-black/10 rounded-lg cursor-pointer whitespace-nowrap">
+                    {progUploadingField === 'agenda_photo' ? 'Uploading...' : 'Upload'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={progUploadingField !== null}
+                      onChange={(e) => {
+                        void handleUploadAgendaPhoto(e.target.files?.[0]);
+                        e.currentTarget.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Before the Day Invitation Video & Transcript */}
+              <div className="pt-3 border-t border-black/[0.06] space-y-2">
+                <label className="block text-sm font-medium text-[#14191F]">
+                  “Before the Day” Invitation Video & Transcript (Optional)
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={progPromoVideoUrl}
+                    onChange={(e) => setProgPromoVideoUrl(e.target.value)}
+                    placeholder="Promo video URL (YouTube/Vimeo/MP4)"
+                    className="px-3 py-2 border border-black/15 rounded-lg text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={progPromoVideoTitle}
+                    onChange={(e) => setProgPromoVideoTitle(e.target.value)}
+                    placeholder="Video headline"
+                    className="px-3 py-2 border border-black/15 rounded-lg text-xs"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={progPromoVideoCaption}
+                  onChange={(e) => setProgPromoVideoCaption(e.target.value)}
+                  placeholder="Short note / speaker credit (e.g. Hosted by ... · 1:45)"
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg text-xs"
+                />
+                <textarea
+                  rows={3}
+                  value={progPromoTranscript}
+                  onChange={(e) => setProgPromoTranscript(e.target.value)}
+                  placeholder="Optional transcript shown under “Read the transcript”..."
+                  className="w-full px-3 py-2 border border-black/15 rounded-lg text-xs"
+                />
+              </div>
             </div>
 
             {progMsg && <p className="text-[15px] text-[#007A38] font-medium">{progMsg}</p>}
@@ -1531,13 +1886,20 @@ export function EducationAndCommsPanel({
                       <p className="text-[#5D5D66]">
                         {pr.type} · {pr.dateLabel} · {pr.timeLabel} ({pr.timezone}) · RSVPs: {rsvpCount}/{pr.capacity || '∞'}
                       </p>
-                      {(pr.coverImageUrl || pr.recordingUrl || pr.recapSummaryEn || pr.galleryPhotosJson) && (
+                      {(pr.coverImageUrl || pr.recordingUrl || pr.recapSummaryEn || pr.galleryPhotosJson || pr.speakersJson || pr.agendaJson || pr.promoVideoUrl) && (
                         <p className="text-xs font-mono text-[#007A38]">
                           {[
                             pr.coverImageUrl ? 'Cover' : null,
                             parseGalleryJson(pr.galleryPhotosJson).length > 0
                               ? `${parseGalleryJson(pr.galleryPhotosJson).length} photos`
                               : null,
+                            parseSpeakersJson(pr.speakersJson).length > 0
+                              ? `${parseSpeakersJson(pr.speakersJson).length} speakers`
+                              : null,
+                            parseAgendaJson(pr.agendaJson).length > 0
+                              ? `${parseAgendaJson(pr.agendaJson).length} agenda slots`
+                              : null,
+                            pr.promoVideoUrl ? 'Promo video' : null,
                             pr.recordingUrl ? 'Replay' : null,
                             pr.slidesUrl ? 'Slides' : null,
                             pr.recapSummaryEn ? 'Recap ready' : null
@@ -1580,6 +1942,13 @@ export function EducationAndCommsPanel({
                             setProgHighlightsEn((pr.highlightsEn || []).join('\n'));
                             setProgHighlightsRw((pr.highlightsRw || []).join('\n'));
                             setProgGalleryPhotos(parseGalleryJson(pr.galleryPhotosJson));
+                            setProgSpeakers(parseSpeakersJson(pr.speakersJson));
+                            setProgAgenda(parseAgendaJson(pr.agendaJson));
+                            setProgAgendaSidePhoto(pr.agendaSidePhotoUrl || '');
+                            setProgPromoVideoUrl(pr.promoVideoUrl || '');
+                            setProgPromoVideoTitle(pr.promoVideoTitle || '');
+                            setProgPromoVideoCaption(pr.promoVideoCaption || '');
+                            setProgPromoTranscript(pr.promoTranscript || '');
                             setProgRelatedCourseId(pr.relatedCourseId || '');
                             setProgUploadError(null);
                           }}

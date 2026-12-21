@@ -4,11 +4,14 @@ import {
   ArrowRight,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Download,
   ExternalLink,
+  FileText,
   Image as ImageIcon,
   LayoutGrid,
   List as ListIcon,
@@ -24,8 +27,10 @@ import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type {
   Course,
+  EventAgendaItem,
   EventPhotoItem,
   EventRegistration,
+  EventSpeakerItem,
   Language,
   ProgrammeRecord
 } from '../types';
@@ -80,6 +85,13 @@ interface UnifiedProgrammeItem {
   highlightsEn?: string[];
   highlightsRw?: string[];
   galleryPhotos: EventPhotoItem[];
+  speakers: EventSpeakerItem[];
+  agenda: EventAgendaItem[];
+  agendaSidePhotoUrl?: string;
+  promoVideoUrl?: string;
+  promoVideoTitle?: string;
+  promoVideoCaption?: string;
+  promoTranscript?: string;
   relatedCourseId?: string;
 }
 
@@ -90,6 +102,38 @@ const EVENT_BANNER_VARIANTS: LuminousCoverVariant[] = [
   'coral',
   'lime'
 ];
+
+function parseSpeakers(raw?: string): EventSpeakerItem[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is EventSpeakerItem =>
+          Boolean(item && typeof item.name === 'string' && item.name.trim())
+      )
+      .slice(0, 12);
+  } catch {
+    return [];
+  }
+}
+
+function parseAgenda(raw?: string): EventAgendaItem[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is EventAgendaItem =>
+          Boolean(item && typeof item.title === 'string' && item.title.trim())
+      )
+      .slice(0, 20);
+  } catch {
+    return [];
+  }
+}
 
 function parseGalleryPhotos(raw?: string): EventPhotoItem[] {
   if (!raw) return [];
@@ -261,6 +305,7 @@ export function EventsView({
   const [rsvpEvent, setRsvpEvent] = useState<UnifiedProgrammeItem | null>(null);
   const [replayEvent, setReplayEvent] = useState<UnifiedProgrammeItem | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [showTranscript, setShowTranscript] = useState(false);
   const [attendanceMode, setAttendanceMode] = useState<'online' | 'kigali_in_person'>('online');
   const [saving, setSaving] = useState(false);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
@@ -307,6 +352,13 @@ export function EventsView({
             highlightsEn: p.highlightsEn,
             highlightsRw: p.highlightsRw,
             galleryPhotos: parseGalleryPhotos(p.galleryPhotosJson),
+            speakers: parseSpeakers(p.speakersJson),
+            agenda: parseAgenda(p.agendaJson),
+            agendaSidePhotoUrl: p.agendaSidePhotoUrl,
+            promoVideoUrl: p.promoVideoUrl,
+            promoVideoTitle: p.promoVideoTitle,
+            promoVideoCaption: p.promoVideoCaption,
+            promoTranscript: p.promoTranscript,
             relatedCourseId: p.relatedCourseId
           }))
       : WORKSHOP_EVENTS.map((w) => ({
@@ -339,6 +391,13 @@ export function EventsView({
           highlightsEn: w.highlightsEn,
           highlightsRw: w.highlightsRw,
           galleryPhotos: w.galleryPhotos || [],
+          speakers: w.speakers || [],
+          agenda: w.agenda || [],
+          agendaSidePhotoUrl: w.agendaSidePhotoUrl,
+          promoVideoUrl: w.promoVideoUrl,
+          promoVideoTitle: w.promoVideoTitle,
+          promoVideoCaption: w.promoVideoCaption,
+          promoTranscript: w.promoTranscript,
           relatedCourseId: w.relatedCourseId
         }));
 
@@ -510,6 +569,8 @@ export function EventsView({
     const replaySource = item.recordingUrl || (isEnded ? item.meetingUrl : undefined);
     const embedInfo = getVideoEmbedInfo(replaySource);
     const safeSlidesUrl = getSafeHref(item.slidesUrl);
+    const promoEmbed = getVideoEmbedInfo(item.promoVideoUrl);
+    const safeAgendaPhoto = getSafeHref(item.agendaSidePhotoUrl) || safeCover;
     const relatedCourse = item.relatedCourseId
       ? courseCatalog.find((c) => c.id === item.relatedCourseId)
       : undefined;
@@ -520,6 +581,7 @@ export function EventsView({
           type="button"
           onClick={() => {
             setLightboxIndex(null);
+            setShowTranscript(false);
             onBackToEvents?.();
           }}
           className="inline-flex items-center gap-2 text-[15px] font-medium text-[#5D5D66] hover:text-[#14191F]"
@@ -757,23 +819,227 @@ export function EventsView({
           </div>
         )}
 
-        {/* Photo Gallery */}
-        {item.galleryPhotos.length > 0 && (
-          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <ImageIcon className="w-5 h-5 text-[#0077B3]" />
-                <h2 className="text-[22px] sm:text-[26px] font-display font-bold text-[#14191F]">
-                  {lang === 'en' ? 'Event Photo Gallery' : 'Amafoto y’Igikorwa'}
+        {/* Before the Day Invitation Video & Transcript */}
+        {promoEmbed && (
+          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div className="md:col-span-5">
+              {promoEmbed.kind === 'iframe' ? (
+                <div className="relative w-full aspect-[16/10] sm:aspect-video rounded-xl overflow-hidden bg-[#0D1218] border border-black/10">
+                  <iframe
+                    src={promoEmbed.src}
+                    title={item.promoVideoTitle || title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="absolute inset-0 w-full h-full"
+                  />
+                </div>
+              ) : promoEmbed.kind === 'video' ? (
+                <video
+                  src={promoEmbed.src}
+                  controls
+                  playsInline
+                  poster={safeCover || undefined}
+                  className="w-full max-h-[380px] rounded-xl bg-[#0D1218] border border-black/10"
+                />
+              ) : (
+                <a
+                  href={promoEmbed.src}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 text-[15px] font-semibold text-white bg-[#007A38] hover:bg-[#005727] rounded-lg"
+                >
+                  <PlayCircle className="w-4 h-4" />
+                  <span>{lang === 'en' ? 'Watch Invitation Video' : 'Reba Videwo'}</span>
+                </a>
+              )}
+            </div>
+
+            <div className="md:col-span-7 space-y-3">
+              <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[#0077B3]">
+                {lang === 'en' ? 'Before the Day' : 'Mbere y’Igikorwa'}
+              </p>
+              <h2 className="text-[24px] sm:text-[28px] font-display font-bold text-[#14191F] leading-tight">
+                {item.promoVideoTitle ||
+                  (lang === 'en' ? `Invitation to ${title}` : `Ubutumire kuri ${title}`)}
+              </h2>
+              {item.promoVideoCaption && (
+                <p className="text-[15px] text-[#374151] font-medium">
+                  {item.promoVideoCaption}
+                </p>
+              )}
+              {isEnded && (
+                <p className="text-sm text-[#5D5D66]">
+                  {lang === 'en'
+                    ? 'Recorded before the event, which has since taken place. Registration mentioned is closed.'
+                    : 'Yafashwe mbere y’igikorwa cyarangiye. Kwiyandikisha bivugwa harimo byarafunzwe.'}
+                </p>
+              )}
+              {item.promoTranscript && (
+                <div className="pt-2 border-t border-black/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => setShowTranscript((prev) => !prev)}
+                    className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#007A38] hover:underline"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>
+                      {showTranscript
+                        ? lang === 'en'
+                          ? 'Hide transcript'
+                          : 'Hisha inyandiko'
+                        : lang === 'en'
+                          ? 'Read the transcript'
+                          : 'Soma inyandiko y’ijambo'}
+                    </span>
+                    {showTranscript ? (
+                      <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </button>
+                  {showTranscript && (
+                    <div className="mt-3 p-4 rounded-xl bg-[#F4F7FA] border border-black/[0.06] text-[14px] text-[#374151] leading-relaxed whitespace-pre-line">
+                      {item.promoTranscript}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Speakers Grid */}
+        {item.speakers.length > 0 && (
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[#007A38] mb-1">
+                {lang === 'en' ? 'Lineup' : 'Abatumiwe'}
+              </p>
+              <h2 className="text-[26px] sm:text-[32px] font-display font-bold text-[#14191F] tracking-[-0.02em]">
+                {lang === 'en' ? 'Speakers' : 'Abatanze Ibiganiro'}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {item.speakers.map((sp, idx) => {
+                const safePhoto = getSafeHref(sp.photoUrl);
+                const initials = sp.name
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase() || '')
+                  .join('');
+                return (
+                  <article
+                    key={`${sp.name}-${idx}`}
+                    className="bg-white border border-black/[0.08] rounded-2xl overflow-hidden flex flex-col"
+                  >
+                    {safePhoto ? (
+                      <div className="aspect-[4/3] bg-[#0D1218] overflow-hidden">
+                        <img
+                          src={safePhoto}
+                          alt={sp.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                    ) : (
+                      <div className="aspect-[4/3] bg-[#0D1218] flex items-center justify-center relative overflow-hidden">
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#009ADE]/25 via-transparent to-[#009E49]/25" />
+                        <span className="relative text-[40px] font-display font-extrabold text-[#FAD201] tracking-tight">
+                          {initials || 'AE'}
+                        </span>
+                      </div>
+                    )}
+                    <div className="p-5 space-y-1">
+                      <h3 className="text-[18px] font-display font-bold text-[#14191F] leading-snug">
+                        {sp.name}
+                      </h3>
+                      <p className="text-[14px] font-semibold text-[#0077B3]">{sp.role}</p>
+                      {sp.talkTitle && (
+                        <p className="text-[14px] text-[#5D5D66] leading-snug pt-0.5">
+                          {sp.talkTitle}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Agenda / Schedule */}
+        {item.agenda.length > 0 && (
+          <div className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className={safeAgendaPhoto ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4'}>
+              <div>
+                <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[#007A38] mb-1">
+                  {lang === 'en' ? 'The Schedule' : 'Gahunda y’Umunsi'}
+                </p>
+                <h2 className="text-[26px] sm:text-[32px] font-display font-bold text-[#14191F] tracking-[-0.02em]">
+                  {lang === 'en' ? 'Agenda' : 'Ibyari kuri Gahunda'}
                 </h2>
               </div>
-              <span className="text-xs font-mono text-[#5D5D66]">
-                {item.galleryPhotos.length}{' '}
-                {lang === 'en'
-                  ? item.galleryPhotos.length === 1
-                    ? 'photo'
-                    : 'photos'
-                  : 'amafoto'}
+
+              <div className="divide-y divide-black/[0.08]">
+                {item.agenda.map((slot, idx) => (
+                  <div
+                    key={`${slot.time}-${idx}`}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-6"
+                  >
+                    <span className="w-24 shrink-0 text-[14px] font-mono font-semibold text-[#007A38] tabular-nums">
+                      {slot.time}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[16px] font-display font-bold text-[#14191F] leading-snug">
+                        {slot.title}
+                      </p>
+                      {slot.speaker && (
+                        <p className="text-[14px] text-[#5D5D66] mt-0.5">{slot.speaker}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {safeAgendaPhoto && (
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl overflow-hidden border border-black/[0.08] aspect-[4/3] bg-[#0D1218]">
+                  <img
+                    src={safeAgendaPhoto}
+                    alt={`${title} schedule highlight`}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Dark "Every Frame" Photo Gallery */}
+        {item.galleryPhotos.length > 0 && (
+          <div className="bg-[#0D1218] text-white border border-black/[0.08] rounded-2xl p-6 sm:p-10 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-[#FAD201] mb-1">
+                  {lang === 'en' ? 'Every Frame' : 'Buri Shusho'}
+                </p>
+                <h2 className="text-[26px] sm:text-[34px] font-display font-extrabold text-white tracking-[-0.02em] leading-tight">
+                  {lang === 'en' ? `Photos from ${title}` : `Amafoto ya ${title}`}
+                </h2>
+              </div>
+              <span className="text-xs font-mono text-[#E2E8F0] inline-flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-[#38BDF8]" />
+                <span>
+                  {item.galleryPhotos.length}{' '}
+                  {lang === 'en'
+                    ? item.galleryPhotos.length === 1
+                      ? 'photo'
+                      : 'photos'
+                    : 'amafoto'}
+                </span>
               </span>
             </div>
 
@@ -790,7 +1056,7 @@ export function EventsView({
                     key={`${safePhotoUrl}-${idx}`}
                     type="button"
                     onClick={() => setLightboxIndex(idx)}
-                    className="group text-left rounded-xl overflow-hidden border border-black/[0.08] bg-[#F4F7FA] focus:outline-none focus:ring-2 focus:ring-[#009ADE]"
+                    className="group text-left rounded-xl overflow-hidden border border-white/10 bg-[#14191F] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
                   >
                     <div className="aspect-[16/10] overflow-hidden">
                       <img
@@ -801,7 +1067,7 @@ export function EventsView({
                       />
                     </div>
                     {caption && (
-                      <p className="px-3.5 py-2.5 text-[14px] text-[#374151] leading-snug">
+                      <p className="px-3.5 py-2.5 text-[14px] text-[#E2E8F0] leading-snug">
                         {caption}
                       </p>
                     )}
