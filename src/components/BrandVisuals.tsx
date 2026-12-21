@@ -31,10 +31,10 @@ export function BrandLogoMark({ className = 'w-8 h-8' }: { className?: string })
   );
 }
 
-/** Subtle concentric rings echoing the AI Education Rwanda logo mark for dark heroes & footers. */
+/** Subtle concentric rings echoing the AI Education Rwanda logo mark as a trust watermark on dark surfaces. */
 export function BrandRingsMotif({
   className = '',
-  opacity = 0.24
+  opacity = 0.32
 }: {
   className?: string;
   opacity?: number;
@@ -46,12 +46,12 @@ export function BrandRingsMotif({
       className={`pointer-events-none select-none ${className}`}
       style={{ opacity }}
     >
-      <circle cx="300" cy="300" r="265" fill="none" stroke="#009ADE" strokeWidth="1.5" />
-      <circle cx="300" cy="300" r="205" fill="none" stroke="#009ADE" strokeWidth="1.5" strokeOpacity="0.65" />
-      <circle cx="300" cy="300" r="145" fill="none" stroke="#009E49" strokeWidth="2" />
-      <circle cx="300" cy="300" r="88" fill="none" stroke="#009E49" strokeWidth="1.5" strokeOpacity="0.7" />
-      <rect x="296" y="28" width="8" height="44" rx="2" fill="#FAD201" fillOpacity="0.75" />
-      <rect x="296" y="528" width="8" height="44" rx="2" fill="#009ADE" fillOpacity="0.45" />
+      <circle cx="300" cy="300" r="268" fill="none" stroke="#009ADE" strokeWidth="2.5" />
+      <circle cx="300" cy="300" r="208" fill="none" stroke="#009ADE" strokeWidth="2" strokeOpacity="0.72" />
+      <circle cx="300" cy="300" r="148" fill="none" stroke="#009E49" strokeWidth="3" />
+      <circle cx="300" cy="300" r="90" fill="none" stroke="#009E49" strokeWidth="2" strokeOpacity="0.8" />
+      <rect x="294" y="22" width="12" height="52" rx="3" fill="#FAD201" fillOpacity="0.9" />
+      <rect x="294" y="526" width="12" height="52" rx="3" fill="#009ADE" fillOpacity="0.65" />
     </svg>
   );
 }

@@ -19,7 +19,7 @@ import {
 } from '../data/curriculum';
 import heroStudioBanner from '../assets/images/banner_academy_hero_1795639441836.jpg';
 import workflowsStudioBanner from '../assets/images/banner_practical_workflows_1795639442156.jpg';
-import { BrandRingsMotif, LuminousCover, type LuminousCoverVariant } from './BrandVisuals';
+import { LuminousCover, type LuminousCoverVariant } from './BrandVisuals';
 
 interface HomeViewProps {
   lang: Language;
@@ -152,8 +152,8 @@ export function HomeView({
 
   return (
     <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 sm:space-y-10">
-      {/* 1. Brand Signature Hero Banner (#0D1218 anchored by logo rings, sky blue, emerald, sun gold) */}
-      <section className="relative rounded-2xl overflow-hidden bg-[#0D1218] min-h-[380px] sm:min-h-[440px] flex items-end border border-[#14191F]/15">
+      {/* 1. Hero Banner — Full visible studio photo with directional scrim for crisp readability */}
+      <section className="relative rounded-2xl overflow-hidden bg-[#14191F] min-h-[380px] sm:min-h-[440px] flex items-end border border-[#14191F]/15">
         {!heroImgFailed && (
           <img
             src={heroStudioBanner}
@@ -167,16 +167,16 @@ export function HomeView({
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setHeroImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover opacity-55"
+            className="absolute inset-0 w-full h-full object-cover object-center"
           />
         )}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-tr from-[#0D1218]/98 via-[#0D1218]/78 to-[#0B3B4F]/60"
+          className="absolute inset-0 bg-gradient-to-r from-[#0D1218]/90 via-[#0D1218]/50 to-[#0D1218]/10"
         />
-        <BrandRingsMotif
-          className="absolute -right-24 -top-24 w-[480px] h-[480px]"
-          opacity={0.28}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0D1218]/78 via-[#0D1218]/20 to-transparent"
         />
         <div className="relative z-10 w-full p-6 sm:p-10 lg:p-12 flex flex-col gap-6 text-white">
           <div className="max-w-3xl">
