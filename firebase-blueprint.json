@@ -558,6 +558,7 @@
         "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "moduleId": { "type": "string", "maxLength": 128 },
         "weekNumber": { "type": "number" },
+        "dayNumber": { "type": "number" },
         "titleEn": { "type": "string", "minLength": 2, "maxLength": 180 },
         "titleRw": { "type": "string", "minLength": 2, "maxLength": 180 },
         "descriptionEn": { "type": "string", "maxLength": 800 },

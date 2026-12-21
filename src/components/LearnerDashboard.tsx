@@ -33,6 +33,7 @@ import {
   type NotificationSectionId
 } from '../lib/notificationFeed';
 import { EmptyInboxIllustration } from './NotificationCenterPopover';
+import { AnimatedCheckmark, CompletionRing } from './ProgressVisuals';
 import type {
   Announcement,
   Certificate,
@@ -1375,7 +1376,16 @@ export function LearnerDashboard({
                     key={enr.id}
                     className="bg-white border border-black/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
                   >
-                    <div className="max-w-xl flex-1">
+                    <div className="flex items-start gap-5 max-w-xl flex-1">
+                      <CompletionRing
+                        value={pct}
+                        size={72}
+                        strokeWidth={6}
+                        tone={pct >= 100 ? 'green' : 'blue'}
+                        ariaLabel={`${pct}% completed in ${course.title[lang]}`}
+                        className="hidden sm:inline-flex mt-1"
+                      />
+                      <div className="min-w-0 flex-1">
                       <p className="text-sm font-mono text-[#007A38] mb-1">
                         {course.code} · {lang === 'en' ? 'Active Enrollment' : 'Wariyandikishije'}
                         {enr.accessType && enr.accessType !== 'paid'
@@ -1422,10 +1432,13 @@ export function LearnerDashboard({
                                 : 'Impamyabumenyi yasohotse — ikureho PDF mu gice cy’Impamyabumenyi ->'}
                             </button>
                           ) : elig.eligible ? (
-                            <span className="text-[#007A38] font-medium">
-                              {lang === 'en'
-                                ? `Certificate criteria met (${elig.weightedFinalScore}% weighted). Pending staff issuance.`
-                                : `Wujuje ibisabwa by’impamyabumenyi (${elig.weightedFinalScore}%).`}
+                            <span className="inline-flex items-center gap-1.5 text-[#007A38] font-medium">
+                              <AnimatedCheckmark checked size={18} tone="green" />
+                              <span>
+                                {lang === 'en'
+                                  ? `Certificate criteria met (${elig.weightedFinalScore}% weighted). Pending staff issuance.`
+                                  : `Wujuje ibisabwa by’impamyabumenyi (${elig.weightedFinalScore}%).`}
+                              </span>
                             </span>
                           ) : (
                             <span>
@@ -1435,6 +1448,7 @@ export function LearnerDashboard({
                           )}
                         </p>
                       )}
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 shrink-0">

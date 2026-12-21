@@ -37,6 +37,7 @@ import type {
   CouponRecord,
   Course,
   CourseModule,
+  DynamicQuiz,
   Enrollment,
   Language,
   LearnerNote,
@@ -76,6 +77,8 @@ import { CourseArtwork, LuminousCover, type LuminousCoverVariant } from './Brand
 import { Day2LessonView } from './Day2LessonView';
 import { LessonBlocksRenderer } from './LessonBlocksRenderer';
 import { VideoStreamPlayer } from './VideoStreamPlayer';
+import { AnimatedCheckmark, CompletionRing } from './ProgressVisuals';
+import { DayQuizRunner } from './DayQuizRunner';
 import { getCategoryLabel } from '../lib/seoContent';
 import { trackEvent } from '../lib/analytics';
 
@@ -86,6 +89,7 @@ interface CoursesViewProps {
   learningPaths: LearningPath[];
   structuredLessons: StructuredLessonRecord[];
   cohorts?: Cohort[];
+  quizzes?: DynamicQuiz[];
   learnerNotes?: LearnerNote[];
   platformSettings?: PlatformSettings | null;
   selectedCourseId: string | null;
@@ -126,6 +130,7 @@ export function CoursesView({
   learningPaths,
   structuredLessons,
   cohorts = [],
+  quizzes = [],
   learnerNotes = [],
   platformSettings,
   selectedCourseId,
@@ -1062,29 +1067,44 @@ export function CoursesView({
       return matchWeek && matchQ;
     });
 
+    const railCompletedCount = activeEnrollment
+      ? Math.min(
+          totalCourseDays,
+          Math.max(
+            activeEnrollment.completedDays.length,
+            activeEnrollment.completedLessonIds?.length ?? 0
+          )
+        )
+      : 0;
+    const railPct =
+      totalCourseDays > 0 ? Math.round((railCompletedCount / totalCourseDays) * 100) : 0;
+
     const renderNavigatorRail = () => (
       <div className="bg-[#F4F7FA] border border-black/[0.08] rounded-2xl p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[15px] font-mono text-[#007A38] uppercase">
-              {activeCourse.code} · {lang === 'en' ? 'Navigator' : 'Amasomo'}
-            </p>
-            <p className="text-sm font-semibold text-[#14191F] tabular-nums">
-              {activeEnrollment
-                ? `${Math.min(
-                    totalCourseDays,
-                    Math.max(
-                      activeEnrollment.completedDays.length,
-                      activeEnrollment.completedLessonIds?.length ?? 0
-                    )
-                  )}/${totalCourseDays} ${lang === 'en' ? 'completed' : 'byarangiye'}`
-                : `${totalCourseDays} ${lang === 'en' ? 'days' : 'iminsi'}`}
-            </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <CompletionRing
+              value={railPct}
+              size={46}
+              strokeWidth={4}
+              tone={railPct >= 100 ? 'gold' : 'green'}
+              ariaLabel={`${railPct}% course completion`}
+            />
+            <div className="min-w-0">
+              <p className="text-[13px] font-mono text-[#007A38] uppercase truncate">
+                {activeCourse.code} · {lang === 'en' ? 'Challenge' : 'Amasomo'}
+              </p>
+              <p className="text-sm font-semibold text-[#14191F] tabular-nums">
+                {activeEnrollment
+                  ? `${railCompletedCount}/${totalCourseDays} ${lang === 'en' ? 'completed' : 'byarangiye'}`
+                  : `${totalCourseDays} ${lang === 'en' ? 'days' : 'iminsi'}`}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => onSelectDay(null)}
-            className="text-sm font-medium text-[#5D5D66] hover:text-[#14191F]"
+            className="text-sm font-medium text-[#5D5D66] hover:text-[#14191F] shrink-0"
           >
             {lang === 'en' ? 'Syllabus' : 'Urutonde'}
           </button>
@@ -1163,7 +1183,7 @@ export function CoursesView({
                 </div>
                 <span className="shrink-0 mt-0.5">
                   {item.dayDone ? (
-                    <Check className={`w-3.5 h-3.5 ${isCurrent ? 'text-[#34D399]' : 'text-[#007A38]'}`} />
+                    <AnimatedCheckmark checked size={18} onDark={isCurrent} tone="green" />
                   ) : item.timeLocked ? (
                     <Clock className="w-3.5 h-3.5 opacity-70" />
                   ) : !item.dayUnlocked ? (
@@ -1648,10 +1668,29 @@ export function CoursesView({
               </section>
             )}
 
+            {/* Dynamic Quizzes attached to this Day */}
+            {quizzes
+              .filter(
+                (q) =>
+                  q.isPublished &&
+                  q.courseId === activeCourse.id &&
+                  q.dayNumber === displayDay
+              )
+              .map((dayQuiz) => (
+                <DayQuizRunner
+                  key={dayQuiz.id}
+                  quiz={dayQuiz}
+                  lang={lang}
+                  dayNumber={displayDay}
+                />
+              ))}
+
             {/* Post-Completion Guidance Card */}
             {isCompleted && (
               <section className="bg-[#ECFDF5] border border-[#007A38]/25 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
+                <div className="flex items-start gap-3">
+                  <AnimatedCheckmark checked size={24} tone="green" className="mt-0.5" />
+                  <div>
                   <p className="text-[15px] font-semibold text-[#007A38]">
                     {lang === 'en'
                       ? `Day ${displayDay} Completed`
@@ -1666,6 +1705,7 @@ export function CoursesView({
                         ? 'You reached the final day! Complete your assessments & final project in the Learner Portal to unlock certification.'
                         : 'Usoje umunsi wa nyuma! Kora amasuzuma n’umushinga wa nyuma ubone impamyabumenyi.'}
                   </p>
+                  </div>
                 </div>
                 {onNavigate && (
                   <button
@@ -2460,14 +2500,30 @@ export function CoursesView({
               })() : hasStructured ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
-                        {lang === 'en' ? 'Structured Course Curriculum' : 'Gahunda y’Amasomo'}
-                      </h2>
-                      <p className="text-[15px] text-[#5D5D66] mt-1">
-                        {courseModules.length} {lang === 'en' ? 'modules' : 'ibyiciro'} ·{' '}
-                        {courseStructuredLessons.length} {lang === 'en' ? 'lessons' : 'amasomo'}
-                      </p>
+                    <div className="flex items-center gap-4">
+                      {activeEnrollment && (
+                        <CompletionRing
+                          value={
+                            courseStructuredLessons.length > 0
+                              ? Math.round((completedCount / courseStructuredLessons.length) * 100)
+                              : 0
+                          }
+                          size={58}
+                          strokeWidth={5}
+                          tone={completedCount >= courseStructuredLessons.length && courseStructuredLessons.length > 0 ? 'green' : 'blue'}
+                          ariaLabel="Course completion progress"
+                        />
+                      )}
+                      <div>
+                        <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
+                          {lang === 'en' ? 'Structured Course Curriculum' : 'Gahunda y’Amasomo'}
+                        </h2>
+                        <p className="text-[15px] text-[#5D5D66] mt-1">
+                          {courseModules.length} {lang === 'en' ? 'modules' : 'ibyiciro'} ·{' '}
+                          {courseStructuredLessons.length} {lang === 'en' ? 'lessons' : 'amasomo'}
+                          {activeEnrollment ? ` · ${completedCount}/${courseStructuredLessons.length} ${lang === 'en' ? 'done' : 'byarangiye'}` : ''}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="relative">
@@ -2551,6 +2607,15 @@ export function CoursesView({
                           courseModule: mod,
                           isStaff: isAdmin
                         });
+                        const modDoneCount = modLessons.filter(
+                          (les) =>
+                            activeEnrollment?.completedDays.includes(les.dayNumber) ||
+                            activeEnrollment?.completedLessonIds?.includes(les.id)
+                        ).length;
+                        const modPct =
+                          modLessons.length > 0
+                            ? Math.round((modDoneCount / modLessons.length) * 100)
+                            : 0;
                         return (
                           <div
                             key={mod.id}
@@ -2561,21 +2626,30 @@ export function CoursesView({
                               onClick={() => setOpenModuleId(isOpen ? '' : mod.id)}
                               className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F4F7FA] transition-colors"
                             >
-                              <div>
-                                <p className="text-sm font-mono text-[#007A38] tabular-nums">
-                                  {lang === 'en' ? `Module 0${mIdx + 1}` : `Igice cya 0${mIdx + 1}`}
-                                  {modReleaseLock.locked && (
-                                    <span className="ml-2 text-[#B45309]">
-                                      ·{' '}
-                                      {lang === 'en'
-                                        ? `Unlocks ${formatReleaseDateLabel(modReleaseLock.effectiveReleaseAt, modReleaseLock.effectiveReleaseAtMs, lang)}`
-                                        : `Izafungurwa ${formatReleaseDateLabel(modReleaseLock.effectiveReleaseAt, modReleaseLock.effectiveReleaseAtMs, lang)}`}
-                                    </span>
-                                  )}
-                                </p>
-                                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
-                                  {lang === 'en' ? mod.titleEn : mod.titleRw}
-                                </h3>
+                              <div className="flex items-center gap-3.5 min-w-0">
+                                <CompletionRing
+                                  value={modPct}
+                                  size={44}
+                                  strokeWidth={4}
+                                  tone={modPct >= 100 ? 'green' : 'blue'}
+                                  ariaLabel={`${modPct}% of module completed`}
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-sm font-mono text-[#007A38] tabular-nums">
+                                    {lang === 'en' ? `Module 0${mIdx + 1}` : `Igice cya 0${mIdx + 1}`} · {modDoneCount}/{modLessons.length}
+                                    {modReleaseLock.locked && (
+                                      <span className="ml-2 text-[#B45309]">
+                                        ·{' '}
+                                        {lang === 'en'
+                                          ? `Unlocks ${formatReleaseDateLabel(modReleaseLock.effectiveReleaseAt, modReleaseLock.effectiveReleaseAtMs, lang)}`
+                                          : `Izafungurwa ${formatReleaseDateLabel(modReleaseLock.effectiveReleaseAt, modReleaseLock.effectiveReleaseAtMs, lang)}`}
+                                      </span>
+                                    )}
+                                  </p>
+                                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">
+                                    {lang === 'en' ? mod.titleEn : mod.titleRw}
+                                  </h3>
+                                </div>
                               </div>
                               {isOpen ? (
                                 <ChevronUp className="w-5 h-5 text-[#5D5D66]" />
@@ -2622,10 +2696,13 @@ export function CoursesView({
                                         </div>
                                       </div>
                                       <div className="flex items-center gap-3 shrink-0">
-                                        {done && (
-                                          <span className="text-sm font-medium text-[#007A38]">
-                                            {lang === 'en' ? 'Done' : 'Byarangiye'}
+                                        {done ? (
+                                          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#007A38]">
+                                            <AnimatedCheckmark checked size={18} tone="green" />
+                                            <span>{lang === 'en' ? 'Done' : 'Byarangiye'}</span>
                                           </span>
+                                        ) : (
+                                          <AnimatedCheckmark checked={false} size={18} />
                                         )}
                                         {lesLock.locked && (
                                           <span className="inline-flex items-center gap-1 text-sm font-medium text-[#B45309]">
@@ -2663,15 +2740,28 @@ export function CoursesView({
               ) : activeCourse.id === 'challenge-28' ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
-                        {lang === 'en' ? 'Complete 28-Day Curriculum' : 'Gahunda yuzuye y’Iminsi 28'}
-                      </h2>
-                      <p className="text-[15px] text-[#5D5D66] mt-1">
-                        {lang === 'en'
-                          ? 'Days 1, 2, 8, 15, and 22 are unlocked as free sample lessons for all visitors.'
-                          : 'Iminsi ya 1, 2, 8, 15 na 22 irafunguye ku buntu kuri buri wese.'}
-                      </p>
+                    <div className="flex items-center gap-4">
+                      <CompletionRing
+                        value={Math.min(100, Math.round((completedCount / 28) * 100))}
+                        size={60}
+                        strokeWidth={5.5}
+                        tone={completedCount >= 28 ? 'gold' : 'green'}
+                        ariaLabel={`${Math.min(completedCount, 28)} of 28 days completed`}
+                      />
+                      <div>
+                        <h2 className="text-[24px] sm:text-[28px] tracking-[-0.02em] leading-[1.2] font-display font-bold text-[#14191F]">
+                          {lang === 'en' ? 'Complete 28-Day Curriculum' : 'Gahunda yuzuye y’Iminsi 28'}
+                        </h2>
+                        <p className="text-[15px] text-[#5D5D66] mt-1">
+                          {activeEnrollment
+                            ? lang === 'en'
+                              ? `${Math.min(completedCount, 28)} of 28 days completed · Days 1, 2, 8, 15, and 22 are free samples.`
+                              : `Iminsi ${Math.min(completedCount, 28)} kuri 28 yarangiye · Iminsi ya 1, 2, 8, 15 na 22 ni ubuntu.`
+                            : lang === 'en'
+                              ? 'Days 1, 2, 8, 15, and 22 are unlocked as free sample lessons for all visitors.'
+                              : 'Iminsi ya 1, 2, 8, 15 na 22 irafunguye ku buntu kuri buri wese.'}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="relative">
@@ -2757,6 +2847,20 @@ export function CoursesView({
                             (m) => m.courseId === activeCourse.id && m.orderIndex === weekNum - 1
                           ) ?? null;
 
+                        const weekDoneCount = weekLessons.filter((lesson) => {
+                          const sRec = courseStructuredLessons.find(
+                            (l) => l.dayNumber === lesson.dayNumber
+                          );
+                          return Boolean(
+                            activeEnrollment?.completedDays.includes(lesson.dayNumber) ||
+                              (sRec?.id && activeEnrollment?.completedLessonIds?.includes(sRec.id))
+                          );
+                        }).length;
+                        const weekPct =
+                          weekLessons.length > 0
+                            ? Math.round((weekDoneCount / weekLessons.length) * 100)
+                            : 0;
+
                         return (
                           <div
                             key={weekNum}
@@ -2767,11 +2871,20 @@ export function CoursesView({
                               onClick={() => setOpenWeek(isOpen ? 0 : weekNum)}
                               className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F4F7FA] transition-colors"
                             >
-                              <div>
-                                <p className="text-sm font-mono text-[#007A38] tabular-nums">
-                                  {lang === 'en' ? `Week 0${weekNum}` : `Icyumweru cya 0${weekNum}`}
-                                </p>
-                                <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">{weekTitle}</h3>
+                              <div className="flex items-center gap-3.5 min-w-0">
+                                <CompletionRing
+                                  value={weekPct}
+                                  size={44}
+                                  strokeWidth={4}
+                                  tone={weekPct >= 100 ? 'green' : 'blue'}
+                                  ariaLabel={`${weekPct}% of week ${weekNum} completed`}
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-sm font-mono text-[#007A38] tabular-nums">
+                                    {lang === 'en' ? `Week 0${weekNum}` : `Icyumweru cya 0${weekNum}`} · {weekDoneCount}/{weekLessons.length}
+                                  </p>
+                                  <h3 className="text-[18px] sm:text-[20px] font-bold tracking-[-0.015em] leading-[1.3] font-display text-[#14191F]">{weekTitle}</h3>
+                                </div>
                               </div>
                               {isOpen ? (
                                 <ChevronUp className="w-5 h-5 text-[#5D5D66]" />
@@ -2823,10 +2936,13 @@ export function CoursesView({
                                       </div>
 
                                       <div className="flex items-center gap-3 shrink-0">
-                                        {done && (
-                                          <span className="text-sm font-medium text-[#007A38]">
-                                            {lang === 'en' ? 'Done' : 'Byarangiye'}
+                                        {done ? (
+                                          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#007A38]">
+                                            <AnimatedCheckmark checked size={18} tone="green" />
+                                            <span>{lang === 'en' ? 'Done' : 'Byarangiye'}</span>
                                           </span>
+                                        ) : (
+                                          <AnimatedCheckmark checked={false} size={18} />
                                         )}
                                         {lesLock.locked && (
                                           <span className="inline-flex items-center gap-1 text-sm font-medium text-[#B45309]">

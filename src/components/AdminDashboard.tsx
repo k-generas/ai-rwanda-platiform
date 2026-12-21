@@ -98,7 +98,7 @@ const NAV_ITEMS: ControlNavItem[] = [
   { id: 'learners', group: 'LEARNERS', label: 'All Learners', requiresPermission: 'manage_learners' },
   { id: 'cohorts', group: 'LEARNERS', label: 'Cohorts & Groups', requiresPermission: 'manage_courses' },
   { id: 'access', group: 'LEARNERS', label: 'Enrollments & Access', requiresPermission: 'manage_access' },
-  { id: 'quizzes', group: 'ASSESSMENT', label: 'Quizzes & Question Bank', requiresPermission: 'manage_lessons' },
+  { id: 'quizzes', group: 'ASSESSMENT', label: 'Dynamic Quiz Builder', requiresPermission: 'manage_lessons' },
   { id: 'reviews', group: 'ASSESSMENT', label: 'Project Reviews & Rubric', requiresPermission: 'review_projects' },
   { id: 'certificates', group: 'ASSESSMENT', label: 'Certificates & Eligibility', requiresPermission: 'manage_certificates' },
   { id: 'payments', group: 'BUSINESS', label: 'Payments & Verification', requiresPermission: 'manage_payments' },

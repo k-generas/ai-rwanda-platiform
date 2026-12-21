@@ -630,13 +630,19 @@ export interface ProgrammeRecord {
 
 export interface QuizQuestionItem {
   id: string;
-  type: 'multiple_choice' | 'true_false' | 'short_answer';
+  type: 'multiple_choice' | 'true_false' | 'short_answer' | 'coding';
   questionEn: string;
   questionRw: string;
   optionsEn: string[];
   optionsRw: string[];
   correctIndex: number;
   correctText?: string;
+  testLanguage?: 'javascript' | 'python' | 'sql' | 'html' | 'prompt';
+  starterCode?: string;
+  expectedOutput?: string;
+  requiredPatterns?: string[];
+  codingHintEn?: string;
+  codingHintRw?: string;
   marks: number;
   explanationEn: string;
   explanationRw: string;
@@ -647,6 +653,7 @@ export interface DynamicQuiz {
   courseId: string;
   moduleId?: string;
   weekNumber: number;
+  dayNumber?: number;
   titleEn: string;
   titleRw: string;
   descriptionEn?: string;

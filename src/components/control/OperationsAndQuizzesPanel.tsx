@@ -20,6 +20,7 @@ import {
   formatDispatchSummary,
   type NotificationRecipientInput
 } from '../../lib/notifications';
+import { CompletionRing } from '../ProgressVisuals';
 import type { AuditWriteParams, ControlCenterData } from './ControlCenterTypes';
 
 interface OperationsAndQuizzesPanelProps {
@@ -100,6 +101,7 @@ export function OperationsAndQuizzesPanel({
   const [quizCourseId, setQuizCourseId] = useState(catalog[0]?.id ?? 'challenge-28');
   const [quizModuleId, setQuizModuleId] = useState('');
   const [quizWeekNumber, setQuizWeekNumber] = useState(1);
+  const [quizDayNumber, setQuizDayNumber] = useState(0);
   const [quizTitleEn, setQuizTitleEn] = useState('');
   const [quizTitleRw, setQuizTitleRw] = useState('');
   const [quizDescEn, setQuizDescEn] = useState('');
@@ -752,13 +754,17 @@ export function OperationsAndQuizzesPanel({
       e.preventDefault();
       setQuizBusy(true);
       setQuizMsg(null);
-      const id = editingQuizId || `quiz_${quizCourseId}_w${quizWeekNumber}_${Date.now()}`;
+      const dayNum = Math.max(0, Math.min(365, Number(quizDayNumber || 0)));
+      const id =
+        editingQuizId ||
+        `quiz_${quizCourseId}_${dayNum > 0 ? `d${dayNum}` : `w${quizWeekNumber}`}_${Date.now()}`;
       try {
         await setDoc(doc(db, 'quizzes', id), {
           id,
           courseId: quizCourseId,
           ...(quizModuleId ? { moduleId: quizModuleId } : {}),
           weekNumber: Number(quizWeekNumber),
+          ...(dayNum > 0 ? { dayNumber: dayNum } : {}),
           titleEn: quizTitleEn.trim(),
           titleRw: quizTitleRw.trim() || quizTitleEn.trim(),
           ...(quizDescEn.trim() ? { descriptionEn: quizDescEn.trim() } : {}),
@@ -775,10 +781,11 @@ export function OperationsAndQuizzesPanel({
           action: editingQuizId ? 'UPDATE_QUIZ' : 'CREATE_QUIZ',
           targetCollection: 'quizzes',
           targetId: id,
-          newState: `${quizTitleEn.trim()} (${quizQuestions.length} questions, ${quizPublished ? 'published' : 'draft'})`,
+          newState: `${quizTitleEn.trim()} (${dayNum > 0 ? `Day ${dayNum}, ` : ''}${quizQuestions.length} questions, ${quizPublished ? 'published' : 'draft'})`,
           summary: `${editingQuizId ? 'Updated' : 'Created'} dynamic quiz "${quizTitleEn.trim()}"`
         });
         setEditingQuizId(null);
+        setQuizDayNumber(0);
         setQuizTitleEn('');
         setQuizTitleRw('');
         setQuizDescEn('');
@@ -794,14 +801,135 @@ export function OperationsAndQuizzesPanel({
       }
     };
 
+    const loadQuizIntoEditor = (qz: DynamicQuiz) => {
+      setEditingQuizId(qz.id);
+      setQuizCourseId(qz.courseId);
+      setQuizModuleId(qz.moduleId || '');
+      setQuizWeekNumber(qz.weekNumber);
+      setQuizDayNumber(qz.dayNumber ?? 0);
+      setQuizTitleEn(qz.titleEn);
+      setQuizTitleRw(qz.titleRw);
+      setQuizDescEn(qz.descriptionEn || '');
+      setQuizDescRw(qz.descriptionRw || '');
+      setQuizPassThreshold(qz.passThreshold);
+      setQuizTimeLimit(qz.timeLimitMinutes);
+      setQuizMaxAttempts(qz.maxAttempts);
+      setQuizRandomize(qz.randomizeQuestions);
+      setQuizPublished(qz.isPublished);
+      const parsed = parseQuizQuestions(qz.questionsJson);
+      setQuizQuestions(parsed.length > 0 ? parsed : [makeEmptyQuestion(1)]);
+    };
+
+    const handleSelectCoverageDay = (day: number) => {
+      const existing = quizzes.find(
+        (q) => q.courseId === quizCourseId && q.dayNumber === day
+      );
+      if (existing) {
+        loadQuizIntoEditor(existing);
+        setQuizMsg(`Loaded existing quiz for Day ${day}.`);
+      } else {
+        setEditingQuizId(null);
+        setQuizDayNumber(day);
+        setQuizWeekNumber(Math.ceil(day / 7));
+        setQuizTitleEn(`Day ${day} Practice Quiz`);
+        setQuizTitleRw(`Isuzuma ry'Umunsi wa ${day}`);
+        setQuizDescEn('Interactive MCQ & coding check');
+        setQuizDescRw('Isuzuma ry’ibibazo na kode');
+        setQuizQuestions([makeEmptyQuestion(1)]);
+        setQuizMsg(`Creating a new quiz attached to Day ${day}.`);
+      }
+    };
+
     const courseModules = modules.filter((m) => m.courseId === quizCourseId);
+    const coveredDaySet = new Set(
+      quizzes
+        .filter((q) => q.courseId === quizCourseId && q.dayNumber && q.dayNumber >= 1 && q.dayNumber <= 28)
+        .map((q) => q.dayNumber as number)
+    );
+    const coveragePct = Math.round((coveredDaySet.size / 28) * 100);
 
     return (
+      <div className="space-y-6">
+        {/* 28-Day Quiz Coverage Matrix */}
+        <div className="bg-white border border-black/[0.08] rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <CompletionRing
+                value={coveragePct}
+                size={56}
+                strokeWidth={5}
+                tone="green"
+                ariaLabel={`${coveredDaySet.size} of 28 days have quizzes`}
+              />
+              <div>
+                <p className="text-xs font-mono uppercase tracking-wider text-[#007A38]">
+                  {quizCourseId} · 28-Day Quiz Coverage
+                </p>
+                <h2 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] font-display text-[#14191F]">
+                  {coveredDaySet.size} / 28 Course Days Equipped
+                </h2>
+                <p className="text-sm text-[#5D5D66]">
+                  Click any day below to attach or edit its interactive multi-choice and coding tests.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 text-xs font-mono text-[#5D5D66]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#007A38]" /> Published
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#009ADE]" /> Draft
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#EEF2F6] border border-black/15" /> Empty
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 sm:grid-cols-14 gap-1.5">
+            {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => {
+              const dayQuizzes = quizzes.filter(
+                (q) => q.courseId === quizCourseId && q.dayNumber === day
+              );
+              const hasPublished = dayQuizzes.some((q) => q.isPublished);
+              const hasDraft = dayQuizzes.length > 0 && !hasPublished;
+              const isSelected = quizDayNumber === day;
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => handleSelectCoverageDay(day)}
+                  title={
+                    dayQuizzes.length > 0
+                      ? `Day ${day}: ${dayQuizzes.map((q) => q.titleEn).join(', ')}`
+                      : `Day ${day}: click to add quiz`
+                  }
+                  className={`relative h-10 rounded-lg font-mono text-xs font-bold transition-all border ${
+                    isSelected
+                      ? 'ring-2 ring-[#FAD201] border-[#14191F] scale-[1.04] z-10'
+                      : 'border-black/10'
+                  } ${
+                    hasPublished
+                      ? 'bg-[#007A38] text-white hover:bg-[#00662F]'
+                      : hasDraft
+                        ? 'bg-[#009ADE] text-white hover:bg-[#007BB5]'
+                        : 'bg-[#F4F7FA] text-[#14191F] hover:bg-[#E5E9F0]'
+                  }`}
+                >
+                  D{day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 bg-white border border-black/[0.08] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-[1.22] font-display text-[#14191F]">
-              {editingQuizId ? 'Edit Dynamic Quiz' : 'Create Dynamic Quiz'}
+              {editingQuizId
+                ? `Edit Quiz${quizDayNumber > 0 ? ` · Day ${quizDayNumber}` : ''}`
+                : `Create Dynamic Quiz${quizDayNumber > 0 ? ` · Day ${quizDayNumber}` : ''}`}
             </h2>
             <button
               type="button"
@@ -814,7 +942,7 @@ export function OperationsAndQuizzesPanel({
           </div>
 
           <form onSubmit={handleSaveQuiz} className="space-y-4 text-[15px]">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label className="block font-medium mb-1">Course</label>
                 <select
@@ -830,13 +958,32 @@ export function OperationsAndQuizzesPanel({
                 </select>
               </div>
               <div>
-                <label className="block font-medium mb-1">Module (optional)</label>
+                <label className="block font-medium mb-1">Attach to Day</label>
+                <select
+                  value={quizDayNumber}
+                  onChange={(e) => {
+                    const nextDay = Number(e.target.value);
+                    setQuizDayNumber(nextDay);
+                    if (nextDay > 0) setQuizWeekNumber(Math.ceil(nextDay / 7));
+                  }}
+                  className="w-full px-3 py-2 font-mono border border-black/15 rounded-lg bg-white"
+                >
+                  <option value={0}>Weekly / Course-wide</option>
+                  {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                    <option key={d} value={d}>
+                      Day {d} (Week {Math.ceil(d / 7)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-medium mb-1">Module (opt)</label>
                 <select
                   value={quizModuleId}
                   onChange={(e) => setQuizModuleId(e.target.value)}
                   className="w-full px-3 py-2 border border-black/15 rounded-lg bg-white"
                 >
-                  <option value="">-- Course-wide / Weekly --</option>
+                  <option value="">-- Any module --</option>
                   {courseModules.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.titleEn}
@@ -845,7 +992,7 @@ export function OperationsAndQuizzesPanel({
                 </select>
               </div>
               <div>
-                <label className="block font-medium mb-1">Week / Order #</label>
+                <label className="block font-medium mb-1">Week #</label>
                 <input
                   type="number"
                   min={0}
@@ -1003,6 +1150,7 @@ export function OperationsAndQuizzesPanel({
                         <option value="multiple_choice">Multiple Choice</option>
                         <option value="true_false">True / False</option>
                         <option value="short_answer">Short Answer</option>
+                        <option value="coding">Coding / Prompt Test</option>
                       </select>
                       <input
                         type="number"
@@ -1064,7 +1212,129 @@ export function OperationsAndQuizzesPanel({
                     />
                   </div>
 
-                  {q.type === 'short_answer' ? (
+                  {q.type === 'coding' ? (
+                    <div className="space-y-2.5 bg-white border border-black/10 rounded-xl p-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-xs font-mono text-[#5D5D66] mb-1">
+                            Test Language
+                          </label>
+                          <select
+                            value={q.testLanguage || 'javascript'}
+                            onChange={(e) =>
+                              setQuizQuestions((prev) =>
+                                prev.map((item, i) =>
+                                  i === qIdx
+                                    ? {
+                                        ...item,
+                                        testLanguage: e.target.value as QuizQuestionItem['testLanguage']
+                                      }
+                                    : item
+                                )
+                              )
+                            }
+                            className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white text-sm"
+                          >
+                            <option value="javascript">JavaScript</option>
+                            <option value="python">Python</option>
+                            <option value="sql">SQL</option>
+                            <option value="html">HTML / CSS</option>
+                            <option value="prompt">Structured AI Prompt</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-mono text-[#5D5D66] mb-1">
+                            Required Patterns (comma-separated)
+                          </label>
+                          <input
+                            type="text"
+                            value={(q.requiredPatterns ?? []).join(', ')}
+                            onChange={(e) =>
+                              setQuizQuestions((prev) =>
+                                prev.map((item, i) =>
+                                  i === qIdx
+                                    ? {
+                                        ...item,
+                                        requiredPatterns: e.target.value
+                                          .split(',')
+                                          .map((s) => s.trim())
+                                          .filter(Boolean)
+                                      }
+                                    : item
+                                )
+                              )
+                            }
+                            placeholder="e.g. function, return, console.log"
+                            className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white text-sm font-mono"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono text-[#5D5D66] mb-1">
+                          Starter Code / Template (shown to learners)
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={q.starterCode ?? ''}
+                          onChange={(e) =>
+                            setQuizQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === qIdx ? { ...item, starterCode: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="// Write a function that..."
+                          className="w-full px-3 py-2 font-mono text-xs bg-[#0D1218] text-[#F4F7FA] rounded-lg border border-black/15"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono text-[#5D5D66] mb-1">
+                          Expected Solution Snippet / Output (optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={q.expectedOutput ?? ''}
+                          onChange={(e) =>
+                            setQuizQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === qIdx ? { ...item, expectedOutput: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="e.g. return a + b"
+                          className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white text-sm font-mono"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={q.codingHintEn ?? ''}
+                          onChange={(e) =>
+                            setQuizQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === qIdx ? { ...item, codingHintEn: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Hint (English, optional)"
+                          className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white text-sm"
+                        />
+                        <input
+                          type="text"
+                          value={q.codingHintRw ?? ''}
+                          onChange={(e) =>
+                            setQuizQuestions((prev) =>
+                              prev.map((item, i) =>
+                                i === qIdx ? { ...item, codingHintRw: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Hint (Kinyarwanda, optional)"
+                          className="w-full px-2.5 py-1.5 border border-black/15 rounded bg-white text-sm"
+                        />
+                      </div>
+                    </div>
+                  ) : q.type === 'short_answer' ? (
                     <input
                       type="text"
                       required
@@ -1188,6 +1458,7 @@ export function OperationsAndQuizzesPanel({
                   type="button"
                   onClick={() => {
                     setEditingQuizId(null);
+                    setQuizDayNumber(0);
                     setQuizTitleEn('');
                     setQuizTitleRw('');
                     setQuizDescEn('');
@@ -1234,7 +1505,15 @@ export function OperationsAndQuizzesPanel({
                       </span>
                     </div>
                     <p className="text-[#5D5D66]">
-                      {qz.courseId} · Week {qz.weekNumber} · {qList.length} Qs · Pass ≥{qz.passThreshold}% · Timer {qz.timeLimitMinutes}m
+                      {qz.courseId} ·{' '}
+                      {qz.dayNumber && qz.dayNumber > 0
+                        ? `Day ${qz.dayNumber} · `
+                        : ''}
+                      Week {qz.weekNumber} · {qList.length} Qs
+                      {qList.some((item) => item.type === 'coding')
+                        ? ` (${qList.filter((item) => item.type === 'coding').length} code)`
+                        : ''}{' '}
+                      · Pass ≥{qz.passThreshold}% · Timer {qz.timeLimitMinutes}m
                     </p>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="text-sm text-[#5D5D66] tabular-nums">
@@ -1243,23 +1522,7 @@ export function OperationsAndQuizzesPanel({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingQuizId(qz.id);
-                            setQuizCourseId(qz.courseId);
-                            setQuizModuleId(qz.moduleId || '');
-                            setQuizWeekNumber(qz.weekNumber);
-                            setQuizTitleEn(qz.titleEn);
-                            setQuizTitleRw(qz.titleRw);
-                            setQuizDescEn(qz.descriptionEn || '');
-                            setQuizDescRw(qz.descriptionRw || '');
-                            setQuizPassThreshold(qz.passThreshold);
-                            setQuizTimeLimit(qz.timeLimitMinutes);
-                            setQuizMaxAttempts(qz.maxAttempts);
-                            setQuizRandomize(qz.randomizeQuestions);
-                            setQuizPublished(qz.isPublished);
-                            const parsed = parseQuizQuestions(qz.questionsJson);
-                            setQuizQuestions(parsed.length > 0 ? parsed : [makeEmptyQuestion(1)]);
-                          }}
+                          onClick={() => loadQuizIntoEditor(qz)}
                           className="px-3 py-1.5 text-sm border border-black/15 rounded-lg"
                         >
                           Edit Quiz
@@ -1316,6 +1579,7 @@ export function OperationsAndQuizzesPanel({
             </div>
           )}
         </div>
+      </div>
       </div>
     );
   }

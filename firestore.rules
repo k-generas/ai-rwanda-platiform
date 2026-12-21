@@ -574,11 +574,12 @@ service cloud.firestore {
 
     function isValidDynamicQuiz(data) {
       return data.keys().hasAll(['id', 'courseId', 'weekNumber', 'titleEn', 'titleRw', 'passThreshold', 'timeLimitMinutes', 'maxAttempts', 'randomizeQuestions', 'isPublished', 'questionsJson', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'courseId', 'moduleId', 'weekNumber', 'titleEn', 'titleRw', 'descriptionEn', 'descriptionRw', 'passThreshold', 'timeLimitMinutes', 'maxAttempts', 'randomizeQuestions', 'isPublished', 'questionsJson', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'courseId', 'moduleId', 'weekNumber', 'dayNumber', 'titleEn', 'titleRw', 'descriptionEn', 'descriptionRw', 'passThreshold', 'timeLimitMinutes', 'maxAttempts', 'randomizeQuestions', 'isPublished', 'questionsJson', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.courseId)
         && (!('moduleId' in data) || (data.moduleId is string && data.moduleId.size() <= 128))
         && data.weekNumber is number && data.weekNumber >= 0 && data.weekNumber <= 52
+        && (!('dayNumber' in data) || (data.dayNumber is number && data.dayNumber >= 0 && data.dayNumber <= 365))
         && data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 180
         && data.titleRw is string && data.titleRw.size() >= 2 && data.titleRw.size() <= 180
         && (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 800))

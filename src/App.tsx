@@ -1518,6 +1518,7 @@ function PlatformShell() {
                 learningPaths={learningPaths}
                 structuredLessons={structuredLessons}
                 cohorts={cohorts}
+                quizzes={quizzes}
                 learnerNotes={learnerNotes}
                 articles={publishedArticles}
                 platformSettings={platformSettings}

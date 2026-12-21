@@ -299,6 +299,62 @@ export interface QuizGradeResult {
   passed: boolean;
 }
 
+export interface CodingCheckResult {
+  passed: boolean;
+  matchedPatterns: string[];
+  missingPatterns: string[];
+  outputMatched: boolean;
+}
+
+export function evaluateCodingTest(
+  question: QuizQuestionItem,
+  submittedCode: string
+): CodingCheckResult {
+  const normalize = (val: string) =>
+    val.toLowerCase().replace(/\s+/g, ' ').trim();
+  const normalizedCode = normalize(submittedCode || '');
+  const patterns = (question.requiredPatterns ?? [])
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const expected = (question.expectedOutput || question.correctText || '').trim();
+
+  if (!normalizedCode) {
+    return {
+      passed: false,
+      matchedPatterns: [],
+      missingPatterns: patterns,
+      outputMatched: false
+    };
+  }
+
+  const matchedPatterns: string[] = [];
+  const missingPatterns: string[] = [];
+  for (const pat of patterns) {
+    if (normalizedCode.includes(normalize(pat))) {
+      matchedPatterns.push(pat);
+    } else {
+      missingPatterns.push(pat);
+    }
+  }
+
+  const expectedNorm = normalize(expected);
+  const outputMatched = expectedNorm
+    ? normalizedCode.includes(expectedNorm)
+    : true;
+
+  const hasCriteria = patterns.length > 0 || Boolean(expectedNorm);
+  const passed = hasCriteria
+    ? missingPatterns.length === 0 && outputMatched
+    : normalizedCode.length >= 6;
+
+  return {
+    passed,
+    matchedPatterns,
+    missingPatterns,
+    outputMatched
+  };
+}
+
 export function gradeDynamicQuiz(
   questions: QuizQuestionItem[],
   answers: Record<string, string | number>,
@@ -328,6 +384,13 @@ export function gradeDynamicQuiz(
       const expected = (q.correctText || '').trim().toLowerCase();
       const actual = typeof given === 'string' ? given.trim().toLowerCase() : '';
       if (expected && actual && (actual === expected || actual.includes(expected))) {
+        earnedMarks += marks;
+        correctCount += 1;
+      }
+    } else if (q.type === 'coding') {
+      const code = typeof given === 'string' ? given : '';
+      const check = evaluateCodingTest(q, code);
+      if (check.passed) {
         earnedMarks += marks;
         correctCount += 1;
       }
